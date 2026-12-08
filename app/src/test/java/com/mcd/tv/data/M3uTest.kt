@@ -120,6 +120,119 @@ class M3uTest {
     }
 
     @Test
+    fun parseStatsEmptyBody() {
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(emptySequence(), onStats = { stats = it })
+        assertTrue(list.isEmpty())
+        assertEquals(0, stats!!.entries)
+        assertEquals(0, stats!!.vodSkipped)
+        assertEquals(0, stats!!.extinf)
+        assertEquals(false, stats!!.header)
+        assertEquals(0L, stats!!.chars)
+    }
+
+    @Test
+    fun parseStatsVodOnlyPlaylist() {
+        val text = """
+            #EXTM3U
+            #EXTINF:-1 group-title="VOD",Some Movie (2024)
+            http://host/movie/u/p/9.mp4
+            #EXTINF:-1 group-title="VOD",Some Show S01E01
+            http://host/series/u/p/10.mkv
+        """.trimIndent()
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(text.lineSequence(), onStats = { stats = it })
+        assertTrue(list.isEmpty())
+        assertEquals(2, stats!!.entries)
+        assertEquals(2, stats!!.vodSkipped)
+        assertEquals(2, stats!!.extinf)
+        assertEquals(true, stats!!.header)
+    }
+
+    @Test
+    fun parseStatsHtmlBodyIsNotAPlaylist() {
+        val text = "<html><head><title>Blocked</title></head><body>Go away</body></html>"
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(text.lineSequence(), onStats = { stats = it })
+        assertTrue(list.isEmpty())
+        assertEquals(true, stats!!.html)
+        assertEquals(false, stats!!.header)
+        assertEquals(0, stats!!.entries)
+    }
+
+    @Test
+    fun parseStatsNormalPlaylist() {
+        val text = """
+            #EXTM3U url-tvg="http://a/guide.xml"
+            #EXTINF:-1,CNN
+            http://host/live/u/p/1.ts
+            #EXTINF:-1,ESPN
+            http://host/live/u/p/2.ts
+        """.trimIndent()
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(text.lineSequence(), onStats = { stats = it })
+        assertEquals(2, list.size)
+        assertEquals(2, stats!!.entries)
+        assertEquals(0, stats!!.vodSkipped)
+        assertEquals(2, stats!!.extinf)
+        assertEquals(true, stats!!.header)
+        assertEquals(false, stats!!.html)
+        assertTrue(stats!!.chars > 0)
+    }
+
+    /** A throwaway local playlist server; [respond] maps a request's user agent to a body (null = no body). */
+    private fun withPlaylistServer(respond: (ua: String, hit: Int) -> String?, block: (url: String) -> Unit) {
+        val hits = java.util.concurrent.atomic.AtomicInteger(0)
+        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/playlist.m3u") { ex ->
+            val body = respond(ex.requestHeaders.getFirst("User-Agent") ?: "", hits.incrementAndGet())
+            val bytes = body?.toByteArray(Charsets.UTF_8)
+            if (bytes == null) ex.sendResponseHeaders(200, -1) else {
+                ex.sendResponseHeaders(200, bytes.size.toLong())
+                ex.responseBody.use { it.write(bytes) }
+            }
+            ex.close()
+        }
+        server.start()
+        try {
+            block("http://127.0.0.1:${server.address.port}/playlist.m3u")
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun loadTriesNextUserAgentAfterAnEmptyBody() {
+        // First answer is a 2xx with no body at all (a block/empty page for that user agent);
+        // the next user agent gets the real playlist, so Live TV must still load.
+        val playlist = "#EXTM3U\n#EXTINF:-1,CNN\nhttp://host/live/u/p/1.ts\n"
+        withPlaylistServer({ _, hit -> if (hit == 1) "" else playlist }) { url ->
+            Prefs.m3uUrl = url
+            val list = kotlinx.coroutines.runBlocking { M3u.load(force = true) }
+            assertEquals(listOf("CNN"), list.map { it.name })
+        }
+    }
+
+    @Test
+    fun loadNamesTheEmptyFileReason() {
+        withPlaylistServer({ _, _ -> "" }) { url ->
+            Prefs.m3uUrl = url
+            val e = runCatching { kotlinx.coroutines.runBlocking { M3u.load(force = true) } }.exceptionOrNull()
+            assertTrue(e != null && e.message!!.contains("empty file"))
+        }
+    }
+
+    @Test
+    fun loadNamesTheVodOnlyReason() {
+        val vodOnly = "#EXTM3U\n#EXTINF:-1,Some Movie (2024)\nhttp://host/movie/u/p/9.mp4\n"
+        withPlaylistServer({ _, _ -> vodOnly }) { url ->
+            Prefs.m3uUrl = url
+            val e = runCatching { kotlinx.coroutines.runBlocking { M3u.load(force = true) } }.exceptionOrNull()
+            assertTrue(e != null && e.message!!.contains("movies or series"))
+        }
+    }
+
+    @Test
     fun maxCapStopsParsing() {
         var pulled = 0
         val lines = generateSequence(0) { it + 1 }.flatMap { i ->
