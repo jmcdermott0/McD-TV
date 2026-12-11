@@ -163,6 +163,89 @@ class XtreamVodTest {
         assertTrue(s.headers.isEmpty())
     }
 
+    // ---- Relay fallback (issue #62): the provider empties this house's own requests, answers the relay ----
+
+    /**
+     * A fake provider API transport (no network). Sign-in answers [auth]; the lists answer [movies] and
+     * [series]; every call's action is recorded in [calls] in order.
+     */
+    private fun fakeApi(auth: Int = 1, movies: String = "[]", series: String = "[]",
+                        calls: MutableList<String>): XtreamVod.Transport =
+        XtreamVod.Transport { url, _ ->
+            val action = url.substringAfter("action=", "sign-in").substringBefore("&")
+            calls += action
+            XtreamVod.Reply(200, StringReader(when (action) {
+                "sign-in" -> """{"user_info":{"auth":$auth,"status":"Active"}}"""
+                "get_vod_streams" -> movies
+                "get_series" -> series
+                else -> "{}"
+            }))
+        }
+
+    @Test
+    fun vodDirectEmptyThenRelayFullServesRelayIndex() {
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        var route: M3u.Route? = null
+        var diag = ""
+        val got = XtreamVod.downloadIndex(acct,
+            fakeApi(calls = directCalls),
+            fakeApi(movies = list("get_vod_streams"), series = list("get_series"), calls = relayCalls),
+            M3u.Route.DIRECT, listOf("IPTVSmartersPro"),
+            onDiag = { diag = it }, onRoute = { route = it })
+        assertNotNull(got)
+        assertEquals(4, got!!.index.movies[398978]!!.size)
+        assertEquals(listOf("4716", "3147"), got.index.series[57532]!!.map { it.id })
+        assertEquals(M3u.Route.RELAY, route)
+        // Playback links stay direct on the provider host, never through the relay.
+        assertEquals("http://iptv.example:8080/movie/u1/p1/900001.mp4",
+            acct.movieUrl(got.index.movies[398978]!![0]))
+        // One relay call per action (the relay loops its own user agents server-side).
+        assertEquals(listOf("sign-in", "get_vod_streams", "get_series"), relayCalls)
+        assertEquals("", diag)
+    }
+
+    @Test
+    fun vodFreshRelayRouteIsTriedFirst() {
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        val got = XtreamVod.downloadIndex(acct,
+            fakeApi(movies = list("get_vod_streams"), calls = directCalls),
+            fakeApi(movies = list("get_vod_streams"), calls = relayCalls),
+            M3u.Route.RELAY, listOf("IPTVSmartersPro"),
+            onDiag = {}, onRoute = {})
+        assertNotNull(got)
+        assertTrue(directCalls.isEmpty())
+        assertTrue(relayCalls.isNotEmpty())
+    }
+
+    @Test
+    fun vodAuthErrorOnDirectMakesNoRelayCall() {
+        val relayCalls = ArrayList<String>()
+        var diag = ""
+        val e = runCatching {
+            XtreamVod.downloadIndex(acct,
+                fakeApi(auth = 0, calls = ArrayList()),
+                fakeApi(movies = list("get_vod_streams"), calls = relayCalls),
+                M3u.Route.DIRECT, listOf("IPTVSmartersPro"),
+                onDiag = { diag = it }, onRoute = {})
+        }.exceptionOrNull()
+        assertTrue(e is XtreamVod.AuthRejected)
+        assertTrue(relayCalls.isEmpty())
+    }
+
+    @Test
+    fun vodBothRoutesEmptyNamesTheReason() {
+        var diag = ""
+        val got = XtreamVod.downloadIndex(acct,
+            fakeApi(calls = ArrayList()), fakeApi(calls = ArrayList()),
+            M3u.Route.DIRECT, listOf("IPTVSmartersPro"),
+            onDiag = { diag = it }, onRoute = {})
+        assertNull(got)
+        assertTrue(diag.contains("empty on-demand lists"))
+        assertFalse(diag.contains("p1"))
+    }
+
     // Ranking (StreamInfo.playOrder) reads Prefs, which plain JVM tests don't have: CI failed there. The order
     // (IPTV first) is checked by the web suite; here only what needs no Prefs.
     @Test

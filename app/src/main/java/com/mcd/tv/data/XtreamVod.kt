@@ -161,6 +161,117 @@ object XtreamVod {
                 sxe.find(e.title)?.let { it.groupValues[1].toInt() == season && it.groupValues[2].toInt() == episode } == true
             }
 
+    // ------------------------------------------------------------------ downloading by route
+
+    /**
+     * One provider API call as a stream the caller reads and closes: the HTTP code and the body
+     * (null body outside 2xx). IptvVod supplies the real direct/relay transports (M3u.openApi);
+     * tests supply fakes. The lists are 10+ MB, so bodies are never read whole except sign-in.
+     */
+    fun interface Transport {
+        fun open(url: String, ua: String): Reply
+    }
+
+    class Reply(val code: Int, val body: java.io.Reader?) : java.io.Closeable {
+        override fun close() { runCatching { body?.close() } }
+    }
+
+    /** The provider rejected the sign-in or the account is inactive: the other route cannot fix that. */
+    class AuthRejected(message: String) : Exception(message)
+
+    /** A downloaded library and the user agent that served it (null through the relay: it picks its own). */
+    class Downloaded(val index: Index, val ua: String?)
+
+    /**
+     * Sign-in check for one route attempt. Throws [AuthRejected] on a rejected or inactive account,
+     * so callers never retry those through the other route (it would look like credential sharing).
+     * Returns false when the reply is not a readable sign-in answer (blocked, empty, not JSON).
+     */
+    private fun signedIn(acct: Account, get: Transport, ua: String, onDiag: (String) -> Unit): Boolean {
+        val reply = runCatching { get.open(acct.api(), ua) }.getOrNull()
+            ?: run { onDiag("the provider API could not be reached"); return false }
+        val body = reply.use { it.body?.readText() }
+        if (body == null) { onDiag("the provider API refused the sign-in check (code ${reply.code})"); return false }
+        val info = runCatching { JSONObject(body).optJSONObject("user_info") }.getOrNull()
+            ?: run { onDiag("the provider API did not answer the sign-in check"); return false }
+        if (info.optInt("auth", 1) == 0)
+            throw AuthRejected("the provider rejected the username or password in the playlist link")
+        val status = info.optString("status")
+        if (status.isNotBlank() && !status.equals("Active", ignoreCase = true))
+            throw AuthRejected("the IPTV account is not active (status: $status)")
+        return true
+    }
+
+    private fun readListBy(get: Transport, url: String, idKey: String, ua: String): HashMap<Int, MutableList<Item>>? {
+        val reply = runCatching { get.open(url, ua) }.getOrNull() ?: return null
+        val body = reply.body ?: run { reply.close(); return null }
+        return runCatching { body.use { readList(it, idKey) } }.getOrNull()
+    }
+
+    /**
+     * The library index by the preferred route, then by the other route when the first gave no
+     * titles: the same fallback Live TV uses, because a provider that empties this house's own
+     * requests empties these lists too (issue #62), while playback links stay direct. Sequential,
+     * never both routes at once. Direct tries [uas] in turn; the relay is called once per action
+     * (it loops its own user agents server-side). [onDiag] hears why an attempt gave nothing
+     * (counts and reasons only, never the link); [onRoute] hears which route served the index.
+     * Null when both routes gave nothing. Throws [AuthRejected] without trying the other route.
+     */
+    internal fun downloadIndex(acct: Account, direct: Transport, relay: Transport, preferred: M3u.Route,
+                      uas: List<String>, onDiag: (String) -> Unit, onRoute: (M3u.Route) -> Unit): Downloaded? {
+        var directDiag = ""
+        var relayDiag = ""
+        for (route in listOf(preferred, if (preferred == M3u.Route.DIRECT) M3u.Route.RELAY else M3u.Route.DIRECT)) {
+            val get = if (route == M3u.Route.DIRECT) direct else relay
+            val diag: (String) -> Unit =
+                if (route == M3u.Route.DIRECT) ({ d -> directDiag = d }) else ({ d -> relayDiag = d })
+            for (ua in if (route == M3u.Route.DIRECT) uas else listOf(uas.firstOrNull() ?: "IPTVSmartersPro")) {
+                if (!signedIn(acct, get, ua, diag)) continue
+                val movies = readListBy(get, acct.api("get_vod_streams"), "stream_id", ua)
+                if (movies == null) { diag("the provider API did not return the movie list"); continue }
+                val series = readListBy(get, acct.api("get_series"), "series_id", ua) ?: HashMap()
+                if (movies.isEmpty() && series.isEmpty()) {
+                    diag("the provider API returned empty on-demand lists (0 movies, 0 series)")
+                    continue
+                }
+                onRoute(route)
+                return Downloaded(Index(movies, series), if (route == M3u.Route.DIRECT) ua else null)
+            }
+        }
+        val d = directDiag.ifBlank { relayDiag }
+        if (d.isNotBlank()) onDiag(d)
+        return null
+    }
+
+    /**
+     * One series' episodes by the preferred route, then the other route when the first gave none
+     * (an empty answer from a blocked address looks like a series with no episodes). Same rules as
+     * [downloadIndex]: sequential, one relay call per action, [AuthRejected] never falls back.
+     */
+    internal fun seriesInfo(acct: Account, seriesId: String, direct: Transport, relay: Transport,
+                   preferred: M3u.Route, ua: String, onDiag: (String) -> Unit,
+                   onRoute: (M3u.Route) -> Unit): List<Episode> {
+        val url = acct.api("get_series_info") + "&series_id=" + java.net.URLEncoder.encode(seriesId, "UTF-8")
+        var directDiag = ""
+        var relayDiag = ""
+        for (route in listOf(preferred, if (preferred == M3u.Route.DIRECT) M3u.Route.RELAY else M3u.Route.DIRECT)) {
+            val get = if (route == M3u.Route.DIRECT) direct else relay
+            val diag: (String) -> Unit =
+                if (route == M3u.Route.DIRECT) ({ d -> directDiag = d }) else ({ d -> relayDiag = d })
+            if (!signedIn(acct, get, ua, diag)) continue
+            val reply = runCatching { get.open(url, ua) }.getOrNull()
+            val body = reply?.use { it.body?.readText() }
+            if (body == null) { diag("the provider API did not return the episode list"); continue }
+            val eps = parseSeriesInfo(body)
+            if (eps.isEmpty()) { diag("the provider API returned no episodes for a series"); continue }
+            onRoute(route)
+            return eps
+        }
+        val d = directDiag.ifBlank { relayDiag }
+        if (d.isNotBlank()) onDiag(d)
+        return emptyList()
+    }
+
     // ------------------------------------------------------------------ labels and sources
 
     private val prefixRx = Regex("^[A-Z0-9+]{1,6}(-[A-Z0-9+]{1,6}){0,2}$")
