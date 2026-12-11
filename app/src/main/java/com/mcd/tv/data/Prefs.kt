@@ -85,8 +85,18 @@ object Prefs {
         if (changed) e.apply()
     } }
 
-    private fun str(key: String) = sp.getString(key, "") ?: ""
-    private fun put(key: String, value: String) = sp.edit().putString(key, value.trim()).apply()
+    // Before init() (Gradle unit tests, which have no Android storage), string settings live in
+    // memory only, so code under test can read and write them without crashing on lateinit sp.
+    // On a TV init() always runs first, so this map is never used there.
+    private val mem = HashMap<String, String>()
+
+    private fun str(key: String) =
+        if (::sp.isInitialized) sp.getString(key, "") ?: "" else synchronized(mem) { mem[key] ?: "" }
+
+    private fun put(key: String, value: String) {
+        if (::sp.isInitialized) sp.edit().putString(key, value.trim()).apply()
+        else synchronized(mem) { mem[key] = value.trim() }
+    }
 
     // ---- General ----
     var customUrl: String
@@ -590,10 +600,15 @@ object Prefs {
     fun addChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener) = sp.registerOnSharedPreferenceChangeListener(l)
 
     // ---- Raw JSON blobs used by Library ----
-    fun json(key: String): String = sp.getString(key, "") ?: ""
-    fun putJson(key: String, value: String) = sp.edit().putString(key, value).apply()
+    fun json(key: String): String = str(key)
+    fun putJson(key: String, value: String) {
+        if (::sp.isInitialized) sp.edit().putString(key, value).apply()
+        else synchronized(mem) { mem[key] = value }
+    }
     /** Like [putJson], but written before it returns (for a process that is about to end). */
-    fun putJsonNow(key: String, value: String) = sp.edit().putString(key, value).commit()
+    fun putJsonNow(key: String, value: String): Boolean =
+        if (::sp.isInitialized) sp.edit().putString(key, value).commit()
+        else { synchronized(mem) { mem[key] = value }; true }
 
     // ---- Plain values for this-TV-only settings kept outside this file (PlayNextStore) ----
     fun bool(key: String, default: Boolean): Boolean = sp.getBoolean(key, default)
