@@ -89,7 +89,7 @@ object Wall {
 
     val configured: Boolean get() = Prefs.wallUrl.isNotBlank() && Prefs.wallKey.isNotBlank()
 
-    /** "" = photos and calendar, "photos" = photos only. Live, so a change from the phone shows at once. */
+    /** "" = photos and calendar, "photos" = photos only, "fireplace" = fireplace loop. Live, so a change from the phone shows at once. */
     val mode = kotlinx.coroutines.flow.MutableStateFlow(Prefs.wallMode)
 
     fun setMode(m: String) {

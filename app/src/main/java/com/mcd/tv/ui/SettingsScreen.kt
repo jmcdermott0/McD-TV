@@ -647,14 +647,14 @@ private fun WallCategory(ctx: SettingsCtx, changed: () -> Unit) {
     Spacer(Modifier.height(Space.S))
     SettingsRow("Open Wall", { ctx.nav.push(Screen.Wall) }, ctx.row().modifier, value = "OK switches views. Back closes it.")
     ToggleRow(ctx.row(), "Open in Wall on start", "For a TV on the wall. Back goes to Home.", Prefs.wallStart) { Prefs.wallStart = it }
-    val modes = listOf("" to "Photos and calendar", "photos" to "Photos only")
+    val modes = listOf("" to "Photos and calendar", "photos" to "Photos only", "fireplace" to "Fireplace")
     DialogRow(ctx, ctx.row(), "Wall shows", modes.firstOrNull { it.first == Prefs.wallMode }?.second ?: modes[0].second, RowEnd.Change) {
         SettingsDialog.Choice("Wall shows", modes.map { it.second }, modes.indexOfFirst { it.first == Prefs.wallMode }.coerceAtLeast(0)) { i ->
             Wall.setMode(modes[i].first)
         }
     }
     // How often the month calendar replaces the photos (pref wall_cycle, see WallCycle). Photos lead by default.
-    if (Prefs.wallMode != "photos") {
+    if (Prefs.wallMode == "") {
         val cycle = WallCycle.parse(Prefs.wallCycle)
         fun everyLabel(e: Int) = when (e) { 0 -> "Never (OK on the remote still shows it)"; 60 -> "Every hour"; else -> "Every $e minutes" }
         DialogRow(ctx, ctx.row(), "Show the full calendar", everyLabel(cycle.every), RowEnd.Change) {
