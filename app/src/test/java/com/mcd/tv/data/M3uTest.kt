@@ -180,24 +180,39 @@ class M3uTest {
         assertTrue(stats!!.chars > 0)
     }
 
-    /** A throwaway local playlist server; [respond] maps a request's user agent to a body (null = no body). */
+    /**
+     * A throwaway local playlist server; [respond] maps a request's user agent to a body (null = no body).
+     * Raw sockets, not com.sun.net.httpserver: that JDK module is not on the Android unit-test
+     * compile classpath, so referencing it fails testReleaseUnitTest compilation in CI.
+     */
     private fun withPlaylistServer(respond: (ua: String, hit: Int) -> String?, block: (url: String) -> Unit) {
         val hits = java.util.concurrent.atomic.AtomicInteger(0)
-        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/playlist.m3u") { ex ->
-            val body = respond(ex.requestHeaders.getFirst("User-Agent") ?: "", hits.incrementAndGet())
-            val bytes = body?.toByteArray(Charsets.UTF_8)
-            if (bytes == null) ex.sendResponseHeaders(200, -1) else {
-                ex.sendResponseHeaders(200, bytes.size.toLong())
-                ex.responseBody.use { it.write(bytes) }
+        val server = java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
+        val thread = Thread {
+            while (!server.isClosed) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                socket.use { s ->
+                    val reader = s.getInputStream().bufferedReader()
+                    var ua = ""
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        if (line.startsWith("User-Agent:", ignoreCase = true)) ua = line.substringAfter(":").trim()
+                    }
+                    val bytes = respond(ua, hits.incrementAndGet())?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
+                    val out = s.getOutputStream()
+                    out.write("HTTP/1.1 200 OK\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                    out.write(bytes)
+                    out.flush()
+                }
             }
-            ex.close()
         }
-        server.start()
+        thread.isDaemon = true
+        thread.start()
         try {
-            block("http://127.0.0.1:${server.address.port}/playlist.m3u")
+            block("http://127.0.0.1:${server.localPort}/playlist.m3u")
         } finally {
-            server.stop(0)
+            server.close()
         }
     }
 
