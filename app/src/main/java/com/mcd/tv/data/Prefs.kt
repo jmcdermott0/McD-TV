@@ -252,10 +252,10 @@ object Prefs {
         get() = sp.getBoolean("wall_start", false)
         set(v) = sp.edit().putBoolean("wall_start", v).apply()
 
-    /** Wall view on this TV: "" = photos and calendar, "photos" = photos only (set from the Control page or Settings). This TV only. */
+    /** Wall view on this TV: "" = photos and calendar, "photos" = photos only, "fireplace" = fireplace loop (WallFireplace). This TV only. */
     var wallMode: String
-        get() = str("wall_mode")
-        set(v) = put("wall_mode", if (v == "photos") "photos" else "")
+        get() = WallFireplace.cleanMode(str("wall_mode"))
+        set(v) = put("wall_mode", WallFireplace.cleanMode(v))
 
     /** How often the Wall shows the month calendar, as "every/stays" minutes ("30/1"; "0/0" = never). This TV only. */
     var wallCycle: String

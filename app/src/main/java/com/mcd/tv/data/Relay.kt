@@ -206,7 +206,7 @@ object Relay {
                     .put("coverage", Epg.lastStats?.let { JSONObject().put("listed", it.listed).put("channels", it.channels).put("with_id", it.withId) } ?: JSONObject.NULL)
                 Http.postText(BASE + outTopic, encrypt(o.toString()))
             }
-            // Jarvis Wall on this TV, from the Control page. An optional "mode": "photos" (photos only) or "" (photos and calendar).
+            // Jarvis Wall on this TV, from the Control page. An optional "mode": "photos" (photos only), "fireplace" (fireplace loop) or "" (photos and calendar).
             "wall_start", "wall_stop" -> {
                 if (isStale(cmd)) return
                 if (cmd.has("mode")) Wall.setMode(cmd.optString("mode"))
@@ -219,7 +219,7 @@ object Relay {
             "wall_mode" -> {
                 if (cmd.has("mode")) Wall.setMode(cmd.optString("mode"))
                 if (cmd.has("cycle")) Wall.setCycle(cmd.optString("cycle"))
-                publishAck(cmd, if (Prefs.wallMode == "photos") "Wall shows photos only" else "Wall shows photos. " + WallCycle.label(WallCycle.parse(Prefs.wallCycle)) + ".")
+                publishAck(cmd, when (Prefs.wallMode) { "photos" -> "Wall shows photos only"; "fireplace" -> "Wall shows the fireplace"; else -> "Wall shows photos. " + WallCycle.label(WallCycle.parse(Prefs.wallCycle)) + "." })
                 publishState(status)
             }
             "set" -> {

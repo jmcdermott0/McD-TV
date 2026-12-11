@@ -23,7 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import android.view.ViewGroup
+import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,6 +55,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.imageLoader
@@ -62,6 +72,7 @@ import com.mcd.tv.data.Prefs
 import com.mcd.tv.data.Wall
 import com.mcd.tv.data.Wall.Day
 import com.mcd.tv.data.WallCycle
+import com.mcd.tv.data.WallFireplace
 import com.mcd.tv.data.WallSpotlight
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -110,7 +121,7 @@ fun WallScreen(nav: Nav) {
         }
     }
 
-    if (Wall.configured) {
+    if (Wall.configured && wallMode != WallFireplace.MODE) {
         LaunchedEffect(Unit) {
             while (true) {
                 runCatching { Wall.loadFeed() }
@@ -163,7 +174,7 @@ fun WallScreen(nav: Nav) {
     // Jarvis voice (data/WallSpeaker.kt): morning briefing, heads-ups and due soon. Silent with no key; each
     // spoken line also shows as the caption below.
     LaunchedEffect(minute, feed, wallMode) {
-        if (Wall.configured && wallMode != "photos") runCatching { com.mcd.tv.data.WallSpeaker.tick(feed, minute) }
+        if (Wall.configured && wallMode == "") runCatching { com.mcd.tv.data.WallSpeaker.tick(feed, minute) }
     }
     val spoken by com.mcd.tv.data.Voice.speaking.collectAsState()
 
@@ -191,6 +202,8 @@ fun WallScreen(nav: Nav) {
             },
     ) {
         when {
+            // The fireplace needs no wall feed or key, so it comes before the setup check.
+            wallMode == WallFireplace.MODE -> FireplacePanel()
             !Wall.configured -> NotSetUp()
             wallMode == "photos" -> PhotoPanel(photos.getOrNull(photoIndex), fade = false)
             shown == WallView.Month -> MonthView(feed, minute)
@@ -612,5 +625,100 @@ private fun dueLabel(e: Wall.Event, today: Int): String {
         today -> "Today"
         Day.plus(today, 1) -> "Tomorrow"
         else -> SimpleDateFormat("EEE M/d", Locale.US).format(Day.calendar(d).time)
+    }
+}
+
+// ---------------- Fireplace ----------------
+
+/**
+ * The fireplace wallpaper (issue #63, data/WallFireplace.kt): the loop plays full-screen, muted,
+ * with no overlay, so there is nothing static to burn in. The screen stays on through the same
+ * ScreenAwake.WALL hold as the other Wall modes, so the Fire TV screensaver never takes over.
+ * First play streams from the source while a copy downloads into filesDir; later plays use the
+ * local copy, so the loop is seamless and works offline. If playback fails, it retries once from
+ * the source, then shows a plain dark screen rather than an error (the Wall is furniture).
+ */
+@OptIn(UnstableApi::class)
+@Composable
+private fun FireplacePanel() {
+    val context = LocalContext.current
+    val cache = remember {
+        java.io.File(java.io.File(context.filesDir, WallFireplace.CACHE_DIR), WallFireplace.CACHE_FILE)
+    }
+    var source by remember {
+        mutableStateOf(
+            if (WallFireplace.needsDownload(cache.length())) WallFireplace.URL
+            else android.net.Uri.fromFile(cache).toString()
+        )
+    }
+    // Fetch the local copy once, in the background, while the stream plays.
+    LaunchedEffect(Unit) {
+        if (WallFireplace.needsDownload(cache.length())) {
+            runCatching { downloadFireplace(cache) }
+                .onFailure { com.mcd.tv.data.RecentErrors.note("Wall fireplace download failed: ${it.message}") }
+        }
+    }
+    val player = remember(source) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(source))
+            repeatMode = Player.REPEAT_MODE_ONE
+            volume = 0f
+            playWhenReady = true
+            prepare()
+        }
+    }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                // A bad cached copy must not wedge the Wall: drop it and stream from the source.
+                if (source != WallFireplace.URL) {
+                    cache.delete()
+                    source = WallFireplace.URL
+                } else {
+                    com.mcd.tv.data.RecentErrors.note("Wall fireplace cannot play: ${error.errorCodeName}")
+                }
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    useController = false
+                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    isFocusable = false
+                    this.player = player
+                }
+            },
+            update = { it.player = player },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/** Downloads the fireplace loop to [cache] via a temp file, so a partial download is never played. */
+private suspend fun downloadFireplace(cache: java.io.File) {
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        cache.parentFile?.mkdirs()
+        val tmp = java.io.File(cache.parentFile, cache.name + ".part")
+        val c = java.net.URL(WallFireplace.URL).openConnection() as java.net.HttpURLConnection
+        try {
+            c.connectTimeout = 20_000
+            c.readTimeout = 60_000
+            c.instanceFollowRedirects = true
+            check(c.responseCode in 200..299) { "HTTP ${c.responseCode}" }
+            c.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        } finally {
+            c.disconnect()
+        }
+        check(!WallFireplace.needsDownload(tmp.length())) { "download too small (${tmp.length()} bytes)" }
+        check(tmp.renameTo(cache)) { "could not save the fireplace loop" }
     }
 }

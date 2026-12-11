@@ -141,7 +141,7 @@ a{color:var(--accent)}
     <label>Baby due date (the Wall counts down to it). Leave blank to hide.</label><input id="wallDue" type="date">
     <label>Baby's first name (optional, shown on the Wall)</label><input id="wallBaby" maxlength="20" autocomplete="off">
     <label>What the Wall shows on this TV</label>
-    <select id="wallMode"><option value="">Photos and calendar</option><option value="photos">Photos only</option></select>
+    <select id="wallMode"><option value="">Photos and calendar</option><option value="photos">Photos only</option><option value="fireplace">Fireplace</option></select>
     <div id="wallCycleBox">
       <label>Show the full calendar</label>
       <select id="wallEvery"><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option><option value="30" selected>Every 30 minutes</option><option value="60">Every hour</option><option value="0">Never (OK on the remote still shows it)</option></select>
@@ -294,7 +294,7 @@ function render() {
   $("wallState").innerHTML = state.wall_key_set ? '<span class="pill ok">Wall key set</span>' : '<span class="pill no">No wall key</span>';
   $("tvLabel").value = state.tv_label || "";
   $("tvInfo").textContent = [state.platform || state.device_name || "TV", state.model && !KNOWN_MODELS.includes(state.model.toUpperCase()) ? "model " + state.model : "", state.version ? "Jarvis v" + state.version : ""].filter(Boolean).join("  ·  ");
-  $("wallMode").value = state.wall_mode === "photos" ? "photos" : "";
+  $("wallMode").value = ["photos", "fireplace"].includes(state.wall_mode) ? state.wall_mode : "";
   const cy = String(state.wall_cycle || "30/1").split("/");
   $("wallEvery").value = ["10", "15", "30", "60", "0"].includes(cy[0]) ? cy[0] : "30";
   $("wallStays").value = ["1", "2", "5"].includes(cy[1]) ? cy[1] : "1";
@@ -342,7 +342,7 @@ function wallCycle() {
   return every + "/" + Math.min(+$("wallStays").value, every / 2);
 }
 function drawCycle() {
-  const photosOnly = $("wallMode").value === "photos";
+  const photosOnly = $("wallMode").value !== "";
   $("wallCycleBox").style.display = photosOnly ? "none" : "";
   const [every, stays] = wallCycle().split("/").map(Number);
   $("wallStays").disabled = !every;
