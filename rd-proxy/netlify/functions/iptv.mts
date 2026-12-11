@@ -5,7 +5,7 @@
 // It stores nothing and logs nothing.
 import type { Config } from "@netlify/functions"
 
-const ORIGINS = new Set(["https://jfortress0.github.io"])
+const ORIGINS = new Set(["https://jmcdermott0.github.io"])
 // Player names providers commonly accept, most widely accepted first (same list as the TV app, data/Live.kt).
 const USER_AGENTS = ["IPTVSmartersPro", "okhttp/4.12.0", "VLC/3.0.20 LibVLC/3.0.20"]
 

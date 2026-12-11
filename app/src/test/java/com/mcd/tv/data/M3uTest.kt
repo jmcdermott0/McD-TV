@@ -120,6 +120,211 @@ class M3uTest {
     }
 
     @Test
+    fun parseStatsEmptyBody() {
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(emptySequence(), onStats = { stats = it })
+        assertTrue(list.isEmpty())
+        assertEquals(0, stats!!.entries)
+        assertEquals(0, stats!!.vodSkipped)
+        assertEquals(0, stats!!.extinf)
+        assertEquals(false, stats!!.header)
+        assertEquals(0L, stats!!.chars)
+    }
+
+    @Test
+    fun parseStatsVodOnlyPlaylist() {
+        val text = """
+            #EXTM3U
+            #EXTINF:-1 group-title="VOD",Some Movie (2024)
+            http://host/movie/u/p/9.mp4
+            #EXTINF:-1 group-title="VOD",Some Show S01E01
+            http://host/series/u/p/10.mkv
+        """.trimIndent()
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(text.lineSequence(), onStats = { stats = it })
+        assertTrue(list.isEmpty())
+        assertEquals(2, stats!!.entries)
+        assertEquals(2, stats!!.vodSkipped)
+        assertEquals(2, stats!!.extinf)
+        assertEquals(true, stats!!.header)
+    }
+
+    @Test
+    fun parseStatsHtmlBodyIsNotAPlaylist() {
+        val text = "<html><head><title>Blocked</title></head><body>Go away</body></html>"
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(text.lineSequence(), onStats = { stats = it })
+        assertTrue(list.isEmpty())
+        assertEquals(true, stats!!.html)
+        assertEquals(false, stats!!.header)
+        assertEquals(0, stats!!.entries)
+    }
+
+    @Test
+    fun parseStatsNormalPlaylist() {
+        val text = """
+            #EXTM3U url-tvg="http://a/guide.xml"
+            #EXTINF:-1,CNN
+            http://host/live/u/p/1.ts
+            #EXTINF:-1,ESPN
+            http://host/live/u/p/2.ts
+        """.trimIndent()
+        var stats: M3u.ParseStats? = null
+        val list = M3u.parseLines(text.lineSequence(), onStats = { stats = it })
+        assertEquals(2, list.size)
+        assertEquals(2, stats!!.entries)
+        assertEquals(0, stats!!.vodSkipped)
+        assertEquals(2, stats!!.extinf)
+        assertEquals(true, stats!!.header)
+        assertEquals(false, stats!!.html)
+        assertTrue(stats!!.chars > 0)
+    }
+
+    /** A throwaway local playlist server; [respond] maps a request's user agent to a body (null = no body). */
+    private fun withPlaylistServer(respond: (ua: String, hit: Int) -> String?, block: (url: String) -> Unit) {
+        val hits = java.util.concurrent.atomic.AtomicInteger(0)
+        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/playlist.m3u") { ex ->
+            val body = respond(ex.requestHeaders.getFirst("User-Agent") ?: "", hits.incrementAndGet())
+            val bytes = body?.toByteArray(Charsets.UTF_8)
+            if (bytes == null) ex.sendResponseHeaders(200, -1) else {
+                ex.sendResponseHeaders(200, bytes.size.toLong())
+                ex.responseBody.use { it.write(bytes) }
+            }
+            ex.close()
+        }
+        server.start()
+        try {
+            block("http://127.0.0.1:${server.address.port}/playlist.m3u")
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun loadTriesNextUserAgentAfterAnEmptyBody() {
+        // First answer is a 2xx with no body at all (a block/empty page for that user agent);
+        // the next user agent gets the real playlist, so Live TV must still load.
+        val playlist = "#EXTM3U\n#EXTINF:-1,CNN\nhttp://host/live/u/p/1.ts\n"
+        withPlaylistServer({ _, hit -> if (hit == 1) "" else playlist }) { url ->
+            Prefs.m3uUrl = url
+            val list = kotlinx.coroutines.runBlocking { M3u.load(force = true) }
+            assertEquals(listOf("CNN"), list.map { it.name })
+        }
+    }
+
+    @Test
+    fun loadNamesTheEmptyFileReason() {
+        withPlaylistServer({ _, _ -> "" }) { url ->
+            Prefs.m3uUrl = url
+            val e = runCatching { kotlinx.coroutines.runBlocking { M3u.load(force = true) } }.exceptionOrNull()
+            assertTrue(e != null && e.message!!.contains("empty file"))
+        }
+    }
+
+    @Test
+    fun loadNamesTheVodOnlyReason() {
+        val vodOnly = "#EXTM3U\n#EXTINF:-1,Some Movie (2024)\nhttp://host/movie/u/p/9.mp4\n"
+        withPlaylistServer({ _, _ -> vodOnly }) { url ->
+            Prefs.m3uUrl = url
+            val e = runCatching { kotlinx.coroutines.runBlocking { M3u.load(force = true) } }.exceptionOrNull()
+            assertTrue(e != null && e.message!!.contains("movies or series"))
+        }
+    }
+
+    // ---- Relay fallback: a provider that empties this TV's own requests but answers the relay ----
+
+    /**
+     * A fake provider API transport (no network). Sign-in answers [auth]; the channel list answers
+     * [streams] (a JSON array text). Every call's action is recorded in [calls] in order.
+     */
+    private fun fakeApi(auth: Int = 1, streams: String, calls: MutableList<String>): M3u.ApiGet =
+        M3u.ApiGet { url, _ ->
+            val action = url.substringAfter("action=", "sign-in")
+            calls += action
+            200 to when (action) {
+                "get_live_categories" -> "[]"
+                "get_live_streams" -> streams
+                else -> """{"user_info":{"auth":$auth,"status":"Active","max_connections":"1"}}"""
+            }
+        }
+
+    private val oneStream = """[{"stream_id":7,"name":"CNN","category_id":"1"}]"""
+
+    @Test
+    fun directEmptyThenRelayFullServesRelayListAndRecordsRelay() {
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        var servedBy: M3u.Route? = null
+        val list = M3u.loadXtreamRoutes(
+            M3u.Xtream("http://host:8080", "u", "p"),
+            fakeApi(streams = "[]", calls = directCalls),
+            fakeApi(streams = oneStream, calls = relayCalls),
+            M3u.Route.DIRECT, {}, {}, {}) { servedBy = it }
+        assertEquals(listOf("CNN"), list!!.map { it.name })
+        // Playback links still point at the provider, never at the relay.
+        assertEquals("http://host:8080/live/u/p/7.m3u8", list[0].url)
+        assertEquals(M3u.Route.RELAY, servedBy)
+        assertTrue(directCalls.isNotEmpty() && relayCalls.isNotEmpty())
+    }
+
+    @Test
+    fun freshRelayRecordIsTriedFirst() {
+        val now = 1_800_000_000_000L
+        assertEquals(M3u.Route.RELAY, M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 3600_000L), now))
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        var servedBy: M3u.Route? = null
+        val list = M3u.loadXtreamRoutes(
+            M3u.Xtream("http://host:8080", "u", "p"),
+            fakeApi(streams = oneStream, calls = directCalls),
+            fakeApi(streams = oneStream, calls = relayCalls),
+            M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 3600_000L), now),
+            {}, {}, {}) { servedBy = it }
+        assertEquals(listOf("CNN"), list!!.map { it.name })
+        assertEquals(M3u.Route.RELAY, servedBy)
+        assertTrue("direct must not be asked when the relay answers first", directCalls.isEmpty())
+    }
+
+    @Test
+    fun staleRelayRecordTriesDirectFirst() {
+        val now = 1_800_000_000_000L
+        // Older than the 24 h trust window: direct is tried first again.
+        assertEquals(M3u.Route.DIRECT,
+            M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 25 * 3600_000L), now))
+        assertEquals(M3u.Route.DIRECT, M3u.preferredRoute(M3u.routeRecord(M3u.Route.DIRECT, now), now))
+        assertEquals(M3u.Route.DIRECT, M3u.preferredRoute("", now))
+        assertEquals(M3u.Route.DIRECT, M3u.preferredRoute("garbage", now))
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        var servedBy: M3u.Route? = null
+        val list = M3u.loadXtreamRoutes(
+            M3u.Xtream("http://host:8080", "u", "p"),
+            fakeApi(streams = oneStream, calls = directCalls),
+            fakeApi(streams = oneStream, calls = relayCalls),
+            M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 25 * 3600_000L), now),
+            {}, {}, {}) { servedBy = it }
+        assertEquals(listOf("CNN"), list!!.map { it.name })
+        assertEquals(M3u.Route.DIRECT, servedBy)
+        assertTrue("relay must not be asked when direct answers", relayCalls.isEmpty())
+    }
+
+    @Test
+    fun authErrorOnDirectMakesNoRelayCall() {
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        val e = runCatching {
+            M3u.loadXtreamRoutes(
+                M3u.Xtream("http://host:8080", "u", "p"),
+                fakeApi(auth = 0, streams = oneStream, calls = directCalls),
+                fakeApi(streams = oneStream, calls = relayCalls),
+                M3u.Route.DIRECT, {}, {}, {}) {}
+        }.exceptionOrNull()
+        assertTrue(e != null && e.message!!.contains("rejected the username or password"))
+        assertTrue("the relay cannot fix wrong credentials", relayCalls.isEmpty())
+    }
+
+    @Test
     fun maxCapStopsParsing() {
         var pulled = 0
         val lines = generateSequence(0) { it + 1 }.flatMap { i ->

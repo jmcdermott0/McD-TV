@@ -5804,6 +5804,9 @@ const LV = (() => {
       return await r.text();
     } catch { throw new Error(LIVE_NO); } finally { clearTimeout(t); }
   }
+  // Why the last signed-in Xtream attempt still produced no channels ("" when it has not run or it worked).
+  // load() reads this so an empty answer names its reason instead of one generic line. Never holds the link.
+  let xtDiag = "";
   async function loadXtream(x, get = getText) {
     const api = `${x.base}/player_api.php?username=${encodeURIComponent(x.user)}&password=${encodeURIComponent(x.pass)}`;
     let info;
@@ -5811,14 +5814,19 @@ const LV = (() => {
     if (!info) return null;
     if (+info.auth === 0) throw new Error("The provider rejected the username or password in your playlist link.");
     if (info.status && String(info.status).toLowerCase() !== "active") throw new Error("Your IPTV account is not active. Check with your provider.");
+    // Sign-in worked from here on: the account expiry the provider reports rides along with any empty answer.
+    const expRaw = info.exp_date == null ? "" : String(info.exp_date).trim();
+    const expDate = /^\d+$/.test(expRaw) ? new Date(+expRaw * 1000).toISOString().slice(0, 10) : expRaw;
+    const exp = expDate && expDate !== "null" ? ` (account expiry: ${expDate})` : "";
     const formats = Array.isArray(info.allowed_output_formats) ? info.allowed_output_formats.map(String) : [];
     xtTs = !formats.length || formats.includes("ts");
     if (formats.length && !formats.includes("m3u8") && get === getText) throw new Error(LIVE_NO); // .ts only: browsers can't play it
     const cats = {};
     try { (JSON.parse(await get(`${api}&action=get_live_categories`)) || []).forEach((c) => { if (c) cats[String(c.category_id)] = String(c.category_name || ""); }); } catch {}
     let streams;
-    try { streams = JSON.parse(await get(`${api}&action=get_live_streams`, 90000)); } catch { return null; }
-    if (!Array.isArray(streams)) return null;
+    try { streams = JSON.parse(await get(`${api}&action=get_live_streams`, 90000)); } catch { xtDiag = `the provider API did not return a channel list${exp}`; return null; }
+    if (!Array.isArray(streams)) { xtDiag = `the provider API did not return a channel list${exp}`; return null; }
+    if (!streams.length) { xtDiag = `the provider API returned an empty live channel list${exp}`; return null; }
     const out = [];
     for (const o of streams) {
       if (!o || o.stream_id == null || o.stream_id === "") continue;
@@ -5829,28 +5837,38 @@ const LV = (() => {
         url: `${x.base}/live/${encodeURIComponent(x.user)}/${encodeURIComponent(x.pass)}/${id}.m3u8` });
       if (out.length >= 25000) break;
     }
+    if (!out.length) xtDiag = `the provider API returned a channel list with no usable channels${exp}`;
     return out.length ? out : null;
   }
-  /** M3u.parseLines: #EXTINF attributes and the URL line after them; /movie/ and /series/ entries are skipped. */
+  /** M3u.parseLines: #EXTINF attributes and the URL line after them; /movie/ and /series/ entries are skipped.
+   * Returns the channels plus counts of what was seen, so an empty result can say why (empty file, web page,
+   * movies only) instead of one generic line. Counts only: never the playlist link or any entry's URL. */
   function parseM3u(text) {
     const out = [];
     const attr = /([a-zA-Z-]+)="([^"]*)"/g;
-    let pending = null, logo = "", group = "Other";
-    for (const raw of text.split(/\r?\n/)) {
+    const stats = { entries: 0, vod: 0, extinf: 0, header: false, html: false, size: (text || "").length };
+    let pending = null, logo = "", group = "Other", sawContent = false;
+    for (const raw of (text || "").split(/\r?\n/)) {
       const line = raw.trim();
-      if (/^#EXTINF/i.test(line)) {
+      if (!sawContent && line) { sawContent = true; if (line.startsWith("<")) stats.html = true; }
+      if (/^#EXTM3U/i.test(line)) {
+        stats.header = true;
+      } else if (/^#EXTINF/i.test(line)) {
+        stats.extinf++;
         const a = {}; let m; attr.lastIndex = 0;
         while ((m = attr.exec(line))) a[m[1].toLowerCase()] = m[2];
         logo = (a["tvg-logo"] || "").trim(); group = (a["group-title"] || "").trim() || "Other";
         const i = line.lastIndexOf(",");
         pending = (i >= 0 ? line.slice(i + 1).trim() : "") || a["tvg-name"] || "Channel";
       } else if (line && !line.startsWith("#") && pending != null) {
+        stats.entries++;
         if (!line.includes("/movie/") && !line.includes("/series/")) out.push({ name: pending, logo, group, url: line });
+        else stats.vod++;
         pending = null;
         if (out.length >= 25000) break;
       }
     }
-    return out;
+    return { list: out, stats };
   }
   async function load() {
     const url = String((S.init && S.init.m3u_url) || "").trim();
@@ -5859,12 +5877,21 @@ const LV = (() => {
     st = { status: "loading", list: null, msg: "", key: url };
     try {
       const x = xtreamOf(url);
-      let raw = null, viaRelay = false, xt = null;
+      let raw = null, viaRelay = false, xt = null, lastParse = null;
+      xtDiag = "";
       if (x && !mixedBlocked(url)) { try { raw = await loadXtream(x); } catch {} if (raw) xt = x; }
       if (!raw && x) { raw = await loadXtream(x, getViaRelay); viaRelay = !!raw; if (raw) xt = x; } // channels open in a player app
       if (!raw) {
         if (mixedBlocked(url)) throw new Error(LIVE_NO); // an http link can't be read from this https page
-        raw = parseM3u(await getText(url, 90000));
+        let text;
+        try { text = await getText(url, 90000); } catch (e) {
+          // Sign-in worked but the channel list was empty, and the download failed too: the provider
+          // check is the specific fact worth showing, not the generic browser line.
+          if (xtDiag) throw new Error(`The playlist loaded but had no live channels in it. Provider check: ${xtDiag}.`);
+          throw e;
+        }
+        const parsed = parseM3u(text);
+        raw = parsed.list; lastParse = parsed.stats;
       }
       // Guide: a copy with no guide id of its own reads the id another copy of the same network carries (same
       // name, id stem or call sign; West feeds read their East twin 3 hours later). guideMatch mirrors the TV's
@@ -5883,7 +5910,20 @@ const LV = (() => {
         list.push({ sid, shift: sid ? gm.shift[i] : 0, name: LO.cleanName(ch.name), raw: ch.name, logo: ch.logo, group: ch.group, url: ch.url, sec,
           tags: sec === "Sports" || sec === "Events & PPV" ? sportTags(ch.group + " " + ch.name) : [] });
       }
-      if (!list.length) throw new Error("The playlist loaded but had no live channels in it.");
+      if (!list.length) {
+        // Name the exact reason, from the parse counts or the provider API check (never the link itself).
+        const s = lastParse;
+        let why;
+        if (s && s.entries > 0 && s.vod === s.entries) why = `All ${s.entries} entries in it were movies or series, which Live TV does not show. The link may now point at a video-on-demand playlist instead of the live one.`;
+        else if (xtDiag) why = `Provider check: ${xtDiag}.`;
+        else if (s && s.html) why = "It returned a web page instead of a playlist. The provider may be blocking this app or the link may have changed.";
+        else if (s && s.size === 0) why = "It downloaded an empty file.";
+        else if (s && !s.header && s.extinf === 0) why = `It does not look like a playlist: no playlist header and no channel entries in ${s.size} bytes.`;
+        else if (s && s.entries === 0) why = "It contained no channel entries at all.";
+        else if (s) why = `None of its ${s.entries} entries could be used as live channels.`;
+        else why = "It contained no channel entries at all.";
+        throw new Error("The playlist loaded but had no live channels in it. " + why);
+      }
       if (!viaRelay && list.every((c) => mixedBlocked(c.url))) throw new Error(LIVE_NO);
       if (st.key === url) {
         st = { status: "ok", list, msg: "", key: url, ext: viaRelay, ua: st.ua || "", xt, epgGet: viaRelay ? getViaRelay : getText };
@@ -7730,7 +7770,7 @@ document.addEventListener("click", async (e) => {
 // to the screen, compare BUILD with the published page. A new version reloads at once only when nothing is going
 // on. During playback, a source lookup, Real-Debrid sign-in or the hand-off question it waits: a small "Update
 // ready" button shows instead, and the update applies on the next quiet moment (a page change or a return to the app).
-const BUILD = "2026-11-16.3";
+const BUILD = "2026-12-08.1";
 let lastUpdateCheck = 0, updateReady = "";
 function updateBusy() {
   const h = location.hash;

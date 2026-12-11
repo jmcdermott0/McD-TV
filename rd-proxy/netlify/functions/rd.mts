@@ -5,7 +5,7 @@
 import type { Config } from "@netlify/functions"
 
 const RD = "https://api.real-debrid.com/"
-const ORIGINS = new Set(["https://jfortress0.github.io"])
+const ORIGINS = new Set(["https://jmcdermott0.github.io"])
 
 // Only the calls the web app makes (method + path pattern under /rd/).
 const ALLOWED: Array<[string, RegExp]> = [
