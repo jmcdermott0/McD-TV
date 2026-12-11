@@ -267,6 +267,15 @@ object Prefs {
         get() = str("m3u_url")
         set(v) = put("m3u_url", v)
 
+    /**
+     * Which route last served the Live TV channel list on this TV ("DIRECT@<epoch ms>" or
+     * "RELAY@<epoch ms>", route name and time only). This TV only: deliberately NOT in
+     * HouseSync.SHARED, because whether the provider answers depends on this TV's own address.
+     */
+    var liveRoute: String
+        get() = str("live_route")
+        set(v) = put("live_route", v)
+
     /** Guards the JSON list settings, which are read-modify-written from several threads. */
     private val listLock = Any()
 

@@ -5,6 +5,7 @@ package com.mcd.tv.data
 // Unit tests must not depend on Prefs: in Gradle the real Prefs is uninitialized (lateinit SharedPreferences).
 object Prefs {
     var m3uUrl: String = ""
+    var liveRoute: String = ""
     var slowConnection: Boolean = false
     var guideExtra: Boolean = true
     var maxMovieGb: Int = 0

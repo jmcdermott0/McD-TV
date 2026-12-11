@@ -232,6 +232,98 @@ class M3uTest {
         }
     }
 
+    // ---- Relay fallback: a provider that empties this TV's own requests but answers the relay ----
+
+    /**
+     * A fake provider API transport (no network). Sign-in answers [auth]; the channel list answers
+     * [streams] (a JSON array text). Every call's action is recorded in [calls] in order.
+     */
+    private fun fakeApi(auth: Int = 1, streams: String, calls: MutableList<String>): M3u.ApiGet =
+        M3u.ApiGet { url, _ ->
+            val action = url.substringAfter("action=", "sign-in")
+            calls += action
+            200 to when (action) {
+                "get_live_categories" -> "[]"
+                "get_live_streams" -> streams
+                else -> """{"user_info":{"auth":$auth,"status":"Active","max_connections":"1"}}"""
+            }
+        }
+
+    private val oneStream = """[{"stream_id":7,"name":"CNN","category_id":"1"}]"""
+
+    @Test
+    fun directEmptyThenRelayFullServesRelayListAndRecordsRelay() {
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        var servedBy: M3u.Route? = null
+        val list = M3u.loadXtreamRoutes(
+            M3u.Xtream("http://host:8080", "u", "p"),
+            fakeApi(streams = "[]", calls = directCalls),
+            fakeApi(streams = oneStream, calls = relayCalls),
+            M3u.Route.DIRECT, {}, {}, {}) { servedBy = it }
+        assertEquals(listOf("CNN"), list!!.map { it.name })
+        // Playback links still point at the provider, never at the relay.
+        assertEquals("http://host:8080/live/u/p/7.m3u8", list[0].url)
+        assertEquals(M3u.Route.RELAY, servedBy)
+        assertTrue(directCalls.isNotEmpty() && relayCalls.isNotEmpty())
+    }
+
+    @Test
+    fun freshRelayRecordIsTriedFirst() {
+        val now = 1_800_000_000_000L
+        assertEquals(M3u.Route.RELAY, M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 3600_000L), now))
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        var servedBy: M3u.Route? = null
+        val list = M3u.loadXtreamRoutes(
+            M3u.Xtream("http://host:8080", "u", "p"),
+            fakeApi(streams = oneStream, calls = directCalls),
+            fakeApi(streams = oneStream, calls = relayCalls),
+            M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 3600_000L), now),
+            {}, {}, {}) { servedBy = it }
+        assertEquals(listOf("CNN"), list!!.map { it.name })
+        assertEquals(M3u.Route.RELAY, servedBy)
+        assertTrue("direct must not be asked when the relay answers first", directCalls.isEmpty())
+    }
+
+    @Test
+    fun staleRelayRecordTriesDirectFirst() {
+        val now = 1_800_000_000_000L
+        // Older than the 24 h trust window: direct is tried first again.
+        assertEquals(M3u.Route.DIRECT,
+            M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 25 * 3600_000L), now))
+        assertEquals(M3u.Route.DIRECT, M3u.preferredRoute(M3u.routeRecord(M3u.Route.DIRECT, now), now))
+        assertEquals(M3u.Route.DIRECT, M3u.preferredRoute("", now))
+        assertEquals(M3u.Route.DIRECT, M3u.preferredRoute("garbage", now))
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        var servedBy: M3u.Route? = null
+        val list = M3u.loadXtreamRoutes(
+            M3u.Xtream("http://host:8080", "u", "p"),
+            fakeApi(streams = oneStream, calls = directCalls),
+            fakeApi(streams = oneStream, calls = relayCalls),
+            M3u.preferredRoute(M3u.routeRecord(M3u.Route.RELAY, now - 25 * 3600_000L), now),
+            {}, {}, {}) { servedBy = it }
+        assertEquals(listOf("CNN"), list!!.map { it.name })
+        assertEquals(M3u.Route.DIRECT, servedBy)
+        assertTrue("relay must not be asked when direct answers", relayCalls.isEmpty())
+    }
+
+    @Test
+    fun authErrorOnDirectMakesNoRelayCall() {
+        val directCalls = ArrayList<String>()
+        val relayCalls = ArrayList<String>()
+        val e = runCatching {
+            M3u.loadXtreamRoutes(
+                M3u.Xtream("http://host:8080", "u", "p"),
+                fakeApi(auth = 0, streams = oneStream, calls = directCalls),
+                fakeApi(streams = oneStream, calls = relayCalls),
+                M3u.Route.DIRECT, {}, {}, {}) {}
+        }.exceptionOrNull()
+        assertTrue(e != null && e.message!!.contains("rejected the username or password"))
+        assertTrue("the relay cannot fix wrong credentials", relayCalls.isEmpty())
+    }
+
     @Test
     fun maxCapStopsParsing() {
         var pulled = 0

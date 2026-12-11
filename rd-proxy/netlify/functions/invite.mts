@@ -8,7 +8,7 @@
 import type { Config } from "@netlify/functions"
 import { getStore } from "@netlify/blobs"
 
-const ORIGINS = new Set(["https://jfortress0.github.io"])
+const ORIGINS = new Set(["https://jmcdermott0.github.io"])
 const ID = /^[A-Za-z0-9_-]{16,40}$/
 const MAX_V = 60_000
 const TTL_MS = 7 * 24 * 3600_000

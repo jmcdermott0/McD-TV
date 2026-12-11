@@ -14,7 +14,7 @@
 import type { Config } from "@netlify/functions"
 import { getStore } from "@netlify/blobs"
 
-const ORIGINS = new Set(["https://jfortress0.github.io"])
+const ORIGINS = new Set(["https://jmcdermott0.github.io"])
 const TAG = /^[A-Za-z0-9_-]{16,64}$/
 const MAX_ENTRIES = 300
 const MAX_V = 4000
