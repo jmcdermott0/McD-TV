@@ -18,8 +18,11 @@ import java.io.File
  * such link this does nothing. Matching is by TMDB id (see XtreamVod).
  *
  * The provider's lists (tens of thousands of titles, 10+ MB each) are read as a stream into a small index,
- * saved in cacheDir and refreshed at most once a day. Every failure is silent: the source list just shows
- * the addons. Links hold the playlist's username and password: never log or show them.
+ * saved in cacheDir and refreshed at most once a day. Downloads use Live TV's route memory: direct first,
+ * then through the Jarvis relay when the provider empties this house's own requests (issue #62), while
+ * playback links stay direct. Failures never break the source list (it just shows the addons), but they
+ * are no longer silent: the reason is noted in Recent errors. Links hold the playlist's username and
+ * password: never log or show them.
  */
 object IptvVod {
     private const val INDEX_MAX_AGE = 24 * 3600_000L
@@ -75,7 +78,30 @@ object IptvVod {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Reason only, never the exception message: it can carry the playlist link.
+            RecentErrors.note("IPTV on-demand sources failed (${e.javaClass.simpleName}); showing addon sources only.")
             emptyList()
+        }
+    }
+
+    /** The real transports: this TV direct, or through the Jarvis relay like Live TV (M3u.openApi). */
+    private fun transport(route: M3u.Route) = XtreamVod.Transport { url, ua ->
+        val (code, stream) = M3u.openApi(url, route, ua)
+        XtreamVod.Reply(code, stream?.reader(Charsets.UTF_8))
+    }
+
+    private fun preferredRoute(): M3u.Route =
+        M3u.preferredRoute(runCatching { Prefs.liveRoute }.getOrDefault(""), System.currentTimeMillis())
+
+    /** Remembers which route served, shared with Live TV (same provider, same address). */
+    private fun noteRoute(route: M3u.Route, what: String) {
+        runCatching { Prefs.liveRoute = M3u.routeRecord(route, System.currentTimeMillis()) }
+        if (route == M3u.Route.RELAY) {
+            if (M3u.relayUa.isNotBlank()) userAgent = M3u.relayUa
+            RecentErrors.note(
+                "IPTV on-demand $what came through the Jarvis relay" +
+                    (if (M3u.relayUa.isBlank()) "" else " (user agent ${M3u.relayUa})") +
+                    ". The provider did not answer this TV directly; playback still goes direct.")
         }
     }
 
@@ -89,16 +115,23 @@ object IptvVod {
             }.awaitAll().filterNotNull()
         }
 
-    /** One series' episodes (get_series_info), kept 6 hours. */
+    /** One series' episodes (get_series_info), kept 6 hours. Empty answers are not kept: they may be a block. */
     private suspend fun episodes(acct: XtreamVod.Account, seriesId: String): List<XtreamVod.Episode> {
         val key = "${acct.key}:$seriesId"
         synchronized(seriesCache) {
             seriesCache[key]?.let { (at, eps) -> if (System.currentTimeMillis() - at < SERIES_MAX_AGE) return eps }
         }
-        val ua = userAgent ?: USER_AGENTS.first()
-        val body = Http.get(acct.api("get_series_info") + "&series_id=" + Http.enc(seriesId), mapOf("User-Agent" to ua, "Accept" to "*/*"), timeoutMs = 20_000)
-        val eps = XtreamVod.parseSeriesInfo(body)
-        synchronized(seriesCache) {
+        val ua = userAgent ?: M3u.userAgent
+        val eps = try {
+            XtreamVod.seriesInfo(acct, seriesId, transport(M3u.Route.DIRECT), transport(M3u.Route.RELAY),
+                preferredRoute(), ua,
+                onDiag = { d -> RecentErrors.note("IPTV on-demand episodes: $d.") },
+                onRoute = { route -> noteRoute(route, "episode list") })
+        } catch (e: XtreamVod.AuthRejected) {
+            RecentErrors.note("IPTV on-demand episodes: ${e.message}.")
+            emptyList()
+        }
+        if (eps.isNotEmpty()) synchronized(seriesCache) {
             seriesCache[key] = System.currentTimeMillis() to eps
             while (seriesCache.size > 40) seriesCache.remove(seriesCache.keys.first())
         }
@@ -144,32 +177,23 @@ object IptvVod {
         return idx
     }
 
-    /** Both lists, read as streams. Tries the user agents IPTV apps use, like Live TV does. */
+    /**
+     * Both lists, read as streams, by the remembered route then the other (XtreamVod.downloadIndex).
+     * A failure names its reason in Recent errors instead of vanishing; the caller keeps any saved copy.
+     */
     private fun download(acct: XtreamVod.Account): XtreamVod.Index? {
-        for (ua in (listOfNotNull(userAgent, M3u.userAgent) + USER_AGENTS).distinct()) {
-            val movies = readList(acct.api("get_vod_streams"), "stream_id", ua) ?: continue
-            val series = readList(acct.api("get_series"), "series_id", ua) ?: HashMap()
-            if (movies.isEmpty() && series.isEmpty()) continue
-            userAgent = ua
-            return XtreamVod.Index(movies, series)
-        }
-        return null
-    }
-
-    private fun readList(url: String, idKey: String, ua: String): HashMap<Int, MutableList<XtreamVod.Item>>? {
-        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-        return try {
-            c.connectTimeout = 20_000
-            c.readTimeout = 90_000
-            c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", ua)
-            c.setRequestProperty("Accept", "*/*")
-            if (c.responseCode !in 200..299) return null
-            c.inputStream.reader(Charsets.UTF_8).use { XtreamVod.readList(it, idKey) }
-        } catch (e: Exception) {
+        val uas = (listOfNotNull(userAgent, M3u.userAgent) + USER_AGENTS).distinct()
+        val got = try {
+            XtreamVod.downloadIndex(acct, transport(M3u.Route.DIRECT), transport(M3u.Route.RELAY),
+                preferredRoute(), uas,
+                onDiag = { d -> RecentErrors.note("IPTV on-demand library: $d.") },
+                onRoute = { route -> noteRoute(route, "library") })
+        } catch (e: XtreamVod.AuthRejected) {
+            RecentErrors.note("IPTV on-demand library: ${e.message}.")
             null
-        } finally {
-            c.disconnect()
         }
+        if (got == null) return null
+        got.ua?.let { userAgent = it }
+        return got.index
     }
 }

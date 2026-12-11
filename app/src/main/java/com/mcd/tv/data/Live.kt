@@ -209,7 +209,34 @@ object M3u {
     }
 
     /** The user agent the relay last got an answer with (its X-Jarvis-UA header); streams use it too. */
-    @Volatile private var relayUa: String = ""
+    @Volatile internal var relayUa: String = ""
+        private set
+
+    /**
+     * One provider API call by [route], as a stream the caller reads and closes (the on-demand lists
+     * in IptvVod are 10+ MB and must not sit in memory as one string). Null stream outside 2xx.
+     * Same headers as [httpText]/[relayText]; Live TV itself still uses those.
+     */
+    internal fun openApi(url: String, route: Route, ua: String): Pair<Int, java.io.InputStream?> {
+        val target = if (route == Route.RELAY)
+            "https://jarvis-rd.netlify.app/iptv?u=" + java.net.URLEncoder.encode(url, "UTF-8") else url
+        val c = java.net.URL(target).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 20_000
+        c.readTimeout = 90_000
+        c.instanceFollowRedirects = true
+        if (route == Route.RELAY) {
+            c.setRequestProperty("Origin", "https://jmcdermott0.github.io")
+            c.setRequestProperty("Accept", "application/json")
+        } else {
+            c.setRequestProperty("User-Agent", ua)
+            c.setRequestProperty("Accept", "*/*")
+        }
+        val code = c.responseCode
+        if (route == Route.RELAY)
+            c.getHeaderField("X-Jarvis-UA")?.takeIf { it.isNotBlank() }?.let { relayUa = it }
+        if (code !in 200..299) { c.disconnect(); return code to null }
+        return code to c.inputStream
+    }
 
     /**
      * The same API call through the Jarvis relay, which forwards player_api.php calls only and tries the
