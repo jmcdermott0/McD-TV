@@ -1,0 +1,17 @@
+{
+  "name": "jarvis-wall-cf",
+  "private": true,
+  "type": "module",
+  "description": "Jarvis Wall on Cloudflare Workers + the feed builder for McD-Server.",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "build-feed": "node builder/build-feed.mjs"
+  },
+  "dependencies": {
+    "ical.js": "2.2.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

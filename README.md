@@ -57,7 +57,8 @@ app/src/main/res/    fonts, intro video, launcher icon and TV banner
 docs/                GitHub Pages: Control page, web app, install guide, /get redirect
 .claude/agents/      focus agents: live-tv, web-app, tv-app, qa (see CLAUDE.md)
 tools/               unit-test runner (no Android SDK needed) and web app tests (tools/webtest)
-rd-proxy/            Netlify relay: Real-Debrid, IPTV channel list, resume and house sync, invites
+cloudflare/          Cloudflare Workers: relay (Real-Debrid, IPTV channel list, resume and house sync, invites) and Wall
+rd-proxy/            Old Netlify relay (retired December 2026, kept until the move is done)
 ```
 
 ## Build

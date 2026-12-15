@@ -1,0 +1,16 @@
+// Jarvis relay on Cloudflare (replaces Netlify site jarvis-rd, code in rd-proxy/). See cloudflare/README.md.
+// Free plan, no card. The D1 database is created on the first deploy (no id needed here), and the Worker
+// creates its tables itself (src/index.ts, ensureSchema).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jarvis-relay",
+  "main": "src/index.ts",
+  // 2024-09-02 or later turns on allow_custom_ports, so IPTV panels on ports like 8080 work.
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // public/index.html: the plain page the web app's connection check loads. Served free.
+  "assets": { "directory": "./public" },
+  "d1_databases": [{ "binding": "DB", "database_name": "jarvis-relay" }],
+  // Off on purpose: request logs would include /iptv?u=..., which holds the IPTV login.
+  "observability": { "enabled": false }
+}

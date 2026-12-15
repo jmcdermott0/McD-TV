@@ -1,0 +1,13 @@
+{
+  "name": "jarvis-relay-cf",
+  "private": true,
+  "type": "module",
+  "description": "Jarvis relay on Cloudflare Workers: Real-Debrid and IPTV pass-through, house sync, invites, resume.",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
