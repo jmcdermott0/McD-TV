@@ -5,20 +5,60 @@ package com.mcd.tv.data
  * decisions live here so they can be unit-tested; playback lives in ui/WallScreen.kt.
  *
  * Primary source (John's pick, 2026-12-15, replacing the muted clip he called out): the YouTube
- * live stream "Fireplace Evenings of Calm: Burning Logs, Crackling Sounds..." played through
- * YouTube's official embed (IFrame player in a WebView), WITH crackle audio on by default. John
- * explicitly overrode the issue's crackle-off default. Official embed only: no stream extraction.
- * A live embed needs the network, may show YouTube's live badge or an occasional ad, and breaks
- * if the stream ends, so the old Mixkit clip stays as the fallback: "Closeup view of a fireplace"
- * (Mixkit Stock Video Free License, 1920x1080 H.264, about 14 seconds, no audio track), downloaded
- * once and cached in filesDir, looped locally when the embed errors or never starts.
+ * live stream "Fireplace Evenings of Calm: Burning Logs, Crackling Sounds...", WITH crackle
+ * audio on by default. John explicitly overrode the issue's crackle-off default.
+ *
+ * Playback route (John's call, 2026-12-15, after trying it): the stream opens in the TV's
+ * YouTube app, not in Jarvis. The in-app embed came first, but its WebView cookie jar is
+ * separate from the YouTube app, Google blocks sign-in from embedded WebViews ("This browser
+ * or app may not be secure", seen on the Wall TV), so John's Premium could never remove the
+ * ads there. The YouTube app is already signed in (QR/code activation), so Premium applies.
+ * Entering fireplace mode launches the app once; backing out of YouTube returns to a calm
+ * "press OK to reopen" state, never an immediate relaunch trap. Only when no YouTube app can
+ * open the link does Jarvis fall back to the official embed (IFrame player in a WebView, ads
+ * possible), and if that errors or never starts, to the old Mixkit clip: "Closeup view of a
+ * fireplace" (Mixkit Stock Video Free License, 1920x1080 H.264, about 14 seconds, no audio
+ * track), downloaded once and cached in filesDir, looped locally. No stream extraction, ever.
  */
 object WallFireplace {
     /** The wall_mode value for the fireplace. "" = photos and calendar, "photos" = photos only. */
     const val MODE = "fireplace"
 
-    /** YouTube live fireplace John chose. Played via the official embed only. */
+    /** YouTube live fireplace John chose. Opened in the TV's YouTube app; embed is fallback. */
     const val YOUTUBE_ID = "mSX3OyW9Rao"
+
+    /** TV YouTube apps, best first: Fire TV, then Android/Google TV. */
+    val YOUTUBE_PACKAGES = listOf("com.amazon.firetv.youtube", "com.google.android.youtube.tv")
+
+    fun watchUrl(id: String = YOUTUBE_ID): String = "https://www.youtube.com/watch?v=$id"
+
+    fun appUri(id: String = YOUTUBE_ID): String = "vnd.youtube:$id"
+
+    /** One way to open the video: a package to target (null = any app) and the URI to view. */
+    data class LaunchTarget(val packageName: String?, val uri: String)
+
+    /**
+     * Opening order: each TV YouTube app with the watch URL, then its vnd.youtube URI, then
+     * any app that opens the watch URL. The caller tries each until one starts.
+     */
+    fun launchTargets(id: String = YOUTUBE_ID): List<LaunchTarget> =
+        YOUTUBE_PACKAGES.flatMap { pkg ->
+            listOf(LaunchTarget(pkg, watchUrl(id)), LaunchTarget(pkg, appUri(id)))
+        } + LaunchTarget(null, watchUrl(id))
+
+    /**
+     * What the fireplace panel shows. LAUNCH: just entered, open the YouTube app once.
+     * RETURNED: the app opened (or John backed out of it); calm state, OK reopens, never an
+     * automatic relaunch. EMBED: no YouTube app could open the link, play the official embed
+     * in Jarvis. CLIP: the embed failed too, loop the cached clip.
+     */
+    enum class Panel { LAUNCH, RETURNED, EMBED, CLIP }
+
+    /** After a launch attempt (first entry or OK-reopen): app opened, or embed fallback. */
+    fun afterLaunch(opened: Boolean): Panel = if (opened) Panel.RETURNED else Panel.EMBED
+
+    /** The embed errored, ended, or never started: cached clip until the mode is re-entered. */
+    fun afterEmbedFailure(): Panel = Panel.CLIP
 
     /** Crackle audio on by default (John, 2026-12-15). Volume is the TV's; the player is unmuted. */
     const val AUDIO_ON = true
@@ -87,36 +127,4 @@ object WallFireplace {
 
     /** True when the cached fallback loop is missing or truncated and should be downloaded (again). */
     fun needsDownload(cachedBytes: Long): Boolean = cachedBytes < MIN_BYTES
-
-    /**
-     * YouTube sign-in (John has Premium, 2026-12-15): the embed plays in a WebView with its own
-     * cookie jar, separate from the Fire TV YouTube app, so Premium only removes ads here once
-     * that jar is signed in. Settings > Wall > "YouTube sign-in (fireplace)" opens Google sign-in
-     * in a WebView sharing the same default cookie store; the fireplace embed accepts third-party
-     * cookies so the session applies inside the player frame. John signs in himself on the TV;
-     * the app never sees or stores the password, only the cookies Google sets.
-     */
-    const val SIGN_IN_URL =
-        "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://www.youtube.com/"
-
-    /** Cookie names that only exist on a signed-in Google/YouTube session. */
-    val LOGIN_COOKIES = setOf("SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID", "__Secure-1PSID", "__Secure-3PSID", "SID")
-
-    /** Cookie names cleared on sign-out (login cookies plus their companions). */
-    val SESSION_COOKIES = LOGIN_COOKIES + setOf(
-        "HSID", "SSID", "APISID", "LOGIN_INFO", "SIDCC", "__Secure-1PSIDCC", "__Secure-3PSIDCC",
-        "__Secure-1PSIDTS", "__Secure-3PSIDTS", "PREF", "VISITOR_INFO1_LIVE", "YSC",
-    )
-
-    /**
-     * Signed-in check from a CookieManager header ("name=value; name2=value2"), no scraping:
-     * true when any login cookie is present with a non-empty value.
-     */
-    fun signedInFromCookies(cookieHeader: String?): Boolean {
-        if (cookieHeader.isNullOrBlank()) return false
-        return cookieHeader.split(';').any { part ->
-            val eq = part.indexOf('=')
-            eq > 0 && part.substring(0, eq).trim() in LOGIN_COOKIES && part.substring(eq + 1).isNotBlank()
-        }
-    }
 }

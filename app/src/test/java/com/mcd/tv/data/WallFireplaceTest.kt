@@ -57,22 +57,28 @@ class WallFireplaceTest {
         assertTrue("JarvisFireplace.onError" in html)
     }
 
-    @Test fun signInUrlIsGooglesOwnPage() {
-        assertTrue(WallFireplace.SIGN_IN_URL.startsWith("https://accounts.google.com/"))
-        assertTrue("service=youtube" in WallFireplace.SIGN_IN_URL)
+    @Test fun launchTargetsTryTvYouTubeAppsFirst() {
+        val targets = WallFireplace.launchTargets()
+        // Fire TV YouTube (watch URL, then vnd.youtube), Android/Google TV YouTube, then any app.
+        assertEquals(
+            listOf(
+                "com.amazon.firetv.youtube" to "https://www.youtube.com/watch?v=${WallFireplace.YOUTUBE_ID}",
+                "com.amazon.firetv.youtube" to "vnd.youtube:${WallFireplace.YOUTUBE_ID}",
+                "com.google.android.youtube.tv" to "https://www.youtube.com/watch?v=${WallFireplace.YOUTUBE_ID}",
+                "com.google.android.youtube.tv" to "vnd.youtube:${WallFireplace.YOUTUBE_ID}",
+                null to "https://www.youtube.com/watch?v=${WallFireplace.YOUTUBE_ID}",
+            ),
+            targets.map { it.packageName to it.uri },
+        )
     }
 
-    @Test fun signedInFromCookies() {
-        assertTrue(WallFireplace.signedInFromCookies("SAPISID=abc; PREF=tz=UTC"))
-        assertTrue(WallFireplace.signedInFromCookies("VISITOR_INFO1_LIVE=x; __Secure-3PSID=abc"))
-        assertTrue(WallFireplace.signedInFromCookies("SID=abc"))
-        // Anonymous visitor cookies are not a sign-in.
-        assertFalse(WallFireplace.signedInFromCookies("VISITOR_INFO1_LIVE=x; PREF=tz=UTC; YSC=y"))
-        assertFalse(WallFireplace.signedInFromCookies("SAPISID="))
-        assertFalse(WallFireplace.signedInFromCookies(""))
-        assertFalse(WallFireplace.signedInFromCookies(null))
-        // A cookie whose name merely contains a login name does not count.
-        assertFalse(WallFireplace.signedInFromCookies("XSAPISID=abc"))
+    @Test fun launchOnceStateLogic() {
+        // App opened: calm returned state, never an automatic relaunch.
+        assertEquals(WallFireplace.Panel.RETURNED, WallFireplace.afterLaunch(opened = true))
+        // No YouTube app could open it: in-app embed fallback.
+        assertEquals(WallFireplace.Panel.EMBED, WallFireplace.afterLaunch(opened = false))
+        // Embed failed: cached clip.
+        assertEquals(WallFireplace.Panel.CLIP, WallFireplace.afterEmbedFailure())
     }
 
     @Test fun cacheDownloadDecision() {

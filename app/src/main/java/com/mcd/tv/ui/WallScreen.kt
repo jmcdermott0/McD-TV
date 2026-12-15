@@ -30,11 +30,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -180,6 +182,18 @@ fun WallScreen(nav: Nav) {
 
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Fireplace: OK reopens the stream in the YouTube app (see FireplacePanel). Counted here
+    // because this focus box owns the remote; the panel reacts to each new count.
+    var fireplaceReopen by remember { mutableIntStateOf(0) }
+    // Each switch INTO fireplace mode is a new session (fresh launch); returning from the
+    // YouTube app is not. Keying the panel by session keeps those apart, while its saveable
+    // state still survives process death within a session.
+    var fireplaceSession by remember { mutableIntStateOf(if (wallMode == WallFireplace.MODE) 1 else 0) }
+    var prevWallMode by remember { mutableStateOf(wallMode) }
+    LaunchedEffect(wallMode) {
+        if (wallMode == WallFireplace.MODE && prevWallMode != WallFireplace.MODE) fireplaceSession++
+        prevWallMode = wallMode
+    }
 
     Box(
         Modifier
@@ -191,8 +205,12 @@ fun WallScreen(nav: Nav) {
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                        manualView = if (shown == WallView.Agenda) WallView.Month else WallView.Agenda
-                        manualAt = System.currentTimeMillis()
+                        if (wallMode == WallFireplace.MODE) {
+                            fireplaceReopen++
+                        } else {
+                            manualView = if (shown == WallView.Agenda) WallView.Month else WallView.Agenda
+                            manualAt = System.currentTimeMillis()
+                        }
                         true
                     }
                     Key.DirectionRight -> { if (photos.isNotEmpty()) photoIndex = (photoIndex + 1) % photos.size; true }
@@ -203,7 +221,7 @@ fun WallScreen(nav: Nav) {
     ) {
         when {
             // The fireplace needs no wall feed or key, so it comes before the setup check.
-            wallMode == WallFireplace.MODE -> FireplacePanel()
+            wallMode == WallFireplace.MODE -> key(fireplaceSession) { FireplacePanel(fireplaceReopen) }
             !Wall.configured -> NotSetUp()
             wallMode == "photos" -> PhotoPanel(photos.getOrNull(photoIndex), fade = false)
             shown == WallView.Month -> MonthView(feed, minute)
@@ -632,17 +650,74 @@ private fun dueLabel(e: Wall.Event, today: Int): String {
 
 /**
  * The fireplace wallpaper (issue #63, data/WallFireplace.kt): John's YouTube live fireplace with
- * crackle audio, full-screen with no overlay, so there is nothing static to burn in. The screen
- * stays on through the same ScreenAwake.WALL hold as the other Wall modes, so the Fire TV
- * screensaver never takes over; the 11 PM night dim still applies over it. If the embed errors,
- * the stream has ended, or nothing is playing within [FIREPLACE_START_MS] (network down), it
- * falls back to the cached Mixkit clip (muted, offline) rather than an error screen: the Wall is
- * furniture. The fallback stays until the mode is re-entered.
+ * crackle audio. Entering the mode opens the stream in the TV's YouTube app, once: that app is
+ * signed in, so Premium removes ads, which the in-app embed could never do (Google blocks
+ * sign-in from embedded WebViews; seen on the Wall TV 2026-12-15). Backing out of YouTube
+ * returns here to a calm "press OK to reopen" state, never an immediate relaunch trap; OK
+ * ([reopen] count from the Wall's key handler) opens it again. Only when no YouTube app can
+ * open the link does the official embed play in Jarvis, and if that errors, the stream has
+ * ended, or nothing is playing within [FIREPLACE_START_MS], the cached Mixkit clip (muted,
+ * offline) loops instead of an error screen: the Wall is furniture. Fallbacks stay until the
+ * mode is re-entered. In-app states keep the ScreenAwake.WALL hold and the 11 PM night dim;
+ * inside the YouTube app, its own playback keeps the screensaver away and Jarvis's dim cannot
+ * apply.
  */
 @Composable
-private fun FireplacePanel() {
-    var fallback by remember { mutableStateOf(false) }
-    if (fallback) FireplaceClipPanel() else FireplaceYouTubePanel { fallback = true }
+private fun FireplacePanel(reopen: Int) {
+    val context = LocalContext.current
+    // Saveable so process death while YouTube is in front restores RETURNED, not a relaunch.
+    var panelName by rememberSaveable { mutableStateOf(WallFireplace.Panel.LAUNCH.name) }
+    val panel = WallFireplace.Panel.valueOf(panelName)
+
+    fun launch() {
+        val opened = openYouTube(context, WallFireplace.YOUTUBE_ID)
+        if (!opened) {
+            com.mcd.tv.data.RecentErrors.note("Wall fireplace: no YouTube app opened the stream; using the in-app player")
+        }
+        panelName = WallFireplace.afterLaunch(opened).name
+    }
+
+    // Once per entry into fireplace mode. Recomposition and returning from YouTube keep the
+    // saved panel, so this never relaunches under John.
+    LaunchedEffect(Unit) {
+        if (panel == WallFireplace.Panel.LAUNCH) launch()
+    }
+    // OK on the returned state reopens; OK anywhere else in fireplace mode does nothing.
+    LaunchedEffect(reopen) {
+        if (reopen > 0 && panel == WallFireplace.Panel.RETURNED) launch()
+    }
+
+    when (panel) {
+        // Brief: the YouTube app is taking the screen (or the launch is being attempted).
+        WallFireplace.Panel.LAUNCH -> Box(Modifier.fillMaxSize().background(Color.Black))
+        WallFireplace.Panel.RETURNED -> FireplaceReturnedPanel()
+        WallFireplace.Panel.EMBED -> FireplaceYouTubePanel {
+            panelName = WallFireplace.afterEmbedFailure().name
+        }
+        WallFireplace.Panel.CLIP -> FireplaceClipPanel()
+    }
+}
+
+/**
+ * After backing out of the YouTube app: calm, dim, nothing bright or busy. OK reopens the
+ * fireplace in YouTube; Back leaves the Wall; changing Wall mode from Settings/Control also
+ * leaves. Text is dim so an unattended Wall does not sit on a bright static screen.
+ */
+@Composable
+private fun FireplaceReturnedPanel() {
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "Fireplace is in the YouTube app",
+                color = McdColors.White.copy(alpha = 0.55f), fontSize = 30.sp,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "Press OK to reopen it. Back leaves the Wall.",
+                color = McdColors.White.copy(alpha = 0.4f), fontSize = 20.sp,
+            )
+        }
+    }
 }
 
 private const val FIREPLACE_START_MS = 45_000L
@@ -682,8 +757,8 @@ private fun FireplaceYouTubePanel(onFallback: () -> Unit) {
             settings.mediaPlaybackRequiresUserGesture = false // autoplay WITH sound is the point
             settings.setSupportMultipleWindows(false)
             settings.javaScriptCanOpenWindowsAutomatically = false
-            // Signed-in session (Settings > Wall > YouTube sign-in) must reach the player frame,
-            // so Premium removes ads: same default cookie store, third-party cookies on.
+            // Third-party cookies on so the embed player frame works normally. (No sign-in here:
+            // Google blocks it in embedded WebViews, which is why the YouTube app is primary.)
             val cm = android.webkit.CookieManager.getInstance()
             cm.setAcceptCookie(true)
             cm.setAcceptThirdPartyCookies(this, true)
