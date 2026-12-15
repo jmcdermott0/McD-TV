@@ -67,7 +67,7 @@ export async function run({ executablePath, fails, log }) {
       calls.push('media ' + u.pathname);
       return media(r, u.pathname === '/A.mp4' ? MEDIA.subarray(0, CUT_BYTE) : MEDIA);
     }
-    if (u.hostname === 'jarvis-rd.netlify.app' && u.pathname === '/resume') {
+    if (u.hostname === 'jarvis-relay.jmcdermott0.workers.dev' && u.pathname === '/resume') {
       const k = u.searchParams.get('h') + '|' + u.searchParams.get('p');
       if (req.method() === 'POST') {
         const o = JSON.parse(req.postData() || '{}');
@@ -77,7 +77,7 @@ export async function run({ executablePath, fails, log }) {
       }
       return r.fulfill(json({ e: store[k] || {} }));
     }
-    if (u.hostname === 'jarvis-rd.netlify.app' && u.pathname.startsWith('/rd/rest/1.0/')) {
+    if (u.hostname === 'jarvis-relay.jmcdermott0.workers.dev' && u.pathname.startsWith('/rd/rest/1.0/')) {
       const rp = u.pathname.slice('/rd/rest/1.0'.length);
       calls.push('rd ' + req.method() + ' ' + rp);
       const which = (id) => String(id).slice(1); // TA -> A

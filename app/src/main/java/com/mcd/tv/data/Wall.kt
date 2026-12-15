@@ -1,12 +1,13 @@
 package com.mcd.tv.data
 
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.util.Calendar
 
 /**
  * Jarvis Wall: the calendar and photo frame mode for a wall TV.
- * Data comes from the jarvis-wall Netlify site (wall/ in the repo). The site holds the calendar links;
- * the TV only knows the site address and a read-only wall key, both set on the Control page.
+ * Data comes from the Jarvis Wall server (cloudflare/wall in the repo). The server holds the calendar links.
+ * The TV reads it with a key made from the house key ([WallAuth]); the old Control-page key is only a fallback.
  */
 object Wall {
     data class Source(val name: String, val tag: String, val color: Long, val kind: String, val error: String?)
@@ -87,7 +88,13 @@ object Wall {
         val repeatsKnown: Boolean = false,
     )
 
-    val configured: Boolean get() = Prefs.wallUrl.isNotBlank() && Prefs.wallKey.isNotBlank()
+    /** Read key: made from the house key, so every TV in the house has the same one. Old saved key as a fallback. */
+    fun readKey(): String = WallAuth.derive(Prefs.houseKey, "read").ifBlank { Prefs.wallKey }
+
+    /** Upload key for the photo page ("" without a house key). */
+    fun uploadKey(): String = WallAuth.derive(Prefs.houseKey, "upload")
+
+    val configured: Boolean get() = Prefs.wallUrl.isNotBlank() && readKey().isNotBlank()
 
     /** "" = photos and calendar, "photos" = photos only, "fireplace" = YouTube live fireplace with crackle audio. Live, so a change from the phone shows at once. */
     val mode = kotlinx.coroutines.flow.MutableStateFlow(Prefs.wallMode)
@@ -107,9 +114,42 @@ object Wall {
 
     private fun base(): String = Prefs.wallUrl.trim().trimEnd('/').let { if (it.startsWith("http")) it else "https://$it" }
 
+    private val ready = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * One time per TV, on the Cloudflare Wall: register the house key hashes (proof: the old Netlify Wall key this
+     * TV saved), then copy the old site's photos. States and rules in [WallMove]. Network errors leave the state
+     * as it is; the next feed or photo load tries again. Never throws.
+     */
+    suspend fun ensureReady() = ready.withLock {
+        var s = WallMove.of(Prefs.wallCfState)
+        if (s == WallMove.State.DONE || !base().equals(Endpoints.WALL, ignoreCase = true)) return@withLock
+        val old = Prefs.wallKey
+        val rk = readKey()
+        val uk = uploadKey()
+        fun step(e: WallMove.Event) { s = WallMove.next(s, e); Prefs.wallCfState = s.pref }
+        if (s == WallMove.State.NEW) {
+            val body = JSONObject().put("old", old).put("read", WallAuth.sha256Hex(rk)).put("upload", if (uk.isBlank()) "" else WallAuth.sha256Hex(uk))
+            val e = runCatching { Http.postJson("${base()}/api/adopt", body.toString(), timeoutMs = 40_000); WallMove.Event.Adopted }
+                .getOrElse { if (it is HttpException && it.code in 400..499) WallMove.Event.AdoptRefused else return@withLock }
+            step(e)
+            if (s != WallMove.State.ADOPTED) return@withLock
+        }
+        if (old.isBlank()) { step(WallMove.Event.NoOldKey); return@withLock }
+        repeat(150) {
+            val e = runCatching {
+                val j = JSONObject(Http.postJson("${base()}/api/import/photos", "{}", mapOf("X-Wall-Key" to rk, "X-Old-Key" to old), timeoutMs = 60_000))
+                WallMove.Event.Imported(j.optInt("copied"), j.optInt("left"))
+            }.getOrElse { if (it is HttpException && it.code == 502) WallMove.Event.ImportRefused else return@withLock }
+            step(e)
+            if (e !is WallMove.Event.Imported || !WallMove.keepImporting(e)) return@withLock
+        }
+    }
+
     /** Downloads the merged calendar. Saves a copy so the wall shows something at once after a restart or outage. */
     suspend fun loadFeed(): Feed {
-        val body = Http.get("${base()}/api/feed?key=${Http.enc(Prefs.wallKey)}", timeoutMs = 40_000)
+        ensureReady()
+        val body = Http.get("${base()}/api/feed?key=${Http.enc(readKey())}", timeoutMs = 40_000)
         val feed = parseFeed(body)
         Prefs.wallCache = body
         return feed
@@ -118,15 +158,16 @@ object Wall {
     fun cachedFeed(): Feed? = Prefs.wallCache.takeIf { it.isNotBlank() }?.let { runCatching { parseFeed(it) }.getOrNull() }
 
     suspend fun loadPhotos(): List<String> {
-        val j = JSONObject(Http.get("${base()}/api/photos?key=${Http.enc(Prefs.wallKey)}"))
+        ensureReady()
+        val j = JSONObject(Http.get("${base()}/api/photos?key=${Http.enc(readKey())}"))
         val a = j.optJSONArray("photos") ?: return emptyList()
         return List(a.length()) { a.getString(it) }
     }
 
-    fun photoUrl(id: String): String = "${base()}/api/photos/$id?key=${Http.enc(Prefs.wallKey)}"
+    fun photoUrl(id: String): String = "${base()}/api/photos/$id?key=${Http.enc(readKey())}"
 
-    /** The phone upload page (shown as a QR code when the wall has no photos yet). */
-    fun uploadPage(): String = base() + "/"
+    /** The phone upload page (shown as a QR code when the wall has no photos yet), signed in with the upload key. */
+    fun uploadPage(): String = base() + "/" + uploadKey().let { if (it.isBlank()) "" else "#k=$it" }
 
     fun parseFeed(body: String): Feed = WallFeed.parse(body)
 

@@ -227,12 +227,20 @@ object Prefs {
         set(v) = sp.edit().putInt("voice_brief_at", v).apply()
 
     // ---- Jarvis Wall (calendar and photo frame) ----
-    /** Address of the jarvis-wall Netlify site (default: the family's site). Shared with linked TVs. */
+    /**
+     * Address of the Jarvis Wall server (default: the family's, [Endpoints.WALL]). Shared with linked TVs.
+     * A saved address that still names the old Netlify site reads as the new one, so no TV needs re-entry.
+     */
     var wallUrl: String
-        get() = str("wall_url").ifBlank { "https://jarvis-wall.netlify.app" }
+        get() = str("wall_url").let { if (it.isBlank() || it.contains(Endpoints.WALL_OLD_HOST, ignoreCase = true)) Endpoints.WALL else it }
         set(v) = put("wall_url", v)
 
-    /** Read-only wall key (WALL_KEY on Netlify). Shared with linked TVs. */
+    /** One-time move onto the Cloudflare Wall on this TV ([WallMove]): "", "adopted" or "done". This TV only. */
+    var wallCfState: String
+        get() = str("wall_cf_state")
+        set(v) = put("wall_cf_state", v)
+
+    /** The old Netlify Wall key. Now only the proof for the one-time move (Wall.ensureReady). Shared with linked TVs. */
     var wallKey: String
         get() = str("wall_key")
         set(v) = put("wall_key", v)

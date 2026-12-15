@@ -12,7 +12,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
- * The house's copy on the Jarvis relay (rd-proxy/netlify/functions/house.mts), so phones never depend on one TV:
+ * The house's copy on the Jarvis relay (cloudflare/relay, /house), so phones never depend on one TV:
  *
  *  - Setup: every TV keeps one encrypted snapshot current (settings, keys, playlist, addons and each profile's
  *    lists and Live TV favorites). A phone with the house link reads it any time, with every TV off.
@@ -23,7 +23,7 @@ import java.security.SecureRandom
  * Encrypted with keys from the house key (same tags and format as ResumeCloud); the relay sees only tags.
  */
 object HouseCloud {
-    private const val ENDPOINT = "https://jarvis-rd.netlify.app/house"
+    private const val ENDPOINT = Endpoints.RELAY + "/house"
     private const val SNAP_EVERY_MS = 2 * 60_000L
     private const val SNAP_REFRESH_MS = 6 * 3600_000L
     @Volatile private var lastSnapCheck = 0L
@@ -104,7 +104,8 @@ object HouseCloud {
         lastSnapCheck = now
         val key = ResumeCloud.houseKey() ?: return
         val body = snapshot().toString()
-        val sig = sha(body)
+        // The endpoint is in the signature: after a relay move every TV sends its snapshot once to the new, empty store.
+        val sig = sha(ENDPOINT + "\n" + body)
         val last = Prefs.json("house_snap_sig").split("@")
         if (!force && last.size == 2 && last[0] == sig && now - (last[1].toLongOrNull() ?: 0L) < SNAP_REFRESH_MS) return
         val snap = JSONObject(body).put("ts", now).toString()

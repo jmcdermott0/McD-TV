@@ -35,7 +35,7 @@
   if (!(pos > 5)) { T.textContent = "Nothing to save"; M.textContent = "Playback stopped at the start."; return; }
   try {
     const q = new URLSearchParams({ op: "pos", h: get("h"), p: get("p"), k: get("k"), n: get("n"), pos: String(pos) });
-    const r = await fetch("https://jarvis-rd.netlify.app/resume?" + q.toString(), { cache: "no-store" });
+    const r = await fetch("https://jarvis-relay.jmcdermott0.workers.dev/resume?" + q.toString(), { cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
     T.textContent = d && pos >= d * 0.92 ? "Marked as watched" : "Saved your spot";
     M.innerHTML = "You stopped at <b>" + fmt(pos) + "</b>" + (d ? " of " + fmt(d) : "") + ". Any TV or phone in the house picks up there.";

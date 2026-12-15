@@ -20,7 +20,7 @@ import java.net.URL
  */
 object BadSources {
     private const val PREF = "bad_sources"
-    private const val ENDPOINT = "https://jarvis-rd.netlify.app/resume"
+    private const val ENDPOINT = Endpoints.RELAY + "/resume"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
 

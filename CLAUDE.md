@@ -2,14 +2,15 @@
 
 Read HANDOFF.md first. It explains the parts and how they fit. This file holds the rules every session and every agent follows.
 
-## Budget rule: Netlify deploys
+## Budget rule: Cloudflare Workers Free plan
 
-The relay (rd-proxy/, Netlify site jarvis-rd) is on the free plan: 300 credits a month. A production deploy costs 15 credits. Runtime traffic costs almost nothing (about 2 credits a month). In September 2026, 13 deploys used 195 credits.
+The relay (cloudflare/relay, Worker jarvis-relay) and the Wall (cloudflare/wall, Worker jarvis-wall) run on the Cloudflare Workers Free plan since December 2026. Netlify (rd-proxy/, wall/) is retired; do not deploy there. Deploys are free. The limits are per day, for the whole account, reset 00:00 UTC:
 
-- Change rd-proxy/ only when nothing else will do. Prefer fixes in the web app (docs/, GitHub Pages, free) or the TV app.
-- Batch relay changes: collect them and ship them in one commit. Aim for no more than 2 relay deploys a month.
-- Never commit to rd-proxy/ to test something. Test the function logic locally first.
-- Commits outside rd-proxy/ do not deploy the relay and cost nothing.
+- 100,000 Worker requests. Static pages (public/) do not count.
+- 10 ms of CPU per request. Never parse calendars, big JSON or anything heavy in a Worker. Pass bodies through as streams. The Wall feed is built by GitHub Actions (`.github/workflows/wall-feed-build.yml`, every 10 minutes) for this reason.
+- D1 (relay): 100,000 rows written, 5 million rows read. KV (Wall): 1,000 writes, 100,000 reads, 1 GB. The feed uses 144 writes a day; each new photo is one write. No R2: it needs a card on file.
+- No secrets in Cloudflare. Wall keys come from the house key (`data/WallAuth.kt`); the feed workflow proves itself with a GitHub OIDC token.
+- Test Worker changes with `bash cloudflare/tests/run-local.sh` (local, deploys nothing) before you push.
 
 ## Other costs
 

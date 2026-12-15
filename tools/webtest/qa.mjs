@@ -330,7 +330,7 @@ for (const w of [390,1280]) {
     await ctx.route(/^https:\/\/api\.themoviedb\.org\/3\/movie\/603/,r=>r.fulfill({status:200,headers:J,body:JSON.stringify({id:603,title:'QA Movie',imdb_id:'tt0133093',runtime:120,release_date:'1999-03-31'})}));
     await ctx.route(/^https:\/\/addon\.qa\.test\//,r=>{ const u=new URL(r.request().url());
       return r.fulfill({status:200,headers:J,body:JSON.stringify(u.pathname.includes('/stream/')?{streams}:{id:'qa',name:'QA addon'})}); });
-    await ctx.route(/^https:\/\/jarvis-rd\.netlify\.app\/rd\//,r=>{ const q=r.request();
+    await ctx.route(/^https:\/\/jarvis-relay\.jmcdermott0\.workers\.dev\/rd\//,r=>{ const q=r.request();
       if(q.method()==='OPTIONS') return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, DELETE'}});
       const path=new URL(q.url()).pathname.replace('/rd/rest/1.0',''); const c={t:Date.now(),m:q.method(),path}; calls.push(c);
       const a=rd(c,calls)||{status:200,body:'{}'};
@@ -427,9 +427,9 @@ for (const w of [390,1280]) {
   await ctx.route(/^https:\/\/api\.themoviedb\.org\/3\/tv\/57532/,r=>r.fulfill({status:200,headers:J,body:JSON.stringify({id:57532,name:'PAW Patrol',first_air_date:'2013-08-12',external_ids:{imdb_id:'tt3121722'},episode_run_time:[22],seasons:[{season_number:1,episode_count:26}]})}));
   await ctx.route(/^https:\/\/addon\.qa\.test\//,r=>{ const u=new URL(r.request().url());
     return r.fulfill({status:200,headers:J,body:JSON.stringify(u.pathname.includes('/stream/')?{streams:[{name:'QA RD 1080p',title:'Qa.Show.1080p.WEB-DL.x264\n💾 2 GB',infoHash:'ab'.repeat(20),fileIdx:0}]}:{id:'qa',name:'QA addon'})}); });
-  await ctx.route(/^https:\/\/jarvis-rd\.netlify\.app\/rd\//,r=>{ rd.push(r.request().method()+' '+new URL(r.request().url()).pathname);
+  await ctx.route(/^https:\/\/jarvis-relay\.jmcdermott0\.workers\.dev\/rd\//,r=>{ rd.push(r.request().method()+' '+new URL(r.request().url()).pathname);
     return r.fulfill({status:200,headers:{...J,'Access-Control-Allow-Headers':'Authorization, Content-Type'},body:'[]'}); });
-  await ctx.route(/^https:\/\/jarvis-rd\.netlify\.app\/iptv/,r=>{ let t; try{ t=new URL(new URL(r.request().url()).searchParams.get('u')); }catch{ return r.fulfill({status:400,headers:J,body:'{}'}); }
+  await ctx.route(/^https:\/\/jarvis-relay\.jmcdermott0\.workers\.dev\/iptv/,r=>{ let t; try{ t=new URL(new URL(r.request().url()).searchParams.get('u')); }catch{ return r.fulfill({status:400,headers:J,body:'{}'}); }
     if(!t.pathname.endsWith('/player_api.php')||!t.searchParams.get('username')) return r.fulfill({status:404,headers:J,body:'{}'});
     const a=t.searchParams.get('action')||''; iv.push(a+(t.searchParams.get('series_id')?':'+t.searchParams.get('series_id'):''));
     const d=a==='get_vod_streams'?FX.get_vod_streams:a==='get_series'?FX.get_series:a==='get_series_info'?(FX['get_series_info_'+t.searchParams.get('series_id')]||{}):a===''?{user_info:{auth:1,status:'Active'}}:[];
