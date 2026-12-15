@@ -57,18 +57,31 @@ class WallFireplaceTest {
         assertTrue("JarvisFireplace.onError" in html)
     }
 
-    @Test fun launchTargetsTryTvYouTubeAppsFirst() {
+    @Test fun launchTargetsAreExplicitYouTubeAppsOnly() {
         val targets = WallFireplace.launchTargets()
-        // Fire TV YouTube (watch URL, then vnd.youtube), Android/Google TV YouTube, then any app.
+        // Fire TV YouTube (watch URL, then vnd.youtube), then Android/Google TV YouTube.
+        // No generic target: with no YouTube app installed that opened Amazon Silk on the
+        // Wall TV (2026-12-15); the fireplace must never open in a browser.
         assertEquals(
             listOf(
                 "com.amazon.firetv.youtube" to "https://www.youtube.com/watch?v=${WallFireplace.YOUTUBE_ID}",
                 "com.amazon.firetv.youtube" to "vnd.youtube:${WallFireplace.YOUTUBE_ID}",
                 "com.google.android.youtube.tv" to "https://www.youtube.com/watch?v=${WallFireplace.YOUTUBE_ID}",
                 "com.google.android.youtube.tv" to "vnd.youtube:${WallFireplace.YOUTUBE_ID}",
-                null to "https://www.youtube.com/watch?v=${WallFireplace.YOUTUBE_ID}",
             ),
             targets.map { it.packageName to it.uri },
+        )
+        assertTrue(targets.all { it.packageName in WallFireplace.YOUTUBE_PACKAGES })
+    }
+
+    @Test fun storeTargetsStayInTheAppstore() {
+        // OK on the install prompt: Fire TV YouTube's Appstore listing, Appstore package only.
+        assertEquals(
+            listOf(
+                "com.amazon.venezia" to "amzn://apps/android?p=com.amazon.firetv.youtube",
+                "com.amazon.venezia" to "market://details?id=com.amazon.firetv.youtube",
+            ),
+            WallFireplace.storeTargets().map { it.packageName to it.uri },
         )
     }
 

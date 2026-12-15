@@ -654,8 +654,12 @@ private fun dueLabel(e: Wall.Event, today: Int): String {
  * signed in, so Premium removes ads, which the in-app embed could never do (Google blocks
  * sign-in from embedded WebViews; seen on the Wall TV 2026-12-15). Backing out of YouTube
  * returns here to a calm "press OK to reopen" state, never an immediate relaunch trap; OK
- * ([reopen] count from the Wall's key handler) opens it again. Only when no YouTube app can
- * open the link does the official embed play in Jarvis, and if that errors, the stream has
+ * ([reopen] count from the Wall's key handler) opens it again. Launch targets are the
+ * explicit YouTube app packages only, never a generic intent: with no YouTube app installed
+ * that opened Amazon Silk on the Wall TV (2026-12-15, Projectivy launcher), which John does
+ * not want. When no YouTube app is installed the official embed plays in Jarvis under an
+ * install prompt, and OK opens the app's Amazon Appstore listing; once installed, OK (or
+ * re-entering the mode) launches the YouTube app. If the embed errors, the stream has
  * ended, or nothing is playing within [FIREPLACE_START_MS], the cached Mixkit clip (muted,
  * offline) loops instead of an error screen: the Wall is furniture. Fallbacks stay until the
  * mode is re-entered. In-app states keep the ScreenAwake.WALL hold and the 11 PM night dim;
@@ -668,11 +672,19 @@ private fun FireplacePanel(reopen: Int) {
     // Saveable so process death while YouTube is in front restores RETURNED, not a relaunch.
     var panelName by rememberSaveable { mutableStateOf(WallFireplace.Panel.LAUNCH.name) }
     val panel = WallFireplace.Panel.valueOf(panelName)
+    // True when no YouTube app package is installed: embed/clip play under an install prompt
+    // and OK opens the Appstore listing. Rechecked on every launch attempt, so installing the
+    // app and pressing OK (or re-entering the mode) goes straight to the YouTube app.
+    var appMissing by rememberSaveable { mutableStateOf(false) }
 
     fun launch() {
-        val opened = openYouTube(context, WallFireplace.YOUTUBE_ID)
+        appMissing = !youtubeAppInstalled(context)
+        val opened = !appMissing && openYouTube(context, WallFireplace.YOUTUBE_ID)
         if (!opened) {
-            com.mcd.tv.data.RecentErrors.note("Wall fireplace: no YouTube app opened the stream; using the in-app player")
+            com.mcd.tv.data.RecentErrors.note(
+                if (appMissing) "Wall fireplace: YouTube app not installed; using the in-app player"
+                else "Wall fireplace: no YouTube app opened the stream; using the in-app player"
+            )
         }
         panelName = WallFireplace.afterLaunch(opened).name
     }
@@ -682,19 +694,53 @@ private fun FireplacePanel(reopen: Int) {
     LaunchedEffect(Unit) {
         if (panel == WallFireplace.Panel.LAUNCH) launch()
     }
-    // OK on the returned state reopens; OK anywhere else in fireplace mode does nothing.
+    // OK on the returned state reopens. OK on the embed/clip while the YouTube app is
+    // missing opens its Appstore listing (or launches it, if John just installed it).
+    // OK anywhere else in fireplace mode does nothing.
     LaunchedEffect(reopen) {
-        if (reopen > 0 && panel == WallFireplace.Panel.RETURNED) launch()
+        if (reopen > 0) when {
+            panel == WallFireplace.Panel.RETURNED -> launch()
+            appMissing && (panel == WallFireplace.Panel.EMBED || panel == WallFireplace.Panel.CLIP) ->
+                if (youtubeAppInstalled(context)) launch()
+                else if (!openYouTubeAppstore(context)) {
+                    com.mcd.tv.data.RecentErrors.note("Wall fireplace: could not open the Amazon Appstore listing")
+                }
+        }
     }
 
-    when (panel) {
-        // Brief: the YouTube app is taking the screen (or the launch is being attempted).
-        WallFireplace.Panel.LAUNCH -> Box(Modifier.fillMaxSize().background(Color.Black))
-        WallFireplace.Panel.RETURNED -> FireplaceReturnedPanel()
-        WallFireplace.Panel.EMBED -> FireplaceYouTubePanel {
-            panelName = WallFireplace.afterEmbedFailure().name
+    Box(Modifier.fillMaxSize()) {
+        when (panel) {
+            // Brief: the YouTube app is taking the screen (or the launch is being attempted).
+            WallFireplace.Panel.LAUNCH -> Box(Modifier.fillMaxSize().background(Color.Black))
+            WallFireplace.Panel.RETURNED -> FireplaceReturnedPanel()
+            WallFireplace.Panel.EMBED -> FireplaceYouTubePanel {
+                panelName = WallFireplace.afterEmbedFailure().name
+            }
+            WallFireplace.Panel.CLIP -> FireplaceClipPanel()
         }
-        WallFireplace.Panel.CLIP -> FireplaceClipPanel()
+        if (appMissing && (panel == WallFireplace.Panel.EMBED || panel == WallFireplace.Panel.CLIP)) {
+            FireplaceInstallPrompt(Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+/**
+ * Shown over the in-app fallback when no YouTube app is installed on this TV: the fireplace
+ * still plays, and OK opens the app's Amazon Appstore listing so John can install it with
+ * the remote (no browser involved). Dim pill, so the Wall stays furniture.
+ */
+@Composable
+private fun FireplaceInstallPrompt(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .padding(bottom = 36.dp)
+            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+            .padding(horizontal = 28.dp, vertical = 12.dp),
+    ) {
+        Text(
+            "YouTube app isn't installed on this TV. Press OK to get it from the Amazon Appstore.",
+            color = McdColors.White.copy(alpha = 0.75f), fontSize = 20.sp,
+        )
     }
 }
 
