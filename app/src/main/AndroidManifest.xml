@@ -7,6 +7,14 @@
     <!-- Android 12+: Jarvis may update itself without the "Install?" screen (Google TV). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- Package visibility (Android 11+): the fireplace Wall mode and trailers open videos in the
+         TV's YouTube app (Fire TV first, then Android/Google TV). Starting an explicit-package
+         intent does not need this, but resolving/checking those packages does. -->
+    <queries>
+        <package android:name="com.amazon.firetv.youtube" />
+        <package android:name="com.google.android.youtube.tv" />
+    </queries>
+
     <!-- TV devices have no touchscreen; marking these optional keeps the app installable everywhere. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />

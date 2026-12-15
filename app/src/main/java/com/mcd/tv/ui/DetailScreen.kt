@@ -290,25 +290,23 @@ private fun CollectionRow(nav: Nav, collectionId: Int, fallbackName: String?) {
  * that opens the link. Returns false when nothing on this TV can open it.
  */
 fun openYouTube(context: android.content.Context, key: String): Boolean {
-    val web = android.net.Uri.parse("https://www.youtube.com/watch?v=$key")
-    val app = android.net.Uri.parse("vnd.youtube:$key")
-    fun tryStart(uri: android.net.Uri, pkg: String?): Boolean {
-        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (pkg != null) intent.setPackage(pkg)
-        return try {
+    // Target order is pure logic in data/WallFireplace.kt (shared with the fireplace Wall mode).
+    for (target in com.mcd.tv.data.WallFireplace.launchTargets(key)) {
+        val intent = android.content.Intent(
+            android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse(target.uri),
+        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (target.packageName != null) intent.setPackage(target.packageName)
+        try {
             context.startActivity(intent)
-            true
+            return true
         } catch (e: android.content.ActivityNotFoundException) {
-            false
+            // Not installed / cannot open this URI: try the next target.
         } catch (e: SecurityException) {
-            false
+            // Blocked: try the next target.
         }
     }
-    for (pkg in listOf("com.amazon.firetv.youtube", "com.google.android.youtube.tv")) {
-        if (tryStart(web, pkg) || tryStart(app, pkg)) return true
-    }
-    return tryStart(web, null)
+    return false
 }
 
 /** Scores as small HUD arc gauges: TMDB, plus IMDb, Rotten Tomatoes critics / audience and Metacritic when MDBList is set up. */
