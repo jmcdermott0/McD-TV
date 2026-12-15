@@ -286,17 +286,38 @@ private fun CollectionRow(nav: Nav, collectionId: Int, fallbackName: String?) {
 }
 
 /**
- * Plays a YouTube video: the TV YouTube app first (Fire TV, then Android TV), then any app
- * that opens the link. Returns false when nothing on this TV can open it.
+ * Plays a YouTube video in the TV's YouTube app only (Fire TV, then Android/Google TV).
+ * Never a generic view intent: with no YouTube app installed that opens a browser (Amazon
+ * Silk on the Wall TV, 2026-12-15), which John does not want. Returns false when no
+ * YouTube app on this TV can open it.
  */
-fun openYouTube(context: android.content.Context, key: String): Boolean {
-    // Target order is pure logic in data/WallFireplace.kt (shared with the fireplace Wall mode).
-    for (target in com.mcd.tv.data.WallFireplace.launchTargets(key)) {
+fun openYouTube(context: android.content.Context, key: String): Boolean =
+    openFirst(context, com.mcd.tv.data.WallFireplace.launchTargets(key))
+
+/** True when a TV YouTube app package is installed (manifest <queries> makes it visible). */
+fun youtubeAppInstalled(context: android.content.Context): Boolean =
+    com.mcd.tv.data.WallFireplace.YOUTUBE_PACKAGES.any { pkg ->
+        runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+    }
+
+/**
+ * Opens the Fire TV YouTube app's Amazon Appstore listing so John can install it with the
+ * remote. Returns false when no Appstore can open it (not a Fire TV).
+ */
+fun openYouTubeAppstore(context: android.content.Context): Boolean =
+    openFirst(context, com.mcd.tv.data.WallFireplace.storeTargets())
+
+/** Tries each explicit-package target until one starts. Target order is pure logic in data/WallFireplace.kt. */
+private fun openFirst(
+    context: android.content.Context,
+    targets: List<com.mcd.tv.data.WallFireplace.LaunchTarget>,
+): Boolean {
+    for (target in targets) {
         val intent = android.content.Intent(
             android.content.Intent.ACTION_VIEW,
             android.net.Uri.parse(target.uri),
         ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (target.packageName != null) intent.setPackage(target.packageName)
+            .setPackage(target.packageName)
         try {
             context.startActivity(intent)
             return true

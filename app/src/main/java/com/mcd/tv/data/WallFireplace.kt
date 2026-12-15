@@ -13,9 +13,16 @@ package com.mcd.tv.data
  * separate from the YouTube app, Google blocks sign-in from embedded WebViews ("This browser
  * or app may not be secure", seen on the Wall TV), so John's Premium could never remove the
  * ads there. The YouTube app is already signed in (QR/code activation), so Premium applies.
- * Entering fireplace mode launches the app once; backing out of YouTube returns to a calm
- * "press OK to reopen" state, never an immediate relaunch trap. Only when no YouTube app can
- * open the link does Jarvis fall back to the official embed (IFrame player in a WebView, ads
+ * The app launches ONLY on an explicit action: selecting Fireplace while the Wall is up, or
+ * pressing OK on the calm state. Merely opening the Wall in fireplace mode (including app
+ * start with "open in Wall on start") never launches anything: on the Wall TV (2026-12-15)
+ * that trapped John, every Jarvis open redirecting to YouTube with no way back to Settings
+ * to turn the fireplace off. Backing out of YouTube returns to the same calm state, never an
+ * immediate relaunch. Launch targets are the
+ * explicit YouTube app packages ONLY, never a generic view intent: on the Wall TV
+ * (2026-12-15, Projectivy launcher, no YouTube app installed) a generic intent resolved to
+ * the Amazon Silk browser, which John explicitly does not want. When no YouTube app is
+ * installed, Jarvis falls back to the official embed (IFrame player in a WebView, ads
  * possible), and if that errors or never starts, to the old Mixkit clip: "Closeup view of a
  * fireplace" (Mixkit Stock Video Free License, 1920x1080 H.264, about 14 seconds, no audio
  * track), downloaded once and cached in filesDir, looped locally. No stream extraction, ever.
@@ -34,27 +41,76 @@ object WallFireplace {
 
     fun appUri(id: String = YOUTUBE_ID): String = "vnd.youtube:$id"
 
-    /** One way to open the video: a package to target (null = any app) and the URI to view. */
-    data class LaunchTarget(val packageName: String?, val uri: String)
+    /** One way to open something: the package to target (always explicit) and the URI to view. */
+    data class LaunchTarget(val packageName: String, val uri: String)
 
     /**
-     * Opening order: each TV YouTube app with the watch URL, then its vnd.youtube URI, then
-     * any app that opens the watch URL. The caller tries each until one starts.
+     * Opening order: each TV YouTube app with the watch URL, then its vnd.youtube URI. The
+     * caller tries each until one starts. Deliberately NO generic (package-less) target: with
+     * no YouTube app installed that resolves to a browser (Amazon Silk on the Wall TV,
+     * 2026-12-15), and the fireplace must never open in a browser.
      */
     fun launchTargets(id: String = YOUTUBE_ID): List<LaunchTarget> =
         YOUTUBE_PACKAGES.flatMap { pkg ->
             listOf(LaunchTarget(pkg, watchUrl(id)), LaunchTarget(pkg, appUri(id)))
-        } + LaunchTarget(null, watchUrl(id))
+        }
+
+    /** Amazon Appstore package on Fire TV. */
+    const val APPSTORE_PACKAGE = "com.amazon.venezia"
 
     /**
-     * What the fireplace panel shows. LAUNCH: just entered, open the YouTube app once.
-     * RETURNED: the app opened (or John backed out of it); calm state, OK reopens, never an
-     * automatic relaunch. EMBED: no YouTube app could open the link, play the official embed
-     * in Jarvis. CLIP: the embed failed too, loop the cached clip.
+     * Where OK sends John when no YouTube app is installed: the Fire TV YouTube app's Amazon
+     * Appstore listing, targeted at the Appstore package (amzn scheme first, market scheme as
+     * the fallback). Both stay inside the Appstore; neither can resolve to a browser.
+     */
+    fun storeTargets(): List<LaunchTarget> = listOf(
+        LaunchTarget(APPSTORE_PACKAGE, "amzn://apps/android?p=${YOUTUBE_PACKAGES.first()}"),
+        LaunchTarget(APPSTORE_PACKAGE, "market://details?id=${YOUTUBE_PACKAGES.first()}"),
+    )
+
+    /**
+     * What the fireplace panel shows. LAUNCH: Fireplace was just explicitly selected while
+     * the Wall is up, open the YouTube app once. RETURNED: calm state (Wall opened in
+     * fireplace mode, app start, or John backed out of YouTube); OK opens the app, never an
+     * automatic launch, Back leaves the Wall so Settings stays reachable. EMBED: no YouTube
+     * app is installed (or none could open the link), play the official embed in Jarvis;
+     * when the app is missing, an install prompt overlays EMBED/CLIP and OK opens the
+     * Appstore listing instead. CLIP: the embed failed too, loop the cached clip.
      */
     enum class Panel { LAUNCH, RETURNED, EMBED, CLIP }
 
-    /** After a launch attempt (first entry or OK-reopen): app opened, or embed fallback. */
+    /** How fireplace mode was entered: merely opened, or explicitly selected while Wall is up. */
+    enum class Entry { OPENED, SELECTED }
+
+    /**
+     * First panel for an entry. Only an explicit selection with the app installed launches.
+     * Opening the Wall (or the app) already in fireplace mode is passive: calm state when
+     * the app exists, embed + install prompt when it does not. Launching on open trapped
+     * the Wall TV on 2026-12-15 (open-in-Wall-on-start + fireplace = YouTube every open,
+     * Settings unreachable).
+     */
+    fun initialPanel(entry: Entry, appInstalled: Boolean): Panel = when {
+        !appInstalled -> Panel.EMBED
+        entry == Entry.SELECTED -> Panel.LAUNCH
+        else -> Panel.RETURNED
+    }
+
+    /** What pressing OK on the fireplace panel does. */
+    enum class OkAction { OPEN_APP, OPEN_STORE, NONE }
+
+    /**
+     * OK is the explicit action that opens things: the YouTube app from the calm state (or
+     * from the install prompt once John has installed it), the Appstore listing from the
+     * prompt while the app is still missing, nothing anywhere else.
+     */
+    fun okAction(panel: Panel, appMissing: Boolean, appInstalledNow: Boolean): OkAction = when {
+        panel == Panel.RETURNED -> OkAction.OPEN_APP
+        appMissing && (panel == Panel.EMBED || panel == Panel.CLIP) ->
+            if (appInstalledNow) OkAction.OPEN_APP else OkAction.OPEN_STORE
+        else -> OkAction.NONE
+    }
+
+    /** After a launch attempt (explicit selection or OK): app opened, or embed fallback. */
     fun afterLaunch(opened: Boolean): Panel = if (opened) Panel.RETURNED else Panel.EMBED
 
     /** The embed errored, ended, or never started: cached clip until the mode is re-entered. */
