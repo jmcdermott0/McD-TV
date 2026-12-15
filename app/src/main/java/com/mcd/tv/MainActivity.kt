@@ -85,6 +85,8 @@ sealed interface Screen {
     /** Jarvis Wall: photo frame and family calendar for a wall TV. */
     data object Wall : Screen
     data object PhoneSetup : Screen
+    /** Google sign-in in the shared WebView cookie jar, so Premium applies to the fireplace embed. */
+    data object YouTubeSignIn : Screen
     data object RdConnect : Screen
     data object RdCloud : Screen
     data class Person(val id: Int) : Screen
@@ -487,6 +489,7 @@ private fun ScreenContent(screen: Screen, nav: Nav, isOnlyEntry: Boolean) {
         Screen.ConnectPhone -> com.mcd.tv.ui.ConnectPhoneScreen(nav)
         Screen.Wall -> com.mcd.tv.ui.WallScreen(nav)
         Screen.PhoneSetup -> PhoneSetupScreen(nav)
+        Screen.YouTubeSignIn -> com.mcd.tv.ui.YouTubeSignInScreen(nav)
         Screen.RdConnect -> RdConnectScreen(nav)
         Screen.RdCloud -> RdCloudScreen(nav)
         is Screen.Person -> PersonScreen(nav, s.id)

@@ -653,6 +653,23 @@ private fun WallCategory(ctx: SettingsCtx, changed: () -> Unit) {
             Wall.setMode(modes[i].first)
         }
     }
+    // Fireplace YouTube sign-in (ui/YouTubeSignInScreen.kt): the embed's cookie jar is separate
+    // from the YouTube app, so Premium removes ads only after signing in here, on this TV.
+    val ytSignedIn = YouTubeSession.signedIn()
+    SettingsRow(
+        "YouTube sign-in (fireplace)", { ctx.nav.push(Screen.YouTubeSignIn) }, ctx.row().modifier,
+        value = if (ytSignedIn) "Signed in on this TV. Premium applies, so the fireplace should be ad-free."
+        else "Not signed in. Sign in once, by phone if Google offers it, and Premium removes the fireplace ads.",
+    )
+    if (ytSignedIn) {
+        DialogRow(ctx, ctx.row(), "Sign out of YouTube", "Fireplace ads come back on this TV.", RowEnd.None, danger = true) {
+            SettingsDialog.Confirm(
+                "Sign out of YouTube?",
+                "This TV forgets the YouTube sign-in. The fireplace still plays, with ads.",
+                "Sign out",
+            ) { YouTubeSession.signOut(); changed() }
+        }
+    }
     // How often the month calendar replaces the photos (pref wall_cycle, see WallCycle). Photos lead by default.
     if (Prefs.wallMode == "") {
         val cycle = WallCycle.parse(Prefs.wallCycle)

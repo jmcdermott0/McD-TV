@@ -206,7 +206,7 @@ object Relay {
                     .put("coverage", Epg.lastStats?.let { JSONObject().put("listed", it.listed).put("channels", it.channels).put("with_id", it.withId) } ?: JSONObject.NULL)
                 Http.postText(BASE + outTopic, encrypt(o.toString()))
             }
-            // Jarvis Wall on this TV, from the Control page. An optional "mode": "photos" (photos only), "fireplace" (fireplace loop) or "" (photos and calendar).
+            // Jarvis Wall on this TV, from the Control page. An optional "mode": "photos" (photos only), "fireplace" (YouTube live fireplace, crackle audio on) or "" (photos and calendar).
             "wall_start", "wall_stop" -> {
                 if (isStale(cmd)) return
                 if (cmd.has("mode")) Wall.setMode(cmd.optString("mode"))

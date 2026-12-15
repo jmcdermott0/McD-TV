@@ -631,16 +631,144 @@ private fun dueLabel(e: Wall.Event, today: Int): String {
 // ---------------- Fireplace ----------------
 
 /**
- * The fireplace wallpaper (issue #63, data/WallFireplace.kt): the loop plays full-screen, muted,
- * with no overlay, so there is nothing static to burn in. The screen stays on through the same
- * ScreenAwake.WALL hold as the other Wall modes, so the Fire TV screensaver never takes over.
- * First play streams from the source while a copy downloads into filesDir; later plays use the
- * local copy, so the loop is seamless and works offline. If playback fails, it retries once from
- * the source, then shows a plain dark screen rather than an error (the Wall is furniture).
+ * The fireplace wallpaper (issue #63, data/WallFireplace.kt): John's YouTube live fireplace with
+ * crackle audio, full-screen with no overlay, so there is nothing static to burn in. The screen
+ * stays on through the same ScreenAwake.WALL hold as the other Wall modes, so the Fire TV
+ * screensaver never takes over; the 11 PM night dim still applies over it. If the embed errors,
+ * the stream has ended, or nothing is playing within [FIREPLACE_START_MS] (network down), it
+ * falls back to the cached Mixkit clip (muted, offline) rather than an error screen: the Wall is
+ * furniture. The fallback stays until the mode is re-entered.
+ */
+@Composable
+private fun FireplacePanel() {
+    var fallback by remember { mutableStateOf(false) }
+    if (fallback) FireplaceClipPanel() else FireplaceYouTubePanel { fallback = true }
+}
+
+private const val FIREPLACE_START_MS = 45_000L
+
+/**
+ * The YouTube live fireplace through the official embed (IFrame API in a WebView, the WebScreen
+ * pattern): JavaScript on, no user gesture needed for media, audio unmuted on ready. The WebView
+ * is not focusable, so D-pad/OK/Back stay with the Wall's own focus box exactly like other modes.
+ * Leaving the Wall or switching mode destroys the WebView, so no audio leaks after exit.
+ */
+@android.annotation.SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun FireplaceYouTubePanel(onFallback: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context as? android.app.Activity
+    var playing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    var fullscreenView by remember { mutableStateOf<android.view.View?>(null) }
+
+    // No playback in time (network down, embed blocked): fall back instead of a black Wall.
+    LaunchedEffect(playing, failed) {
+        if (!playing && !failed) {
+            delay(FIREPLACE_START_MS)
+            if (!playing && !failed) {
+                failed = true
+                com.mcd.tv.data.RecentErrors.note("Wall fireplace stream did not start; using the cached clip")
+                onFallback()
+            }
+        }
+    }
+
+    val web = remember {
+        android.webkit.WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false // autoplay WITH sound is the point
+            settings.setSupportMultipleWindows(false)
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            // Signed-in session (Settings > Wall > YouTube sign-in) must reach the player frame,
+            // so Premium removes ads: same default cookie store, third-party cookies on.
+            val cm = android.webkit.CookieManager.getInstance()
+            cm.setAcceptCookie(true)
+            cm.setAcceptThirdPartyCookies(this, true)
+            setBackgroundColor(android.graphics.Color.BLACK)
+            isFocusable = false // the Wall's focus box keeps the remote; never trap D-pad here
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addJavascriptInterface(object {
+                @android.webkit.JavascriptInterface
+                fun onPlaying() { mainHandler.post { playing = true } }
+
+                @android.webkit.JavascriptInterface
+                fun onError(code: Int) {
+                    mainHandler.post {
+                        if (!failed) {
+                            failed = true
+                            com.mcd.tv.data.RecentErrors.note("Wall fireplace stream error $code; using the cached clip")
+                            onFallback()
+                        }
+                    }
+                }
+            }, "JarvisFireplace")
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: android.webkit.WebView,
+                    request: android.webkit.WebResourceRequest,
+                ): Boolean {
+                    // Frames (the player itself) always load; the main frame never navigates
+                    // away from YouTube (no click-throughs, no ad hijacks on a wall TV).
+                    if (!request.isForMainFrame) return false
+                    val host = request.url.host ?: return true
+                    return !(host == "youtube.com" || host.endsWith(".youtube.com"))
+                }
+
+                override fun onReceivedError(
+                    view: android.webkit.WebView,
+                    request: android.webkit.WebResourceRequest,
+                    error: android.webkit.WebResourceError,
+                ) {
+                    if (request.isForMainFrame && !failed) {
+                        failed = true
+                        com.mcd.tv.data.RecentErrors.note("Wall fireplace page failed to load; using the cached clip")
+                        onFallback()
+                    }
+                }
+            }
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onShowCustomView(view: android.view.View, callback: CustomViewCallback) {
+                    val decor = activity?.window?.decorView as? android.widget.FrameLayout ?: return
+                    decor.addView(view, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                    fullscreenView = view
+                }
+
+                override fun onHideCustomView() {
+                    val decor = activity?.window?.decorView as? android.widget.FrameLayout
+                    fullscreenView?.let { decor?.removeView(it) }
+                    fullscreenView = null
+                }
+            }
+            loadDataWithBaseURL("https://www.youtube.com", WallFireplace.embedHtml(), "text/html", "UTF-8", null)
+        }
+    }
+
+    DisposableEffect(web) {
+        onDispose {
+            fullscreenView?.let { (activity?.window?.decorView as? android.widget.FrameLayout)?.removeView(it) }
+            web.stopLoading()
+            web.loadUrl("about:blank") // stop audio now, not whenever destroy gets around to it
+            web.removeJavascriptInterface("JarvisFireplace")
+            web.destroy()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
+    }
+}
+
+/**
+ * Fallback fireplace: the cached Mixkit loop, muted, full-screen, no overlay. First play streams
+ * from the source while a copy downloads into filesDir; later plays use the local copy, so it
+ * works offline. If playback fails it retries once from the source, then shows plain black.
  */
 @OptIn(UnstableApi::class)
 @Composable
-private fun FireplacePanel() {
+private fun FireplaceClipPanel() {
     val context = LocalContext.current
     val cache = remember {
         java.io.File(java.io.File(context.filesDir, WallFireplace.CACHE_DIR), WallFireplace.CACHE_FILE)
