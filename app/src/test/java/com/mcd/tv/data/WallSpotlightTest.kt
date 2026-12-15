@@ -12,7 +12,7 @@ import java.util.TimeZone
 
 /**
  * The Heads-up card, tested on a real feed body: tools/wallfeed/spotlight-feed.json is what the Wall feed code
- * (wall/netlify/functions/feed.mts) makes from the iCal fixtures in tools/wallfeed (node tools/wallfeed/feed-fixture.mjs).
+ * (cloudflare/wall/src/feed-core.mjs) makes from the iCal fixtures in tools/wallfeed (node tools/wallfeed/feed-fixture.mjs).
  * The fixture clock is Wednesday, October 21, 2026, in Huntsville.
  */
 class WallSpotlightTest {

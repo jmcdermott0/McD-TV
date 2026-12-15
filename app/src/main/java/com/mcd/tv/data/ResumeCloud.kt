@@ -24,7 +24,7 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Resume sync: where each profile left off, shared with the house's other TVs and the phones (web app)
- * through the Jarvis relay (rd-proxy/netlify/functions/resume.mts), so playback picks up on any device,
+ * through the Jarvis relay (cloudflare/relay, /resume), so playback picks up on any device,
  * even when the device it was watched on is off.
  *
  * Encrypted here with a key derived from the house key; the relay only sees opaque tags and ciphertext.
@@ -36,7 +36,7 @@ import javax.crypto.spec.SecretKeySpec
  * A player app on a phone (Infuse) can report where it stopped: "pp" (seconds) at "pt" (time).
  */
 object ResumeCloud {
-    private const val ENDPOINT = "https://jarvis-rd.netlify.app/resume"
+    private const val ENDPOINT = Endpoints.RELAY + "/resume"
     /** While playing, one save per title every 2 minutes; stopping or pausing the player sends at once. */
     private const val PUSH_EVERY_MS = 2 * 60_000L
     private const val PULL_EVERY_MS = 20_000L

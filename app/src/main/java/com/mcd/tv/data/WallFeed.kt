@@ -9,7 +9,7 @@ import com.mcd.tv.data.Wall.WeatherDay
 import org.json.JSONObject
 
 /**
- * Reads the Jarvis Wall feed (wall/netlify/functions/feed.mts). Pure, so unit tests can read a real feed body
+ * Reads the Jarvis Wall feed (cloudflare/wall/src/feed-core.mjs). Pure, so unit tests can read a real feed body
  * without touching Prefs (WallSpotlightTest reads tools/wallfeed/spotlight-feed.json).
  */
 object WallFeed {

@@ -218,8 +218,17 @@ object M3u {
      * Same headers as [httpText]/[relayText]; Live TV itself still uses those.
      */
     internal fun openApi(url: String, route: Route, ua: String): Pair<Int, java.io.InputStream?> {
-        val target = if (route == Route.RELAY)
-            "https://jarvis-rd.netlify.app/iptv?u=" + java.net.URLEncoder.encode(url, "UTF-8") else url
+        if (route != Route.RELAY) return openApiAt(url, route, ua)
+        // Relays in order (Endpoints.IPTV_RELAYS): the next one is tried when one can't be reached or refuses.
+        var last: Pair<Int, java.io.InputStream?> = 502 to null
+        for (base in Endpoints.IPTV_RELAYS) {
+            last = runCatching { openApiAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8"), route, ua) }.getOrElse { 502 to null }
+            if (last.second != null) return last
+        }
+        return last
+    }
+
+    private fun openApiAt(target: String, route: Route, ua: String): Pair<Int, java.io.InputStream?> {
         val c = java.net.URL(target).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 20_000
         c.readTimeout = 90_000
@@ -244,7 +253,16 @@ object M3u {
      * only answers the web app's origin, so the request names it, the way the phone web app's does.
      */
     private fun relayText(url: String, @Suppress("UNUSED_PARAMETER") ua: String): Pair<Int, String?> {
-        val wrapped = "https://jarvis-rd.netlify.app/iptv?u=" + java.net.URLEncoder.encode(url, "UTF-8")
+        // Relays in order (Endpoints.IPTV_RELAYS): the next one is tried when one can't be reached or refuses.
+        var last: Pair<Int, String?> = 502 to null
+        for (base in Endpoints.IPTV_RELAYS) {
+            last = runCatching { relayTextAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8")) }.getOrElse { 502 to null }
+            if (last.second != null) return last
+        }
+        return last
+    }
+
+    private fun relayTextAt(wrapped: String): Pair<Int, String?> {
         val c = java.net.URL(wrapped).openConnection() as java.net.HttpURLConnection
         try {
             c.connectTimeout = 20_000
