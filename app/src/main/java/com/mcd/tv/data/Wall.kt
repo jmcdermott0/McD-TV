@@ -94,7 +94,12 @@ object Wall {
     /** Upload key for the photo page ("" without a house key). */
     fun uploadKey(): String = WallAuth.derive(Prefs.houseKey, "upload")
 
-    val configured: Boolean get() = Prefs.wallUrl.isNotBlank() && readKey().isNotBlank()
+    /**
+     * Set up = this house has a Wall: an old Wall key saved (shared by HouseSync), or this TV already moved onto
+     * the Cloudflare Wall. A house key alone is not enough: a house that never set up a Wall shows "Not set up yet".
+     */
+    val configured: Boolean get() = Prefs.wallUrl.isNotBlank() && readKey().isNotBlank() &&
+        (Prefs.wallKey.isNotBlank() || WallMove.of(Prefs.wallCfState) != WallMove.State.NEW)
 
     /** "" = photos and calendar, "photos" = photos only, "fireplace" = YouTube live fireplace with crackle audio. Live, so a change from the phone shows at once. */
     val mode = kotlinx.coroutines.flow.MutableStateFlow(Prefs.wallMode)
