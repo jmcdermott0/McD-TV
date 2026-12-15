@@ -125,8 +125,22 @@ object Wall {
 
     fun photoUrl(id: String): String = "${base()}/api/photos/$id?key=${Http.enc(Prefs.wallKey)}"
 
-    /** The phone upload page (shown as a QR code when the wall has no photos yet). */
-    fun uploadPage(): String = base() + "/"
+    /** Where Wall photos are managed when no wall address is configured yet. */
+    const val DEFAULT_UPLOAD_PAGE = "https://jarvis-wall.netlify.app/"
+
+    /**
+     * The phone page for adding/removing Wall photos, derived from a wall address.
+     * Blank address falls back to the default site so the link always goes somewhere useful.
+     * Pure, so the derivation is unit-tested.
+     */
+    fun uploadPageFor(wallUrl: String): String {
+        val raw = wallUrl.trim().trimEnd('/')
+        if (raw.isBlank()) return DEFAULT_UPLOAD_PAGE
+        return (if (raw.startsWith("http")) raw else "https://$raw") + "/"
+    }
+
+    /** The phone upload page for this TV's wall (QR in Settings > Wall > Wall photos, and when the wall has no photos yet). */
+    fun uploadPage(): String = uploadPageFor(Prefs.wallUrl)
 
     fun parseFeed(body: String): Feed = WallFeed.parse(body)
 
