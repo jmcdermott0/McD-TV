@@ -85,6 +85,65 @@ class WallFireplaceTest {
         )
     }
 
+    @Test fun openingWallInFireplaceModeNeverLaunches() {
+        // App start / opening the Wall already in fireplace mode is passive: calm state,
+        // OK opens the app, Back leaves. Launching here trapped the Wall TV (2026-12-15):
+        // open-in-Wall-on-start + fireplace redirected to YouTube on every Jarvis open.
+        assertEquals(
+            WallFireplace.Panel.RETURNED,
+            WallFireplace.initialPanel(WallFireplace.Entry.OPENED, appInstalled = true),
+        )
+        // App missing: embed + install prompt, still nothing launched.
+        assertEquals(
+            WallFireplace.Panel.EMBED,
+            WallFireplace.initialPanel(WallFireplace.Entry.OPENED, appInstalled = false),
+        )
+    }
+
+    @Test fun explicitSelectionLaunchesOnlyWithAppInstalled() {
+        // Selecting Fireplace while the Wall is up is the explicit action that launches.
+        assertEquals(
+            WallFireplace.Panel.LAUNCH,
+            WallFireplace.initialPanel(WallFireplace.Entry.SELECTED, appInstalled = true),
+        )
+        // No app: embed + prompt, never a browser, OK goes to the Appstore.
+        assertEquals(
+            WallFireplace.Panel.EMBED,
+            WallFireplace.initialPanel(WallFireplace.Entry.SELECTED, appInstalled = false),
+        )
+    }
+
+    @Test fun okIsTheExplicitOpenAction() {
+        // Calm state: OK opens the YouTube app.
+        assertEquals(
+            WallFireplace.OkAction.OPEN_APP,
+            WallFireplace.okAction(WallFireplace.Panel.RETURNED, appMissing = false, appInstalledNow = true),
+        )
+        // Install prompt, still missing: OK opens the Appstore listing.
+        assertEquals(
+            WallFireplace.OkAction.OPEN_STORE,
+            WallFireplace.okAction(WallFireplace.Panel.EMBED, appMissing = true, appInstalledNow = false),
+        )
+        assertEquals(
+            WallFireplace.OkAction.OPEN_STORE,
+            WallFireplace.okAction(WallFireplace.Panel.CLIP, appMissing = true, appInstalledNow = false),
+        )
+        // Just installed it: OK launches the app instead.
+        assertEquals(
+            WallFireplace.OkAction.OPEN_APP,
+            WallFireplace.okAction(WallFireplace.Panel.EMBED, appMissing = true, appInstalledNow = true),
+        )
+        // Embed fallback with the app present but unopenable, and mid-launch: OK does nothing.
+        assertEquals(
+            WallFireplace.OkAction.NONE,
+            WallFireplace.okAction(WallFireplace.Panel.EMBED, appMissing = false, appInstalledNow = true),
+        )
+        assertEquals(
+            WallFireplace.OkAction.NONE,
+            WallFireplace.okAction(WallFireplace.Panel.LAUNCH, appMissing = false, appInstalledNow = true),
+        )
+    }
+
     @Test fun launchOnceStateLogic() {
         // App opened: calm returned state, never an automatic relaunch.
         assertEquals(WallFireplace.Panel.RETURNED, WallFireplace.afterLaunch(opened = true))

@@ -182,16 +182,23 @@ fun WallScreen(nav: Nav) {
 
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    // Fireplace: OK reopens the stream in the YouTube app (see FireplacePanel). Counted here
+    // Fireplace: OK opens the stream in the YouTube app (see FireplacePanel). Counted here
     // because this focus box owns the remote; the panel reacts to each new count.
     var fireplaceReopen by remember { mutableIntStateOf(0) }
-    // Each switch INTO fireplace mode is a new session (fresh launch); returning from the
-    // YouTube app is not. Keying the panel by session keeps those apart, while its saveable
-    // state still survives process death within a session.
-    var fireplaceSession by remember { mutableIntStateOf(if (wallMode == WallFireplace.MODE) 1 else 0) }
+    // Only a switch INTO fireplace mode while the Wall is already up is an explicit
+    // selection that launches the YouTube app. The Wall opening already in fireplace mode
+    // (app start with open-in-Wall-on-start, or opening the Wall from Settings) must never
+    // launch: that trapped the Wall TV on 2026-12-15, redirecting to YouTube on every
+    // Jarvis open with Settings unreachable. Keying the panel by session keeps selections
+    // apart; its saveable state still survives process death within a session.
+    var fireplaceSession by remember { mutableIntStateOf(0) }
+    var fireplaceExplicit by remember { mutableStateOf(false) }
     var prevWallMode by remember { mutableStateOf(wallMode) }
     LaunchedEffect(wallMode) {
-        if (wallMode == WallFireplace.MODE && prevWallMode != WallFireplace.MODE) fireplaceSession++
+        if (wallMode == WallFireplace.MODE && prevWallMode != WallFireplace.MODE) {
+            fireplaceSession++
+            fireplaceExplicit = true
+        }
         prevWallMode = wallMode
     }
 
@@ -221,7 +228,9 @@ fun WallScreen(nav: Nav) {
     ) {
         when {
             // The fireplace needs no wall feed or key, so it comes before the setup check.
-            wallMode == WallFireplace.MODE -> key(fireplaceSession) { FireplacePanel(fireplaceReopen) }
+            wallMode == WallFireplace.MODE -> key(fireplaceSession) {
+                FireplacePanel(fireplaceReopen, explicit = fireplaceExplicit)
+            }
             !Wall.configured -> NotSetUp()
             wallMode == "photos" -> PhotoPanel(photos.getOrNull(photoIndex), fade = false)
             shown == WallView.Month -> MonthView(feed, minute)
@@ -650,32 +659,45 @@ private fun dueLabel(e: Wall.Event, today: Int): String {
 
 /**
  * The fireplace wallpaper (issue #63, data/WallFireplace.kt): John's YouTube live fireplace with
- * crackle audio. Entering the mode opens the stream in the TV's YouTube app, once: that app is
- * signed in, so Premium removes ads, which the in-app embed could never do (Google blocks
- * sign-in from embedded WebViews; seen on the Wall TV 2026-12-15). Backing out of YouTube
- * returns here to a calm "press OK to reopen" state, never an immediate relaunch trap; OK
- * ([reopen] count from the Wall's key handler) opens it again. Launch targets are the
+ * crackle audio. The stream opens in the TV's YouTube app, which is signed in, so Premium
+ * removes ads, which the in-app embed could never do (Google blocks sign-in from embedded
+ * WebViews; seen on the Wall TV 2026-12-15). It launches ONLY on an explicit action:
+ * Fireplace selected while the Wall is up ([explicit]), or OK ([reopen] count from the
+ * Wall's key handler) on the calm state. Opening the Wall or the app already in fireplace
+ * mode launches nothing and shows the calm state, Back leaves the Wall to Home (Settings
+ * reachable from there): launching on open trapped the Wall TV on 2026-12-15, every Jarvis
+ * open redirecting to YouTube. Backing out of YouTube returns to the same calm state, never
+ * an immediate relaunch. Launch targets are the
  * explicit YouTube app packages only, never a generic intent: with no YouTube app installed
  * that opened Amazon Silk on the Wall TV (2026-12-15, Projectivy launcher), which John does
  * not want. When no YouTube app is installed the official embed plays in Jarvis under an
- * install prompt, and OK opens the app's Amazon Appstore listing; once installed, OK (or
- * re-entering the mode) launches the YouTube app. If the embed errors, the stream has
- * ended, or nothing is playing within [FIREPLACE_START_MS], the cached Mixkit clip (muted,
- * offline) loops instead of an error screen: the Wall is furniture. Fallbacks stay until the
- * mode is re-entered. In-app states keep the ScreenAwake.WALL hold and the 11 PM night dim;
+ * install prompt, and OK opens the app's Amazon Appstore listing; once installed, OK
+ * launches the YouTube app. If the embed errors, the stream has ended, or nothing is
+ * playing within [FIREPLACE_START_MS], the cached Mixkit clip (muted, offline) loops
+ * instead of an error screen: the Wall is furniture. Fallbacks stay until the mode is
+ * selected again. In-app states keep the ScreenAwake.WALL hold and the 11 PM night dim;
  * inside the YouTube app, its own playback keeps the screensaver away and Jarvis's dim cannot
  * apply.
  */
 @Composable
-private fun FireplacePanel(reopen: Int) {
+private fun FireplacePanel(reopen: Int, explicit: Boolean) {
     val context = LocalContext.current
-    // Saveable so process death while YouTube is in front restores RETURNED, not a relaunch.
-    var panelName by rememberSaveable { mutableStateOf(WallFireplace.Panel.LAUNCH.name) }
-    val panel = WallFireplace.Panel.valueOf(panelName)
     // True when no YouTube app package is installed: embed/clip play under an install prompt
     // and OK opens the Appstore listing. Rechecked on every launch attempt, so installing the
-    // app and pressing OK (or re-entering the mode) goes straight to the YouTube app.
-    var appMissing by rememberSaveable { mutableStateOf(false) }
+    // app and pressing OK goes straight to the YouTube app.
+    var appMissing by rememberSaveable { mutableStateOf(!youtubeAppInstalled(context)) }
+    // Saveable so process death while YouTube is in front restores RETURNED, not a relaunch.
+    // A passive entry (Wall/app opened in fireplace mode) starts calm or on the embed;
+    // only an explicit selection starts at LAUNCH.
+    var panelName by rememberSaveable {
+        mutableStateOf(
+            WallFireplace.initialPanel(
+                if (explicit) WallFireplace.Entry.SELECTED else WallFireplace.Entry.OPENED,
+                appInstalled = !appMissing,
+            ).name
+        )
+    }
+    val panel = WallFireplace.Panel.valueOf(panelName)
 
     fun launch() {
         appMissing = !youtubeAppInstalled(context)
@@ -689,22 +711,27 @@ private fun FireplacePanel(reopen: Int) {
         panelName = WallFireplace.afterLaunch(opened).name
     }
 
-    // Once per entry into fireplace mode. Recomposition and returning from YouTube keep the
-    // saved panel, so this never relaunches under John.
+    // Once per explicit selection. A passive entry never reaches LAUNCH, and recomposition
+    // and returning from YouTube keep the saved panel, so this never relaunches under John.
     LaunchedEffect(Unit) {
         if (panel == WallFireplace.Panel.LAUNCH) launch()
     }
-    // OK on the returned state reopens. OK on the embed/clip while the YouTube app is
+    // OK on the calm state opens the YouTube app. OK on the embed/clip while the app is
     // missing opens its Appstore listing (or launches it, if John just installed it).
-    // OK anywhere else in fireplace mode does nothing.
+    // OK anywhere else in fireplace mode does nothing. Only counts past the one this panel
+    // started with count, so an earlier session's OK presses cannot fire here.
+    var seenReopen by remember { mutableIntStateOf(reopen) }
     LaunchedEffect(reopen) {
-        if (reopen > 0) when {
-            panel == WallFireplace.Panel.RETURNED -> launch()
-            appMissing && (panel == WallFireplace.Panel.EMBED || panel == WallFireplace.Panel.CLIP) ->
-                if (youtubeAppInstalled(context)) launch()
-                else if (!openYouTubeAppstore(context)) {
-                    com.mcd.tv.data.RecentErrors.note("Wall fireplace: could not open the Amazon Appstore listing")
-                }
+        if (reopen > seenReopen) {
+            seenReopen = reopen
+            when (WallFireplace.okAction(panel, appMissing, youtubeAppInstalled(context))) {
+                WallFireplace.OkAction.OPEN_APP -> launch()
+                WallFireplace.OkAction.OPEN_STORE ->
+                    if (!openYouTubeAppstore(context)) {
+                        com.mcd.tv.data.RecentErrors.note("Wall fireplace: could not open the Amazon Appstore listing")
+                    }
+                WallFireplace.OkAction.NONE -> Unit
+            }
         }
     }
 
@@ -745,9 +772,11 @@ private fun FireplaceInstallPrompt(modifier: Modifier = Modifier) {
 }
 
 /**
- * After backing out of the YouTube app: calm, dim, nothing bright or busy. OK reopens the
- * fireplace in YouTube; Back leaves the Wall; changing Wall mode from Settings/Control also
- * leaves. Text is dim so an unattended Wall does not sit on a bright static screen.
+ * The calm fireplace state: Wall/app opened in fireplace mode, or John backed out of the
+ * YouTube app. Calm, dim, nothing bright or busy, and nothing launches on its own. OK opens
+ * the fireplace in YouTube; Back leaves the Wall to Home, so Settings (and turning the
+ * fireplace off) is always reachable. Text is dim so an unattended Wall does not sit on a
+ * bright static screen.
  */
 @Composable
 private fun FireplaceReturnedPanel() {
@@ -759,7 +788,7 @@ private fun FireplaceReturnedPanel() {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                "Press OK to reopen it. Back leaves the Wall.",
+                "Press OK to open it. Back leaves the Wall.",
                 color = McdColors.White.copy(alpha = 0.4f), fontSize = 20.sp,
             )
         }
