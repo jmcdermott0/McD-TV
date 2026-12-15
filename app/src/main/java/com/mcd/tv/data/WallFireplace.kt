@@ -87,4 +87,36 @@ object WallFireplace {
 
     /** True when the cached fallback loop is missing or truncated and should be downloaded (again). */
     fun needsDownload(cachedBytes: Long): Boolean = cachedBytes < MIN_BYTES
+
+    /**
+     * YouTube sign-in (John has Premium, 2026-12-15): the embed plays in a WebView with its own
+     * cookie jar, separate from the Fire TV YouTube app, so Premium only removes ads here once
+     * that jar is signed in. Settings > Wall > "YouTube sign-in (fireplace)" opens Google sign-in
+     * in a WebView sharing the same default cookie store; the fireplace embed accepts third-party
+     * cookies so the session applies inside the player frame. John signs in himself on the TV;
+     * the app never sees or stores the password, only the cookies Google sets.
+     */
+    const val SIGN_IN_URL =
+        "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://www.youtube.com/"
+
+    /** Cookie names that only exist on a signed-in Google/YouTube session. */
+    val LOGIN_COOKIES = setOf("SAPISID", "__Secure-1PAPISID", "__Secure-3PAPISID", "__Secure-1PSID", "__Secure-3PSID", "SID")
+
+    /** Cookie names cleared on sign-out (login cookies plus their companions). */
+    val SESSION_COOKIES = LOGIN_COOKIES + setOf(
+        "HSID", "SSID", "APISID", "LOGIN_INFO", "SIDCC", "__Secure-1PSIDCC", "__Secure-3PSIDCC",
+        "__Secure-1PSIDTS", "__Secure-3PSIDTS", "PREF", "VISITOR_INFO1_LIVE", "YSC",
+    )
+
+    /**
+     * Signed-in check from a CookieManager header ("name=value; name2=value2"), no scraping:
+     * true when any login cookie is present with a non-empty value.
+     */
+    fun signedInFromCookies(cookieHeader: String?): Boolean {
+        if (cookieHeader.isNullOrBlank()) return false
+        return cookieHeader.split(';').any { part ->
+            val eq = part.indexOf('=')
+            eq > 0 && part.substring(0, eq).trim() in LOGIN_COOKIES && part.substring(eq + 1).isNotBlank()
+        }
+    }
 }

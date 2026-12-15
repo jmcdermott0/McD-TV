@@ -682,6 +682,11 @@ private fun FireplaceYouTubePanel(onFallback: () -> Unit) {
             settings.mediaPlaybackRequiresUserGesture = false // autoplay WITH sound is the point
             settings.setSupportMultipleWindows(false)
             settings.javaScriptCanOpenWindowsAutomatically = false
+            // Signed-in session (Settings > Wall > YouTube sign-in) must reach the player frame,
+            // so Premium removes ads: same default cookie store, third-party cookies on.
+            val cm = android.webkit.CookieManager.getInstance()
+            cm.setAcceptCookie(true)
+            cm.setAcceptThirdPartyCookies(this, true)
             setBackgroundColor(android.graphics.Color.BLACK)
             isFocusable = false // the Wall's focus box keeps the remote; never trap D-pad here
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)

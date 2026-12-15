@@ -57,6 +57,24 @@ class WallFireplaceTest {
         assertTrue("JarvisFireplace.onError" in html)
     }
 
+    @Test fun signInUrlIsGooglesOwnPage() {
+        assertTrue(WallFireplace.SIGN_IN_URL.startsWith("https://accounts.google.com/"))
+        assertTrue("service=youtube" in WallFireplace.SIGN_IN_URL)
+    }
+
+    @Test fun signedInFromCookies() {
+        assertTrue(WallFireplace.signedInFromCookies("SAPISID=abc; PREF=tz=UTC"))
+        assertTrue(WallFireplace.signedInFromCookies("VISITOR_INFO1_LIVE=x; __Secure-3PSID=abc"))
+        assertTrue(WallFireplace.signedInFromCookies("SID=abc"))
+        // Anonymous visitor cookies are not a sign-in.
+        assertFalse(WallFireplace.signedInFromCookies("VISITOR_INFO1_LIVE=x; PREF=tz=UTC; YSC=y"))
+        assertFalse(WallFireplace.signedInFromCookies("SAPISID="))
+        assertFalse(WallFireplace.signedInFromCookies(""))
+        assertFalse(WallFireplace.signedInFromCookies(null))
+        // A cookie whose name merely contains a login name does not count.
+        assertFalse(WallFireplace.signedInFromCookies("XSAPISID=abc"))
+    }
+
     @Test fun cacheDownloadDecision() {
         assertTrue(WallFireplace.needsDownload(0))
         assertTrue(WallFireplace.needsDownload(WallFireplace.MIN_BYTES - 1))
