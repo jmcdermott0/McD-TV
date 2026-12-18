@@ -37,10 +37,10 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 | Quality on the phone (Auto, Prefer 4K, Max 1080p) | Web app Settings > Playback > Quality | `mcdtv_web_quality` = `auto` (default), `4k` or `1080` | this browser only; not in the setup link or invites | no |
 | My Stream link | Control page | `custom_stream_url` | HouseSync | maybe |
 | Real-Debrid, TVs | TV Settings > Playback > Connect (device code) | `rd_client_id`, `rd_client_secret`, `rd_access`, `rd_refresh`, `rd_expires`; `rd_last_add` is per TV | HouseSync: one sign-in for the whole house. Phones only see `rd_connected`. | yes |
-| Real-Debrid, phone sign-in | Web Settings > Real-Debrid > Connect (device code, through `jarvis-rd.netlify.app`) | `mcdtv_web_rdc` = `{id, secret, t, r, exp}` | setup link only | yes |
+| Real-Debrid, phone sign-in | Web Settings > Real-Debrid > Connect (device code, through the relay `jarvis-relay.jmcdermott0.workers.dev`) | `mcdtv_web_rdc` = `{id, secret, t, r, exp}` | setup link only | yes |
 | Real-Debrid API token (iPhone playback) | Web Settings > Real-Debrid > Add token | `mcdtv_web_rdt` | setup link; invite only when ticked | yes |
 | Play through the TV | none | none: the phone sends `rd_resolve` and the TV makes the RD calls | relay | no |
-| RD relay | Netlify site `jarvis-rd` (`rd-proxy/`) | stores nothing; adds CORS headers for `jfortress0.github.io` | none | no |
+| Relay | Cloudflare Worker `jarvis-relay` (`cloudflare/relay`); old Netlify `jarvis-rd` (`rd-proxy/`) only as the second try for `/iptv` | `/rd` and `/iptv` store nothing; `/house`, `/invite`, `/resume` keep ciphertext in D1 | none | no |
 
 ## Live TV
 
@@ -77,12 +77,12 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 | Setting | Entered on | Stored as | Synced by | Secret |
 |---|---|---|---|---|
 | Wall address | Control page | `wall_url` | HouseSync | no |
-| Wall key (read only) | Control page; equals Netlify `WALL_KEY` | `wall_key` | HouseSync | yes |
+| Wall read key | Made from the house key on each TV and phone (`data/WallAuth.kt`, web `wallKey`). The old `wall_key` (Control page) is only the proof for the one-time move (`wall_cf_state`) | not stored; the Worker keeps its SHA-256 in KV `auth` | none | yes |
 | Baby due date, baby's first name | Control page | `wall_due`, `wall_baby` | HouseSync | the name is private |
 | Open in Wall on start, Wall shows | TV Settings > Jarvis Wall; Control page | `wall_start`, `wall_mode` | this TV only | no |
 | How often the full calendar shows | TV Settings > Jarvis Wall; Control page (Show the full calendar, The calendar stays for); `set`, `wall_start`, `wall_mode` (`cycle`) | `wall_cycle` = "every/stays" minutes, default "30/1" (photos 97% of the time; "0/0" = never) | this TV only | no |
-| Calendars | Netlify env `WALL_CALENDARS`, or the wall phone page | Netlify env and Blobs `wall-config` | never leaves Netlify | yes |
-| Upload code | Netlify env `UPLOAD_CODE`; the wall phone page keeps it in `wall_code` | Netlify | none | yes |
+| Calendars | The Wall photo page (Jarvis web app: Settings > House and devices > Wall photos and calendars) | Worker KV `config:calendars` | never leaves the Worker and the feed workflow | yes |
+| Wall upload key | Made from the house key; the web app opens the photo page with it (`#k=`), the Wall QR code holds it; the page keeps it in `wall_code` | the Worker keeps its SHA-256 in KV `auth` | none | yes |
 
 ## Links and identity
 
@@ -105,7 +105,7 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 6. `device_id`.
 7. Web keys `mcdtv_link`, `mcdtv_tvs`, `mcdtv_web_init` (holds the house link), `mcdtv_web_rdc`, `mcdtv_web_rdt`, `mcdtv_web_addons_mine` and every `SETUP_KEYS` name: old setup links and invites depend on them.
 8. ntfy topic formats and the key derivation strings (`jarvis-resume|`, `jarvis-pair|`, `jarvis-join|` and their `-key` forms).
-9. Netlify env vars `WALL_KEY`, `UPLOAD_CODE`, `WALL_CALENDARS` and the Blobs stores.
+9. Cloudflare: the Wall Worker's KV (`auth`, `config:calendars`, photos) and the relay's D1. No secrets are set in the Cloudflare dashboard.
 
 ## What the Settings redesign (October 2026) changed in storage
 

@@ -1,0 +1,46 @@
+# Builds the Jarvis Wall feed (calendars + weather) every 10 minutes and pushes it to the Wall Worker.
+# The Cloudflare Free plan allows 10 ms of CPU per request and calendar parsing needs far more, so it runs here.
+# No secret: the run proves itself to the Worker with a GitHub OIDC token (cloudflare/wall/src/oidc.mjs), which the
+# Worker accepts only from this repo's main branch and this file. The log shows counts only, never links or names.
+name: Wall feed build
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      open_adopt:
+        description: "Open the 30-minute Wall key adoption window (backstop if the old Netlify Wall is gone)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: wall-feed-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      WALL_SITE: https://jarvis-wall.jmcdermott0.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: cloudflare/wall
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: cloudflare/wall
+      - name: Open adoption window
+        if: ${{ inputs.open_adopt }}
+        run: node builder/build-feed.mjs --open-adopt
+        working-directory: cloudflare/wall
+      - name: Build and push
+        run: node builder/build-feed.mjs
+        working-directory: cloudflare/wall

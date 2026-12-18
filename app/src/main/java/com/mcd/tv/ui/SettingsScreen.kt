@@ -788,13 +788,13 @@ fun WallPhotosScreen(nav: Nav) {
             McdLogo()
             Text("WALL PHOTOS", style = broadcastStyle(36.sp))
             Text("1.  Point your phone's camera at the code and tap the link.", fontSize = 20.sp, color = McdColors.White)
-            Text("2.  Enter your upload code, then tap Add photos and pick from your phone.", fontSize = 20.sp, color = McdColors.White)
+            Text("2.  Tap Add photos and pick from your phone. The code signs you in.", fontSize = 20.sp, color = McdColors.White)
             Text("3.  To remove a photo from the Wall, tap it on that page.", fontSize = 20.sp, color = McdColors.White)
             Text(
                 "Changes show on the Wall on their own. Press BACK to return to Settings.",
                 fontSize = 16.sp, color = McdColors.Muted,
             )
-            Text(link, fontSize = 16.sp, color = McdColors.White)
+            Text(link.substringBefore('#'), fontSize = 16.sp, color = McdColors.White)
         }
         HudPanel(padding = 16.dp) {
             QrCode(link, 280.dp)

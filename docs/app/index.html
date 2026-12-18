@@ -1043,14 +1043,30 @@ const inWL = (type, id) => lists().watchlist.some((r) => r.type === type && +r.i
 const contFor = (type, id) => lists().cont.find((r) => r.type === type && +r.id === +id);
 function saveInit() { if (S.init) { LS.set(INIT_KEY, JSON.stringify(S.init)); if (typeof backupAddons === "function") backupAddons(); } }
 
+// ---------- Jarvis relay address ----------
+// The relay moved from Netlify (jarvis-rd) to Cloudflare Workers in December 2026 (cloudflare/relay in the repo).
+// Same paths and answers. JARVIS_RELAY_OLD is only a second try for the IPTV channel list while the old site answers.
+const JARVIS_RELAY = "https://jarvis-relay.jmcdermott0.workers.dev";
+const JARVIS_RELAY_OLD = "https://jarvis-rd.netlify.app";
+// The Wall (photo frame and family calendar), cloudflare/wall. Its keys are made from the house key, the same way
+// the TV makes them (app/.../data/WallAuth.kt), so nobody keeps a Wall key or upload code.
+const JARVIS_WALL = "https://jarvis-wall.jmcdermott0.workers.dev";
+async function wallKey(label) {
+  const h = S.init && S.init.house ? String(S.init.house).split(".")[1] || "" : "";
+  let raw; try { raw = b64u.dec(h); } catch { return ""; }
+  if (!h || raw.length < 16) return "";
+  const k = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64u.enc(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("jarvis-wall|" + label)))).slice(0, 32);
+}
+
 // ---------- resume sync (cloud) ----------
-// Where each profile left off, shared with the house's TVs through the Jarvis relay (rd-proxy/netlify/functions/
-// resume.mts), so the TV and the phone pick up where the other stopped, even when the TV is off. Encrypted here
+// Where each profile left off, shared with the house's TVs through the Jarvis relay (cloudflare/relay,
+// /resume), so the TV and the phone pick up where the other stopped, even when the TV is off. Encrypted here
 // with a key from the house key (the TV sends it with its settings); the relay sees only tags and ciphertext.
 // Same format as the TV (app/src/main/java/com/mcd/tv/data/ResumeCloud.kt).
 const RC = (() => {
-  const URL_R = "https://jarvis-rd.netlify.app/resume";
-  const URL_H = "https://jarvis-rd.netlify.app/house";
+  const URL_R = JARVIS_RELAY + "/resume";
+  const URL_H = JARVIS_RELAY + "/house";
   const last = {}; // profile -> newest first [{type, id, name, poster, backdrop, season, episode, pos, dur, at}]
   const inflight = {};
   let K = null, kFor = "";
@@ -1546,7 +1562,7 @@ function applyAddons(m) {
 }
 
 // ---------- the house (every TV), not one TV ----------
-// Every TV keeps the house's setup on the Jarvis relay (rd-proxy/netlify/functions/house.mts), so this app gets
+// Every TV keeps the house's setup on the Jarvis relay (cloudflare/relay, /house), so this app gets
 // settings, lists and Live TV favorites with any TV on, or none. It needs the house link once: from any TV that
 // answers, an invite, or a code from a TV (Settings > Network > Connect a phone).
 let houseSyncing = null;
@@ -1578,7 +1594,7 @@ function syncHouse() {
 }
 async function connectWithCode(code) {
   const tagOf = async (w) => b64u.enc(await sha("jarvis-pair|" + w + "|" + code)).slice(0, 22);
-  const r = await fetch(`https://jarvis-rd.netlify.app/house?h=${await tagOf("h")}&k=${await tagOf("k")}`, { cache: "no-store" });
+  const r = await fetch(`${JARVIS_RELAY}/house?h=${await tagOf("h")}&k=${await tagOf("k")}`, { cache: "no-store" });
   if (!r.ok) return false;
   const j = await r.json();
   const key = await crypto.subtle.importKey("raw", await sha("jarvis-pair-key|" + code), "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -3480,7 +3496,7 @@ async function fetchStreams(type, imdb, season, episode, tmdbId) {
 //  1. This device signed in to RD (Settings > Real-Debrid on this device): calls go through the Jarvis RD
 //     relay (rd-proxy/, a Netlify function that only adds CORS headers). No TV needed.
 //  2. Otherwise the linked TV makes the RD calls ("rd_resolve" on the relay) and sends back playable links.
-const RD_PROXY = "https://jarvis-rd.netlify.app/rd/";
+const RD_PROXY = JARVIS_RELAY + "/rd/";
 const RD_CLIENT = "X245A4XAIBGVM"; // Real-Debrid's published client id for open-source apps (device sign-in)
 const RD_GRANT = "http://oauth.net/grant_type/device/1.0";
 const RDC_KEY = "mcdtv_web_rdc"; // {id, secret, t, r, exp}: this device's own RD sign-in (this browser only)
@@ -4717,7 +4733,22 @@ async function renderList(v, tok, tab) {
 // (data/LiveCatalog.kt) sorts channels into sections. Playlist links and stream URLs carry your
 // account details: they are never shown on screen and never logged.
 // =====================================================================================
-const IPTV_RELAY_URL = "https://jarvis-rd.netlify.app/iptv";
+const IPTV_RELAY_URLS = [JARVIS_RELAY + "/iptv", JARVIS_RELAY_OLD + "/iptv"];
+/** One IPTV relay call: each relay in turn until one answers 2xx. Returns the last answer when none does. Never logs the link. */
+async function iptvRelayFetch(query, opts) {
+  let last = null;
+  for (const base of IPTV_RELAY_URLS) {
+    try {
+      const r = await fetch(base + query, opts);
+      if (r.ok) return r;
+      last = r;
+    } catch (e) {
+      if (opts && opts.signal && opts.signal.aborted) throw e;
+    }
+  }
+  if (last) return last;
+  throw new Error("relay unreachable");
+}
 const LIVE_NO = "Your provider's channels can't play in a web browser. Live TV works in the Jarvis TV app.";
 const HLS_JS = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js";
 const mixedBlocked = (u) => { try { return location.protocol === "https:" && new URL(u).protocol === "http:"; } catch { return true; } };
@@ -5791,14 +5822,13 @@ const LV = (() => {
     } finally { clearTimeout(t); }
   }
   // Many providers switch off the playlist download and block browsers, but keep the app API IPTV apps use.
-  // The Jarvis relay (rd-proxy/netlify/functions/iptv.mts) fetches that channel list; videos still go straight
+  // The Jarvis relay (cloudflare/relay, /iptv) fetches that channel list; videos still go straight
   // from the provider to the player app.
-  const IPTV_RELAY = IPTV_RELAY_URL;
   async function getViaRelay(url, ms, extra) {
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), ms || 60000);
     try {
-      const r = await fetch(IPTV_RELAY + "?u=" + encodeURIComponent(url) + (extra || ""), { signal: ac.signal });
+      const r = await iptvRelayFetch("?u=" + encodeURIComponent(url) + (extra || ""), { signal: ac.signal });
       if (!r.ok) throw new Error(LIVE_NO);
       const ua = r.headers.get("X-Jarvis-UA"); if (ua) st.ua = ua;
       return await r.text();
@@ -7019,7 +7049,7 @@ const IV = (() => {
     const api = `${x.base}/player_api.php?username=${encodeURIComponent(x.user)}&password=${encodeURIComponent(x.pass)}&action=${action}${extra || ""}`;
     const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms || 60000);
     try {
-      const r = await fetch(IPTV_RELAY_URL + "?u=" + encodeURIComponent(api), { signal: ac.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+      const r = await iptvRelayFetch("?u=" + encodeURIComponent(api), { signal: ac.signal, credentials: "omit", referrerPolicy: "no-referrer" });
       if (!r.ok) throw 0;
       return await r.json();
     } catch { throw new Error("IPTV library not reachable"); } finally { clearTimeout(t); }
@@ -7291,6 +7321,9 @@ function setHouseHTML() {
       <p class="muted">${RC.ready() ? pill(true, "Connected to your house") + " This phone stays in sync with every TV, whichever ones are on." : "Keeps this phone in sync with every TV in the house, not just one."} On any TV: Settings &gt; Network &gt; Connect a phone. Type the code it shows here.</p>
       <div class="rowf"><input id="pairCode" inputmode="numeric" autocomplete="off" placeholder="8-digit code" maxlength="11" style="max-width:180px" aria-label="Code from your TV">
         <button class="btn small primary" data-act="paircode">Connect</button></div></section>
+    ${RC.ready() ? `<section class="sgroup"><h2>Wall photos and calendars</h2>
+      <p class="muted">Add or remove photos on the Wall TV and paste calendar links. It opens signed in: no code to remember.</p>
+      <div class="rowf"><button class="btn small primary" data-act="wallpage">Open Wall photos and calendars</button></div></section>` : ""}
     <section class="sgroup"><h2>Add a TV</h2>
       <p class="muted">A new Jarvis TV shows an 8-digit code (it asks the first time, or Settings &gt; Network &gt; Join my other TVs on the TV). Type it here: the TV gets your profiles, settings and Real-Debrid.</p>
       <div class="rowf"><input id="addTvCode" inputmode="numeric" autocomplete="off" placeholder="8-digit code" maxlength="11" style="max-width:180px" aria-label="Code from the new TV">
@@ -7409,7 +7442,7 @@ async function netCheck() {
   })));
   // The relay's home page: a plain static file, no function call. no-cors: only "can this phone reach it" matters.
   jobs.push(job("Jarvis relay (Real-Debrid, house sync)", async () => {
-    const res = await netProbe("https://jarvis-rd.netlify.app/", 6000, { mode: "no-cors" });
+    const res = await netProbe(JARVIS_RELAY + "/", 6000, { mode: "no-cors" });
     return res.r ? { ok: true, note: "Reachable (" + res.ms + " ms)." } : fail(res);
   }));
   if (rdHere()) jobs.push(job("Real-Debrid on this device", async () => {
@@ -7461,8 +7494,8 @@ async function inviteLink(pid, withToken) {
   return (await shortInvite(o)) || location.origin + location.pathname + "#invite." + b64u.enc(new TextEncoder().encode(JSON.stringify(o)));
 }
 // Short invite: "#j.<id>.<key>". The setup is encrypted with <key> and kept on the Jarvis relay for 7 days
-// (rd-proxy/netlify/functions/invite.mts), so the link is short enough to text. Long links still work.
-const INVITE_RELAY = "https://jarvis-rd.netlify.app/invite";
+// (cloudflare/relay, /invite), so the link is short enough to text. Long links still work.
+const INVITE_RELAY = JARVIS_RELAY + "/invite";
 const SHORT_INV = /#j\.([A-Za-z0-9_-]{16,40})\.([A-Za-z0-9_-]{40,})/;
 const isInvite = (t) => /#(setup|invite)\.[A-Za-z0-9_-]{20,}/.test(String(t || "")) || SHORT_INV.test(String(t || ""));
 function applySetup(o) {
@@ -7631,6 +7664,15 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "closepick": closeTvPicker(); break;
+    case "wallpage": {
+      // Open the tab first, while the tap still counts as a tap; the key comes from an async hash.
+      const w = window.open("about:blank", "_blank");
+      const k = await wallKey("upload");
+      if (!k) { if (w) w.close(); toast("Connect this phone to your house first.", "warn"); break; }
+      const url = JARVIS_WALL + "/#k=" + k;
+      if (w) w.location.href = url; else location.href = url;
+      break;
+    }
     case "paircode": {
       const inp = $("#pairCode");
       const code = String((inp && inp.value) || "").replace(/\D/g, "");
@@ -7770,7 +7812,7 @@ document.addEventListener("click", async (e) => {
 // to the screen, compare BUILD with the published page. A new version reloads at once only when nothing is going
 // on. During playback, a source lookup, Real-Debrid sign-in or the hand-off question it waits: a small "Update
 // ready" button shows instead, and the update applies on the next quiet moment (a page change or a return to the app).
-const BUILD = "2026-12-08.1";
+const BUILD = "2026-12-15.2";
 let lastUpdateCheck = 0, updateReady = "";
 function updateBusy() {
   const h = location.hash;

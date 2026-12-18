@@ -1,0 +1,24 @@
+// Jarvis Wall on Cloudflare (replaces Netlify site jarvis-wall). See cloudflare/README.md.
+// Free plan, no card: one KV namespace, created on the first deploy (no id needed here).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jarvis-wall",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // public/index.html (the phone photo and calendar page) is served free, without running the Worker.
+  "assets": { "directory": "./public" },
+  "kv_namespaces": [{ "binding": "WALL" }],
+  "vars": {
+    "WALL_LAT": "34.73",
+    "WALL_LON": "-86.59",
+    "WALL_TZ": "America/Chicago",
+    // The feed builder: GitHub Actions runs of this workflow, on main, in this repo (OIDC, no secret).
+    "GH_REPO": "jmcdermott0/McD-TV",
+    "GH_WORKFLOW": "wall-feed-build.yml",
+    // Optional second builder on any computer: its Ed25519 public key (builder/keygen.mjs). Not a secret.
+    "FEED_PUBKEY": "",
+    "OLD_SITE": "https://jarvis-wall.netlify.app"
+  },
+  "observability": { "enabled": false }
+}

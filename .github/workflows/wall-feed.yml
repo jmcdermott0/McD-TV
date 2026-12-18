@@ -1,14 +1,15 @@
-# Checks the Wall feed code (wall/netlify/functions/feed.mts) on the iCal fixtures in tools/wallfeed: repeating
+# Checks the Wall feed code (cloudflare/wall/src/feed-core.mjs) on the iCal fixtures in tools/wallfeed: repeating
 # events carry r: 1, one-off events do not, and tools/wallfeed/spotlight-feed.json (read by WallSpotlightTest)
-# matches what the feed code makes. Free (GitHub Actions minutes); it never deploys, so it costs no Netlify credits.
-name: Wall feed
+# matches what the feed code makes. Then runs both Cloudflare Workers under wrangler dev (local only, nothing is
+# deployed) and checks every endpoint (cloudflare/tests). Free (GitHub Actions minutes).
+name: Wall feed and Cloudflare Workers
 
 on:
   push:
     branches: [main]
-    paths: ["wall/**", "tools/wallfeed/**", ".github/workflows/wall-feed.yml"]
+    paths: ["cloudflare/**", "tools/wallfeed/**", ".github/workflows/wall-feed.yml"]
   pull_request:
-    paths: ["wall/**", "tools/wallfeed/**", ".github/workflows/wall-feed.yml"]
+    paths: ["cloudflare/**", "tools/wallfeed/**", ".github/workflows/wall-feed.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -18,14 +19,17 @@ concurrency:
 jobs:
   feed:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install the feed's packages
-        working-directory: wall
-        run: npm install --no-audit --no-fund
+      - name: Install packages
+        run: |
+          npm ci --no-audit --no-fund --prefix cloudflare/wall
+          npm ci --no-audit --no-fund --prefix cloudflare/relay
       - name: Feed fixtures
         run: node tools/wallfeed/feed-fixture.mjs
+      - name: Workers under wrangler dev
+        run: bash cloudflare/tests/run-local.sh

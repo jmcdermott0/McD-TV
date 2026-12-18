@@ -1,8 +1,8 @@
-// Runs the real Wall feed code (wall/netlify/functions/feed.mts) over the iCal fixtures in this folder and
+// Runs the real Wall feed code (cloudflare/wall/src/feed-core.mjs) over the iCal fixtures in this folder and
 // checks the recurrence flag (r: 1) on every event. Writes spotlight-feed.json, which the Kotlin test
 // WallSpotlightTest reads, so the TV logic is tested on what the feed really sends.
 //
-// Usage (Node 22.18+ for .mts type stripping; needs `npm install` in wall/):
+// Usage (Node 22.18+ for .mts type stripping; needs `npm install` in cloudflare/wall/):
 //   node tools/wallfeed/feed-fixture.mjs           check, and fail if spotlight-feed.json is out of date
 //   node tools/wallfeed/feed-fixture.mjs --write   check, and rewrite spotlight-feed.json
 import { readFileSync, writeFileSync } from "node:fs"
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url"
 import assert from "node:assert/strict"
 
 const here = dirname(fileURLToPath(import.meta.url))
-const { expand } = await import(join(here, "../../wall/netlify/functions/feed.mts"))
+const { expand } = await import(join(here, "../../cloudflare/wall/src/feed-core.mjs"))
 
 // The fixture clock: Wednesday, October 21, 2026, noon in Huntsville (America/Chicago, CDT).
 const NOW = Date.parse("2026-10-21T12:00:00-05:00")
