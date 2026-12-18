@@ -646,6 +646,7 @@ private fun WallCategory(ctx: SettingsCtx, changed: () -> Unit) {
     com.mcd.tv.data.WallWatch.sleepWarning(com.mcd.tv.data.WallRecorder.attentiveMs(appCtx))?.let { SettingsNote(it) }
     Spacer(Modifier.height(Space.S))
     SettingsRow("Open Wall", { ctx.nav.push(Screen.Wall) }, ctx.row().modifier, value = "OK switches views. Back closes it.")
+    SettingsRow("Wall photos", { ctx.nav.push(Screen.WallPhotos) }, ctx.row().modifier, value = "Add or remove the photos on the Wall, from your phone.")
     ToggleRow(ctx.row(), "Open in Wall on start", "For a TV on the wall. Back goes to Home.", Prefs.wallStart) { Prefs.wallStart = it }
     val modes = listOf("" to "Photos and calendar", "photos" to "Photos only", "fireplace" to "Fireplace")
     DialogRow(ctx, ctx.row(), "Wall shows", modes.firstOrNull { it.first == Prefs.wallMode }?.second ?: modes[0].second, RowEnd.Change) {
@@ -765,6 +766,40 @@ fun PhoneSetupScreen(nav: Nav) {
             QrCode(link, 280.dp)
             Text(
                 "SCAN TO OPEN JARVIS CONTROL", style = hudLabelStyle(9.sp, McdColors.Accent),
+                modifier = Modifier.padding(top = 2.dp).align(androidx.compose.ui.Alignment.CenterHorizontally),
+            )
+        }
+    }
+}
+
+/**
+ * Add/remove Wall photos from a phone, reachable anytime from Settings > Wall > Wall photos.
+ * The photos themselves live on the wall server; this screen just hands the phone the link.
+ * Back returns to Settings (normal back stack).
+ */
+@Composable
+fun WallPhotosScreen(nav: Nav) {
+    val link = Wall.uploadPage()
+    Row(
+        Modifier.fillMaxSize().hudBackground().padding(48.dp),
+        horizontalArrangement = Arrangement.spacedBy(48.dp),
+    ) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            McdLogo()
+            Text("WALL PHOTOS", style = broadcastStyle(36.sp))
+            Text("1.  Point your phone's camera at the code and tap the link.", fontSize = 20.sp, color = McdColors.White)
+            Text("2.  Tap Add photos and pick from your phone. The code signs you in.", fontSize = 20.sp, color = McdColors.White)
+            Text("3.  To remove a photo from the Wall, tap it on that page.", fontSize = 20.sp, color = McdColors.White)
+            Text(
+                "Changes show on the Wall on their own. Press BACK to return to Settings.",
+                fontSize = 16.sp, color = McdColors.Muted,
+            )
+            Text(link.substringBefore('#'), fontSize = 16.sp, color = McdColors.White)
+        }
+        HudPanel(padding = 16.dp) {
+            QrCode(link, 280.dp)
+            Text(
+                "SCAN TO ADD OR REMOVE WALL PHOTOS", style = hudLabelStyle(9.sp, McdColors.Accent),
                 modifier = Modifier.padding(top = 2.dp).align(androidx.compose.ui.Alignment.CenterHorizontally),
             )
         }

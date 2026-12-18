@@ -84,6 +84,8 @@ sealed interface Screen {
     data object ConnectPhone : Screen
     /** Jarvis Wall: photo frame and family calendar for a wall TV. */
     data object Wall : Screen
+    /** QR + link to add/remove Wall photos from a phone (Settings > Wall > Wall photos). */
+    data object WallPhotos : Screen
     data object PhoneSetup : Screen
     data object RdConnect : Screen
     data object RdCloud : Screen
@@ -486,6 +488,7 @@ private fun ScreenContent(screen: Screen, nav: Nav, isOnlyEntry: Boolean) {
         Screen.JoinHouse -> com.mcd.tv.ui.JoinHouseScreen(nav)
         Screen.ConnectPhone -> com.mcd.tv.ui.ConnectPhoneScreen(nav)
         Screen.Wall -> com.mcd.tv.ui.WallScreen(nav)
+        Screen.WallPhotos -> com.mcd.tv.ui.WallPhotosScreen(nav)
         Screen.PhoneSetup -> PhoneSetupScreen(nav)
         Screen.RdConnect -> RdConnectScreen(nav)
         Screen.RdCloud -> RdCloudScreen(nav)

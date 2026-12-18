@@ -171,8 +171,22 @@ object Wall {
 
     fun photoUrl(id: String): String = "${base()}/api/photos/$id?key=${Http.enc(readKey())}"
 
-    /** The phone upload page (shown as a QR code when the wall has no photos yet), signed in with the upload key. */
-    fun uploadPage(): String = base() + "/" + uploadKey().let { if (it.isBlank()) "" else "#k=$it" }
+    /** Where Wall photos are managed when no wall address is configured yet (the Cloudflare Wall). */
+    const val DEFAULT_UPLOAD_PAGE = "https://jarvis-wall.jmcdermott0.workers.dev/"
+
+    /**
+     * The phone page for adding/removing Wall photos, derived from a wall address.
+     * Blank address falls back to the Cloudflare Wall so the link always goes somewhere useful.
+     * Pure, so the derivation is unit-tested.
+     */
+    fun uploadPageFor(wallUrl: String): String {
+        val raw = wallUrl.trim().trimEnd('/')
+        if (raw.isBlank()) return DEFAULT_UPLOAD_PAGE
+        return (if (raw.startsWith("http")) raw else "https://$raw") + "/"
+    }
+
+    /** The phone upload page for this TV's wall (QR in Settings > Wall > Wall photos, and when the wall has no photos yet), signed in with the upload key. */
+    fun uploadPage(): String = uploadPageFor(Prefs.wallUrl) + uploadKey().let { if (it.isBlank()) "" else "#k=$it" }
 
     fun parseFeed(body: String): Feed = WallFeed.parse(body)
 
