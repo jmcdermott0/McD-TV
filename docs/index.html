@@ -136,6 +136,8 @@ a{color:var(--accent)}
 
   <h2>Jarvis Wall</h2>
   <div class="card"><span id="wallState"></span>
+    <div class="row" style="margin:10px 0 4px"><button class="primary" onclick="wallPhotos()">Add or remove Wall photos</button></div>
+    <p class="hint">Opens your Wall photo page. Tap Add photos to pick from your phone, and tap a photo to remove it from the Wall.</p>
     <label>Wall address (leave blank for the family Wall)</label><input id="wallUrl" placeholder="https://jarvis-wall.jmcdermott0.workers.dev">
     <label>Wall key. Not needed any more: TVs make it from the house key. Leave blank.</label><input id="wallKey" type="password" placeholder="Paste to replace" autocomplete="off">
     <label>Baby due date (the Wall counts down to it). Leave blank to hide.</label><input id="wallDue" type="date">
@@ -185,7 +187,7 @@ a{color:var(--accent)}
   <h2>This link</h2>
   <div class="card row">
     <button onclick="copyLink()">Copy link (open on another device)</button>
-    <span class="hint">Anyone with this link can change your TV's setup. Make a new link on the TV to cut off old devices. Page version 2026-11-23.1.</span>
+    <span class="hint">Anyone with this link can change your TV's setup. Make a new link on the TV to cut off old devices. Page version 2026-12-15.1.</span>
   </div>
 
   <h2>Your other TVs</h2>
@@ -358,6 +360,12 @@ function drawNow(np) {
   el.textContent = (np.playing ? "Playing: " : "Paused: ") + np.name + ep + (np.media === "live" ? " (Live TV)" : "") + pos;
 }
 function fmtTime(ms) { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); }
+/** Open the Wall photo page (add/remove photos) in a new tab. Uses the wall address above when set. */
+function wallPhotos() {
+  let raw = $("wallUrl").value.trim().replace(/\/+$/, "");
+  const url = !raw ? "https://jarvis-wall.jmcdermott0.workers.dev/" : (/^https?:\/\//.test(raw) ? raw : "https://" + raw) + "/";
+  window.open(url, "_blank", "noopener");
+}
 /** Start, stop or set the mode of the Wall on this TV (or on another TV: pass its entry from the list). */
 async function wallCmd(action, t) {
   const msg = t ? $("findMsg") : $("wallMsg");
