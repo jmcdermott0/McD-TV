@@ -21,6 +21,12 @@ for s in $SCREENS; do
   adb exec-out screencap -p > "shots-out/$n.png"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "shots-out/$n.xml" >/dev/null 2>&1
   echo "shot $n"
+  if [ "$s" = "live:guide" ]; then
+    # Into the grid, so the picture shows the panel for a show in focus.
+    adb shell input keyevent DPAD_RIGHT; sleep 2; adb shell input keyevent DPAD_DOWN; sleep 3
+    adb exec-out screencap -p > "shots-out/$n-focus.png"
+    echo "shot $n-focus"
+  fi
 done
 adb logcat -d -s AndroidRuntime:E | tail -40 > shots-out/crashes.txt
 exit 0

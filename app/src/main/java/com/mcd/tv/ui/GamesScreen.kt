@@ -857,12 +857,13 @@ private fun BookRow(
         Column(Modifier.weight(1f)) {
             Text(
                 (if (t.rank > 0) "#${t.rank} " else "") + t.short,
-                style = broadcastStyle(16.sp),
+                // Tight lines: the name and the record under it must both fit the row (the record was cut off below).
+                style = broadcastStyle(16.sp).copy(lineHeight = 18.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = listOfNotNull(t.record.takeIf { it.isNotBlank() }, if (fav) "MY TEAM" else null).joinToString("  ·  ")
-            if (sub.isNotEmpty()) Text(sub, style = hudLabelStyle(8.sp, if (fav) MyTeamGold else McdColors.Muted), maxLines = 1)
+            if (sub.isNotEmpty()) Text(sub, style = hudLabelStyle(8.sp, if (fav) MyTeamGold else McdColors.Muted).copy(lineHeight = 11.sp), maxLines = 1)
         }
         if (showScore) {
             Text(t.score, style = hudDisplayStyle(20.sp, McdColors.White, 0.sp), maxLines = 1)

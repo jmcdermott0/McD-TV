@@ -152,7 +152,7 @@ internal fun MyGuidePane(
             val gridW = (maxWidth - ChannelCol).coerceAtLeast(200.dp)
             val perMin = gridW / ((end - start) / 60_000f)
             Column(Modifier.fillMaxSize()) {
-                TimeHeader(start, end, perMin)
+                TimeHeader(start, end, perMin, now)
                 if (shown.isEmpty()) {
                     StatusText("Nothing for you in the next three hours. Pick \"All my channels\".")
                 } else {
@@ -214,8 +214,16 @@ private fun blocksFor(programmes: List<Programme>, start: Long, end: Long, match
 
 /** "8:00 PM   8:30 PM   9:00 PM ..." over the grid. */
 @Composable
-private fun TimeHeader(start: Long, end: Long, perMin: Dp) {
-    Row(Modifier.fillMaxWidth().height(22.dp)) {
+private fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
+    Box(Modifier.fillMaxWidth().height(22.dp)) {
+        // The current time: a bright mark here, a faint line down the rows (a bright line cut through the words).
+        if (now in start until end) {
+            Box(
+                Modifier.offset(x = ChannelCol + perMin * ((now - start) / 60_000f) - 1.dp).align(Alignment.BottomStart)
+                    .width(3.dp).height(8.dp).background(McdColors.Cyan),
+            )
+        }
+    Row(Modifier.fillMaxSize()) {
         Spacer(Modifier.width(ChannelCol))
         var t = start
         while (t < end) {
@@ -226,6 +234,7 @@ private fun TimeHeader(start: Long, end: Long, perMin: Dp) {
             )
             t += SLOT_MS
         }
+    }
     }
 }
 
@@ -272,7 +281,7 @@ private fun GuideRow(
             }
             // The current time.
             val x = perMin * ((now - start) / 60_000f)
-            Box(Modifier.offset(x = x).width(2.dp).fillMaxHeight().background(McdColors.AccentBright.copy(alpha = 0.8f)))
+            Box(Modifier.offset(x = x).width(1.dp).fillMaxHeight().background(McdColors.AccentBright.copy(alpha = 0.45f)))
         }
     }
 }
