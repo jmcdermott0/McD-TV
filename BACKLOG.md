@@ -38,6 +38,32 @@ Ranked upgrades from the October 2026 review by the four focus agents (.claude/a
 - Web QA in CI (`.github/workflows/web-qa.yml`, tests in `tools/webtest/`).
 - CLAUDE.md with the Netlify budget rule, and four focus agents.
 
+## Done December 23 (review items 1, 2, 3, 9, 10, 11, 15, 16)
+
+- Addresses: every address in `data/Endpoints.kt`; the QR code, install guide and update check no longer name the old GitHub account (`EndpointsTest`).
+- Netlify fallback and folders removed. Wall feed: the GitHub builder really builds every 10 minutes now, and the Wall says "Calendar last updated ..." when the feed is 45 minutes old (`WallFeedAge`).
+- Watch history and episode progress live in their own settings file (`mcdtv_history`, `HistoryStore`); the 15-second save no longer rewrites every setting, and a read parses the list only after it changed.
+- Movie buffer: 48 MB on 1 GB sticks (`VodBuffer`); other TVs unchanged.
+- A Wall TV opens Jarvis by itself when it starts (`BootStart`). An install from outside (adb, Downloader) no longer opens Jarvis; only Jarvis's own Update now does (`StartRules`).
+- Tests: updater rules on a real release answer, Multiview tile phase, join-with-a-code rules, start rules (`UpdateRulesTest`, `MultiviewTileTest`, `HouseJoinRulesTest`, `StartRulesTest`).
+- `tools/mcd-server`: Wall feed builder, TV updates over adb, status page. Written and tested as far as possible off the machine; not installed on McD-Server yet.
+
+## Night Ops redesign: what is left (design canvas "Jarvis UI Overhaul")
+
+Done December 23 and 24: the quality letter (S, A, B, C) on the TV Sources screen and the web Sources page (`SourceTier`, `srcTier`); the stream meter on the Multiview setup page and the stream-limit note on a tile that can't play (`StreamSlots`); the Home banner for a favorite team's live or soon game (`HomeBanner`, `ui/HomeBannerCard.kt`); My Guide's panel, cells and headers in the new look (`ui/LiveGuide.kt`). To see them without a TV: the UI shots workflow (`.github/workflows/ui-shots.yml`) and the sample page `ui/QaGallery.kt`.
+
+1. My Guide: the muted video preview and channel numbers from board "Live guide". The preview opens a provider stream on every focus change; with a one-stream account that needs care (a delay, and never while Multiview holds the stream). M
+2. Multiview on one screen as on board "Multiview": tiles, a side panel (layout, audio, full screen) and the channel picker as a strip of chips and cards; the "One big, three small" layout; "Swap with the other tile" on a tile without a stream (needs a paused tile state: add it to `MultiviewTile`). L
+3. Home banner: show it on the web app's Home too. S
+4. One pass for the same margins and headers on every screen. Take the pictures with a push to a `shots/` branch. M
+
+## McD-Server as the house relay (looked at December 24, not built)
+
+What moved to McD-Server: the Wall feed builder and the nightly TV update (`tools/mcd-server`, waiting for the install on McD-Server itself), next to the house guide it already serves. What did not, and why:
+
+- `/iptv` must not run from the house. The TV uses that route because some providers give this house's own address an empty channel list and answer the relay (`M3u.Route`). A relay on McD-Server calls from the house address, so it would get the empty list and the TV would accept it.
+- `/house` and `/resume` (sync) are read by phones away from home. A second store on McD-Server would make two copies that disagree. McD-Server can hold the only copy if phones can reach it: a Cloudflare Tunnel from McD-Server, with the Worker left as a thin front. That needs J at McD-Server once (tunnel login) and a move of the D1 rows. L
+
 ## State machines (open items from the November 9 audit; details in STATE-MACHINES.md)
 
 1. Web VOD player (`renderPlayer`) as a pure reducer with shared vectors, like QF: `brokenDone` means two things, and `started` and `goodT` are not reset per candidate. L
@@ -65,10 +91,9 @@ Ranked upgrades from the October 2026 review by the four focus agents (.claude/a
 
 - Play Next at credits (Nov 1): read the house "tv_guide" report's `playnext` block after the TVs update, to see which of J's real files carry a credits chapter (MKV from Real-Debrid, MP4 and MKV from the IPTV provider). If most carry only generic chapter names, the learned offset and the setting do the work. MP4 files with moov at the end are not read (no extra request on purpose). S
 
-1. Move watch history out of SharedPreferences into files (it is rewritten every 15 s on the main thread). M
-2. Buffer settings for 1 GB sticks (Media3 LoadControl). S
-3. Jarvis Wall photos now decode as RGB565 (app-wide image loader): if gradients band, add `allowRgb565(false)` to the Wall's image request. S
-4. Start Jarvis by itself when the stick boots, for the Wall TV (may need an extra Fire OS permission). M
+1. Jarvis Wall photos now decode as RGB565 (app-wide image loader): if gradients band, add `allowRgb565(false)` to the Wall's image request. S
+2. Movie buffer on 1.5 and 2 GB devices: they keep the player's default (about 140 MB). Read `totalMem` and stalls from real TVs before changing it; `VodBuffer` only shrinks the buffer on 1 GB sticks. S
+3. Boot start on Android 10 and later needs "draw over other apps" allowed once; McD-Server's TV updater does it over adb when it is installed (`tools/mcd-server`). Until then only Fire OS 7 sticks open the Wall by themselves after a power cut. S
 - Risks: every launch sends a house sync request that every other TV answers; "TV started" goes to ntfy on every launch.
 
 ## QA

@@ -338,6 +338,10 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
         }
     }
     BabyCard(feed, now)
+    // The feed is built every 10 minutes. If none arrived for 45 minutes, say how old the calendar is.
+    feed?.let { com.mcd.tv.data.WallFeedAge.note(it.generated, now) }?.let { note ->
+        Text(note, color = McdColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+    }
     Spacer(Modifier.height(12.dp))
 
     if (feed == null) {

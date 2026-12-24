@@ -174,6 +174,39 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
     // Holiday Movies shows, Top Rated gives up its place.
     val dropTopRated = (liveRow != null && continueWatching.isNotEmpty()) || (because as? Load.Ok)?.value != null || myList.isNotEmpty() ||
         (holidayRow as? Load.Ok)?.value != null
+    // Game banner: a favorite team's game that is live or starts within half an hour, with its channel
+    // (com.mcd.tv.data.HomeBanner). One schedule request per league in season with a favorite team; the schedules
+    // are cached (a minute while a game is on, else ten), and the playlist is read only when there is a game.
+    // Not in the automated QA run: the banner depends on tonight's real games, and QA's Home must not change with them.
+    val gameBanner by produceState<Triple<com.mcd.tv.data.HomeBanner.Pick, Channel, Long>?>(null) {
+        if (Prefs.m3uUrl.isBlank() || Prefs.qaMode) return@produceState
+        kotlinx.coroutines.delay(2_500) // Home paints first
+        val profile = Prefs.activeProfile
+        while (true) {
+            val found = try {
+                val teams = com.mcd.tv.data.FavoriteTeam.listFrom(Prefs.favoriteTeamNames(profile), profile)
+                val hidden = Prefs.hiddenLeagueNames(profile).orEmpty().mapNotNull { n -> com.mcd.tv.data.League.entries.firstOrNull { it.name == n } }.toSet()
+                val month = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
+                val schedules = com.mcd.tv.data.HomeBanner.leagues(teams, month, hidden)
+                    .mapNotNull { l -> runCatching { com.mcd.tv.data.Games.schedule(l) }.getOrNull() }
+                val games = com.mcd.tv.data.HomeBanner.candidates(schedules, teams, System.currentTimeMillis())
+                if (games.isEmpty()) null else {
+                    val index = LiveOrganizer.indexFor(M3u.load())
+                    val hits = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        com.mcd.tv.data.GameMatcher.match(games, index, LiveSession.guide)
+                    }
+                    // The time goes along, so "Starts in 12 min" counts down at each look.
+                    com.mcd.tv.data.HomeBanner.pick(games, hits, teams)?.let { p -> index.channels.getOrNull(p.channel)?.let { Triple(p, it, System.currentTimeMillis()) } }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            value = found
+            kotlinx.coroutines.delay(com.mcd.tv.data.HomeBanner.recheckMs(showing = found != null))
+        }
+    }
     val openTitle: (Title) -> Unit = { nav.push(Screen.Detail(it.type, it.id)) }
     val heroes = (data as? Load.Ok<HomeData>)?.value?.trending?.visible()?.filter { it.backdrop != null }?.take(6) ?: emptyList()
     // Nothing to resume: the hero goes full-bleed at the very top of the page, behind the transparent
@@ -235,6 +268,17 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
             }
         }
 
+        gameBanner?.let { (pick, ch, at) ->
+            item(key = "game") {
+                Box(rowFocus("game")) {
+                    HomeGameBanner(
+                        pick, ch.name, at,
+                        onOpen = { LiveSession.channels = listOf(ch); nav.push(Screen.LivePlay(0)) },
+                        modifier = Modifier.padding(horizontal = 48.dp).padding(top = 8.dp),
+                    )
+                }
+            }
+        }
         if (continueWatching.isNotEmpty()) item(key = "continue") {
             Box(pinTop) { HistoryRow("Continue Watching", continueWatching, nav, firstFocus, focus) }
         }

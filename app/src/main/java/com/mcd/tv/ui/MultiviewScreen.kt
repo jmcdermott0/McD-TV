@@ -114,7 +114,6 @@ import org.json.JSONObject
 
 private const val PREF_LAST = "multiview_last"
 private const val MAX_TILES = 4
-private const val TILE_ERROR = "Couldn't play this channel. Your provider may limit how many streams play at once."
 
 /** Last setup: layout (1, 2 or 4) and one stream URL per tile ("" = empty). */
 private class MultiviewSetup(val layout: Int, val urls: List<String>)
@@ -393,16 +392,37 @@ private fun MultiviewSetupPage(
                     "While watching: arrows move between tiles, OK plays that tile's sound, hold OK or press ☰ Menu for options.",
                     color = McdColors.Muted, fontSize = 13.sp,
                 )
-                Text(
-                    "Many IPTV providers only allow one or two streams at the same time. If a tile can't play, try fewer channels.",
-                    color = McdColors.Amber.copy(alpha = 0.85f), fontSize = 13.sp,
-                )
+                // Stream meter: how many of the picked channels the provider account can play at once.
+                StreamMeter(tiles = filled, max = M3u.maxConnections)
             }
         }
     }
 }
 
 /** Preview of the layout: one card per tile ("+ Add channel" when empty). */
+/**
+ * "4 TILES · 1 PROVIDER STREAM", a bar with one piece per picked channel (cyan = the account can play it,
+ * amber = beyond its limit) and one plain sentence. Numbers come from the playlist (com.mcd.tv.data.StreamSlots).
+ */
+@Composable
+internal fun StreamMeter(tiles: Int, max: Int) {
+    val covered = com.mcd.tv.data.StreamSlots.covered(tiles, max)
+    val over = com.mcd.tv.data.StreamSlots.over(tiles, max)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (tiles > 0) {
+            Text(com.mcd.tv.data.StreamSlots.label(tiles, max), style = hudLabelStyle(12.sp))
+            Row(Modifier.fillMaxWidth().height(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(covered) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Cyan)) }
+                repeat(over) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Amber.copy(alpha = 0.55f))) }
+            }
+        }
+        Text(
+            com.mcd.tv.data.StreamSlots.note(tiles, max),
+            color = if (over > 0 || max <= 0) McdColors.Amber.copy(alpha = 0.85f) else McdColors.Muted, fontSize = 13.sp,
+        )
+    }
+}
+
 @Composable
 private fun SetupTiles(
     index: LiveIndex,
@@ -587,6 +607,7 @@ private fun MultiviewPlayback(
         val w = maxWidth
         val h = maxHeight
         val gap = if (layout == 1) 0.dp else 6.dp
+        val tiles = (0 until layout).count { !slots.getOrNull(it).isNullOrEmpty() }
         for (i in 0 until layout) {
             val url = slots.getOrNull(i)
             val r = tileRect(i, layout, w, h, gap)
@@ -603,6 +624,7 @@ private fun MultiviewPlayback(
                         isAudio = i == audio,
                         isSelected = showFocus,
                         showAudioBadge = layout > 1 && i == audio,
+                        tiles = tiles,
                         modifier = tileModifier,
                     )
                 } else {
@@ -680,13 +702,16 @@ private fun MultiTile(
     isAudio: Boolean,
     isSelected: Boolean,
     showAudioBadge: Boolean,
+    tiles: Int,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     @Suppress("DEPRECATION") // androidx.compose.ui.platform.LocalLifecycleOwner: always on the classpath with this BOM
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    var failed by remember { mutableStateOf(false) }
+    // One value for the tile's phase; com.mcd.tv.data.MultiviewTile decides every change (STATE-MACHINES.md).
+    var phase by remember { mutableStateOf(com.mcd.tv.data.MultiviewTile.Phase.PLAYING) }
+    val failed = phase == com.mcd.tv.data.MultiviewTile.Phase.FAILED
 
     val player = remember {
         val http = DefaultHttpDataSource.Factory()
@@ -715,37 +740,33 @@ private fun MultiTile(
     }
 
     DisposableEffect(player) {
-        var retried = false
         var retryJob: Job? = null
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                // Tile phase (STATE-MACHINES.md): Playing -> Retrying (one, 2.5 s) -> Playing | Failed. Playing again
-                // earns a fresh retry, so a hiccup an hour later is retried too instead of failing at once.
-                if (state == Player.STATE_READY) {
-                    failed = false
-                    retried = false
-                }
+                if (state == Player.STATE_READY) phase = com.mcd.tv.data.MultiviewTile.onReady(phase)
             }
 
             override fun onPlayerError(e: PlaybackException) {
-                // Fell behind the live window: jump back to the live edge.
-                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                    player.seekToDefaultPosition()
-                    player.prepare()
-                    return
-                }
-                // One retry (a provider slot may free up a moment later), then show the message in this tile only.
-                if (!retried) {
-                    retried = true
-                    retryJob?.cancel()
-                    retryJob = scope.launch {
-                        delay(2_500)
+                val step = com.mcd.tv.data.MultiviewTile.onError(phase, e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW)
+                phase = step.phase
+                when (step.act) {
+                    // Fell behind the live window: jump back to the live edge.
+                    com.mcd.tv.data.MultiviewTile.Act.JUMP_TO_LIVE -> {
                         player.seekToDefaultPosition()
                         player.prepare()
                     }
-                    return
+                    // One retry (a provider slot may free up a moment later).
+                    com.mcd.tv.data.MultiviewTile.Act.RETRY_LATER -> {
+                        retryJob?.cancel()
+                        retryJob = scope.launch {
+                            delay(com.mcd.tv.data.MultiviewTile.RETRY_DELAY_MS)
+                            player.seekToDefaultPosition()
+                            player.prepare()
+                        }
+                    }
+                    // Failed: the message shows in this tile only.
+                    com.mcd.tv.data.MultiviewTile.Act.NONE -> Unit
                 }
-                failed = true
             }
         }
         player.addListener(listener)
@@ -767,7 +788,7 @@ private fun MultiTile(
                 pausedByStop = false
                 player.seekToDefaultPosition()
                 // A tile that failed while away (or before) is reopened: play() alone does nothing on an errored player.
-                if (player.playerError != null || player.playbackState == Player.STATE_IDLE) player.prepare()
+                if (com.mcd.tv.data.MultiviewTile.reopenOnReturn(player.playerError != null || player.playbackState == Player.STATE_IDLE)) player.prepare()
                 player.play()
             }
         }
@@ -840,7 +861,7 @@ private fun MultiTile(
             ) {
                 Text("CAN'T PLAY", style = broadcastStyle(18.sp, McdColors.Amber))
                 Spacer(Modifier.height(6.dp))
-                Text(TILE_ERROR, color = McdColors.White, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Text(com.mcd.tv.data.StreamSlots.failNote(tiles, M3u.maxConnections), color = McdColors.White, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
         }
     }

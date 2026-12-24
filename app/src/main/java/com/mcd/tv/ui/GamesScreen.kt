@@ -851,7 +851,9 @@ private fun BookRow(
     mlTick: Int,
     mlBest: Boolean,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(34.dp)) {
+    // 40dp: the name (16sp) and the record under it (9sp) need 39.5dp in this typeface. At 34dp the record lost
+    // its bottom edge. The card (146dp) has the room: 17 padding + 16 header + 80 rows + 14 footer + 15 gaps.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(40.dp)) {
         AsyncImage(t.logo, t.name, contentScale = ContentScale.Fit, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {

@@ -6,6 +6,11 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Android 12+: Jarvis may update itself without the "Install?" screen (Google TV). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- A Wall TV opens Jarvis by itself after a power cut (data/BootStart). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Android 10+ lets an app open itself from the background only if it may draw over other apps. Jarvis
+         draws nothing over other apps; McD-Server's TV updater allows this over adb so BootStart can work. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Package visibility (Android 11+): the fireplace Wall mode and trailers open videos in the
          TV's YouTube app (Fire TV first, then Android/Google TV). Starting an explicit-package
@@ -53,6 +58,12 @@
         <receiver android:name=".data.Relaunch" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Opens Jarvis when the TV starts, on a TV set to open straight into the Wall. -->
+        <receiver android:name=".data.BootStart" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 

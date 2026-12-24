@@ -41,12 +41,38 @@ class UpdateReceiver : BroadcastReceiver() {
 }
 
 /**
- * Opens Jarvis again after it updated itself. Android 9 and older Fire TVs allow this; newer Android may
- * block a start from the background, and then Jarvis simply opens next time from the home screen.
+ * Opens Jarvis again after it updated itself (Update now on the TV). Android 9 and older Fire TVs allow this;
+ * newer Android may block a start from the background, and then Jarvis simply opens next time from the home
+ * screen. An install Jarvis did not start (adb from McD-Server, Downloader) does not open it: [StartRules].
  */
 class Relaunch : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        // Read from the file: this can run before MainActivity has called Prefs.init.
+        val sp = context.getSharedPreferences(Prefs.FILE, Context.MODE_PRIVATE)
+        val handedAt = sp.getLong(Prefs.UPDATE_HANDED_AT, 0L)
+        if (handedAt != 0L) sp.edit().remove(Prefs.UPDATE_HANDED_AT).apply()
+        if (!StartRules.reopenAfterUpdate(handedAt, System.currentTimeMillis())) return
+        Starter.open(context)
+    }
+}
+
+/**
+ * Opens Jarvis when the TV starts, on a TV set to open straight into the Wall (pref wall_start): after a power
+ * cut the Wall comes back without a remote. Android 10 and later block a start from the background unless
+ * Jarvis may draw over other apps; McD-Server's TV updater turns that on over adb (tools/mcd-server).
+ */
+class BootStart : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val sp = context.getSharedPreferences(Prefs.FILE, Context.MODE_PRIVATE)
+        if (!StartRules.openAtBoot(sp.getBoolean("wall_start", false))) return
+        Starter.open(context)
+    }
+}
+
+private object Starter {
+    fun open(context: Context) {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: context.packageManager.getLeanbackLaunchIntentForPackage(context.packageName)
             ?: return

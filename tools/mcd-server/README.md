@@ -30,6 +30,9 @@ After the install, two things are needed once:
    choose "Always allow" on the TV. `status.json` lists a TV that has not allowed it as "not allowed".
    To skip the prompts, copy `~/.android/adbkey` and `adbkey.pub` from the Mac that the TVs already allow.
 
+3. **One update by hand.** The updater leaves a TV alone until it runs a build from December 24, 2026 or later
+   (older builds open themselves and play the intro after an update). Press **Update Jarvis** on each TV once.
+
 ## Remove
 
 `bash ~/Library/Application\ Support/JarvisServer/uninstall.sh`

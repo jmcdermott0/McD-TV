@@ -53,6 +53,9 @@ MAIN_FILES+=(Odds.kt)
 MAIN_FILES+=(BrowseHubs.kt)
 # House copy rule: additive keys a copy without them never removes (tests in HouseKeysTest).
 MAIN_FILES+=(HouseKeys.kt)
+# December 2026: history file move, movie buffer on 1 GB sticks, start rules, updater rules, Multiview tile phase,
+# house join rules (tests of the same names).
+MAIN_FILES+=(HistoryStore.kt VodBuffer.kt StartRules.kt UpdateRules.kt MultiviewTile.kt HouseJoinRules.kt WallFeedAge.kt SourceTier.kt HomeBanner.kt)
 # Jarvis voice: policy, words, Wall schedule, state machine, cache and service request (tests in VoiceRulesTest, VoiceMachineTest, WallVoiceTest).
 MAIN_FILES+=(VoicePolicy.kt VoiceLines.kt WallVoice.kt VoiceMachine.kt FishTts.kt VoiceCache.kt)
 

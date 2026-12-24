@@ -26,12 +26,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -47,6 +43,7 @@ import com.mcd.tv.data.Resolver
 import com.mcd.tv.data.ArrangedStreams
 import com.mcd.tv.data.RankedStream
 import com.mcd.tv.data.StreamInfo
+import com.mcd.tv.data.SourceTier
 import com.mcd.tv.data.SourceQueue
 import com.mcd.tv.data.BadSources
 import com.mcd.tv.data.SourceHealth
@@ -206,6 +203,8 @@ fun SourcesScreen(nav: Nav, meta: PlayMeta, imdbId: String, autoPlay: Boolean) {
                 item(key = "play-best") {
                     ActionButton("⚡  Play best source", { scope.launch { playBest(l.value) } }, Modifier.focusRequester(firstFocus), primary = true)
                 }
+                // What the letter at the left of each row means.
+                if (rows.isNotEmpty()) item(key = "tier-legend") { TierLegend() }
                 itemsIndexed(rows, key = { _, r -> r.info.dedupeKey }) { i, r ->
                     val m = if (showHidden && i == a.visible.size) Modifier.focusRequester(hiddenFocus) else Modifier
                     SourceRow(r, onClick = { start(r.source, order, i) }, modifier = m, incomplete = SourceHealth.key(r.source) in flagged)
@@ -229,16 +228,44 @@ private fun Badge(text: String, color: Color) {
     )
 }
 
-/** Quality tier as five stars: filled in the accent blue, empty dimmed. */
-private fun stars(n: Int): AnnotatedString = buildAnnotatedString {
-    val k = n.coerceIn(0, 5)
-    withStyle(SpanStyle(color = McdColors.RedBright)) { append("★".repeat(k)) }
-    withStyle(SpanStyle(color = McdColors.White.copy(alpha = 0.18f))) { append("★".repeat(5 - k)) }
+/** Tier colors from the design board: S amber, A violet, B blue, C grey. The letter is dark on all four. */
+private fun tierColor(t: SourceTier): Color = when (t) {
+    SourceTier.S -> Color(0xFFFFB020)
+    SourceTier.A -> Color(0xFFB98CFF)
+    SourceTier.B -> Color(0xFF3FA9FF)
+    SourceTier.C -> Color(0xFF8B95A5)
 }
 
-/** One clean line: stars, resolution, HDR, audio, size, Instant / Download, then the addon name. */
+/** The quality letter (S, A, B, C) in its color. It replaces the row of five stars (SourceTier). */
 @Composable
-private fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier = Modifier, incomplete: Boolean = false) {
+private fun TierBadge(t: SourceTier, small: Boolean = false) {
+    Text(
+        t.letter,
+        style = hudDisplayStyle(if (small) 11.sp else 15.sp, Color(0xFF050607), 0.sp),
+        modifier = Modifier.background(tierColor(t), HudShapeTiny).padding(horizontal = if (small) 5.dp else 8.dp, vertical = if (small) 0.dp else 1.dp),
+    )
+}
+
+/** One line under Play best source: each letter and what it stands for. */
+@Composable
+internal fun TierLegend() {
+    Row(
+        Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SourceTier.values().forEach { t ->
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                TierBadge(t, small = true)
+                Text(t.legend, color = McdColors.Muted, fontSize = 11.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** One clean line: quality letter, resolution, HDR, audio, size, Instant / Download, then the addon name. */
+@Composable
+internal fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier = Modifier, incomplete: Boolean = false) {
     val info = r.info
     Surface(
         onClick = onClick,
@@ -256,7 +283,7 @@ private fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier =
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stars(info.stars), fontSize = 13.sp, maxLines = 1)
+            TierBadge(SourceTier.of(info))
             // Stopped far short of the title on a device in this house (BadSources).
             if (incomplete) Badge("Incomplete", McdColors.Red)
             if (info.resolution.isNotBlank()) Badge(info.resolution, if (info.resolution == "4K" || info.resolution == "1080p") McdColors.RedDark else McdColors.Raised)

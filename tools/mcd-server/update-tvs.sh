@@ -11,12 +11,13 @@
 # checked. Android itself refuses an APK that is not signed with the Jarvis key.
 #
 # Rules, so nobody is disturbed:
+#   - A build from before December 24, 2026 opens itself and plays the intro after any update, so the script
+#     never touches one: press Update Jarvis on that TV once. The script tells the builds apart by the
+#     BootStart receiver, which the newer ones have. Everything below is for the newer builds.
 #   - Jarvis is playing something on that TV: wait.
-#   - Jarvis is on screen but idle (the Wall, or Home): update only from 2 AM to 6 AM, then open Jarvis again.
+#   - Jarvis is on screen but idle (the Wall, or Home): update only from 2 AM to 6 AM, then open Jarvis again
+#     without the intro ("--ez quiet true"). A TV that showed the Wall opens the Wall again.
 #   - Jarvis is not on screen, or the TV is asleep: update at any time. Nothing shows on the TV.
-#   - A build from before the quiet-update change opens itself after any update. Those builds are only
-#     updated while Jarvis is on screen and idle, from 2 AM to 6 AM. After that one update they follow
-#     the rules above. The script tells the builds apart by the BootStart receiver, which the newer ones have.
 # A TV that never allowed this Mac's adb key is listed as "not allowed" and left alone.
 set -uo pipefail
 DIR="$HOME/Library/Application Support/JarvisServer"
@@ -122,8 +123,8 @@ while read -r ip; do
   why=""
   if [ "$jtop" = 1 ] && [ "$awake" = 1 ] && [ "${playing:-0}" -gt 0 ]; then why="Jarvis is playing"
   elif [ "$jtop" = 1 ] && [ "$awake" = 1 ] && [ "$NIGHT" = 0 ]; then why="Jarvis is on screen; waits for 2 AM to 6 AM"
-  elif [ "$quiet" = 0 ] && ! { [ "$jtop" = 1 ] && [ "$awake" = 1 ]; }; then why="older build: update it once on the TV, or leave Jarvis on screen overnight"
   fi
+  [ "$quiet" = 0 ] && why="older build: press Update Jarvis on this TV once"
   if [ -n "$why" ] || [ "$MODE" = "--check" ]; then
     say "$ip ($name, $model): 0.2.$cur, behind 0.2.$CODE. ${why:-would update now}"
     row "$ip" "$name" "$model" "0.2.$cur" "behind" "${why:-would update now}"
@@ -136,7 +137,7 @@ while read -r ip; do
   if [ "$now" = "$CODE" ]; then
     if [ "$jtop" = 1 ] && [ "$awake" = 1 ]; then
       sleep 4
-      ash "$ip" am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n "$PKG/.MainActivity" >/dev/null
+      ash "$ip" am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n "$PKG/.MainActivity" --ez quiet true >/dev/null
     fi
     say "$ip ($name): now 0.2.$now"
     row "$ip" "$name" "$model" "0.2.$now" "current" "updated $(date '+%F %H:%M')"

@@ -74,6 +74,23 @@ object LiveTuning {
                 .build()
         }
 
+    /**
+     * Buffer for a movie or episode on a 1 GB stick ([com.mcd.tv.data.VodBuffer]); null on every other TV,
+     * which keeps the player's default.
+     */
+    fun vodLoadControl(context: android.content.Context): LoadControl? {
+        val total = runCatching {
+            val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }.totalMem
+        }.getOrDefault(0L)
+        val plan = com.mcd.tv.data.VodBuffer.plan(total) ?: return null
+        return DefaultLoadControl.Builder()
+            .setBufferDurationsMs(plan.minMs, plan.maxMs, plan.startMs, plan.afterStallMs)
+            .setTargetBufferBytes(plan.bytes)
+            .setPrioritizeTimeOverSizeThresholds(false)
+            .build()
+    }
+
     /** The channel as a MediaItem with the live-edge settings above. */
     fun mediaItem(url: String): MediaItem {
         val hls = ".m3u8" in url.lowercase()
