@@ -234,7 +234,7 @@ object M3u {
         c.readTimeout = 90_000
         c.instanceFollowRedirects = true
         if (route == Route.RELAY) {
-            c.setRequestProperty("Origin", "https://jmcdermott0.github.io")
+            c.setRequestProperty("Origin", Endpoints.WEB_ORIGIN)
             c.setRequestProperty("Accept", "application/json")
         } else {
             c.setRequestProperty("User-Agent", ua)
@@ -268,7 +268,7 @@ object M3u {
             c.connectTimeout = 20_000
             c.readTimeout = 90_000
             c.instanceFollowRedirects = true
-            c.setRequestProperty("Origin", "https://jmcdermott0.github.io")
+            c.setRequestProperty("Origin", Endpoints.WEB_ORIGIN)
             c.setRequestProperty("Accept", "application/json")
             val code = c.responseCode
             c.getHeaderField("X-Jarvis-UA")?.takeIf { it.isNotBlank() }?.let { relayUa = it }

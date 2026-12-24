@@ -4,7 +4,7 @@ A personal streaming app for Fire TV, Google TV and Android TV, with an original
 
 Jarvis is a player and an interface. It ships with no content sources. You add every source (addons, Real-Debrid, an M3U playlist, websites) yourself on the Control page.
 
-**Install on a TV:** in the Downloader app, type `jfortress0.github.io/McD-TV/get`. Step-by-step guide for Fire TV, Google TV, Android TV and Android phones: [jfortress0.github.io/McD-TV/install.html](https://jfortress0.github.io/McD-TV/install.html).
+**Install on a TV:** in the Downloader app, type `jmcdermott0.github.io/McD-TV/get`. Step-by-step guide for Fire TV, Google TV, Android TV and Android phones: [jmcdermott0.github.io/McD-TV/install.html](https://jmcdermott0.github.io/McD-TV/install.html).
 
 **Building it yourself?** Follow [SETUP.md](SETUP.md). For the code and how the pieces fit, read [HANDOFF.md](HANDOFF.md).
 
@@ -25,7 +25,7 @@ Jarvis is a player and an interface. It ships with no content sources. You add e
 - **Websites:** a built-in browser with a remote-controlled pointer, for sites you add on the Control page.
 - **Shared settings across TVs:** on the Control page, "Use its settings here" links two TVs. Keys, addons, the playlist, Real-Debrid and preferences then stay the same on both. "Copy once" gives another TV a one-time copy without your Real-Debrid. Each profile's history, Continue Watching and My List also sync between linked TVs.
 - **Control page:** scan the QR code in Settings > Phone & Computer Setup. The page talks to the TV through an encrypted relay, so it works from any network.
-- **Web app:** [jfortress0.github.io/McD-TV/app/](https://jfortress0.github.io/McD-TV/app/) is Jarvis in a phone or computer browser. Browse, then Play on TV, or Play here on the phone. Sign in to Real-Debrid once on each phone to play with the TV off. It installs as an app (PWA).
+- **Web app:** [jmcdermott0.github.io/McD-TV/app/](https://jmcdermott0.github.io/McD-TV/app/) is Jarvis in a phone or computer browser. Browse, then Play on TV, or Play here on the phone. Sign in to Real-Debrid once on each phone to play with the TV off. It installs as an app (PWA).
 
 ## Remote controls in the player
 
@@ -58,7 +58,7 @@ docs/                GitHub Pages: Control page, web app, install guide, /get re
 .claude/agents/      focus agents: live-tv, web-app, tv-app, qa (see CLAUDE.md)
 tools/               unit-test runner (no Android SDK needed) and web app tests (tools/webtest)
 cloudflare/          Cloudflare Workers: relay (Real-Debrid, IPTV channel list, resume and house sync, invites) and Wall
-rd-proxy/            Old Netlify relay (retired December 2026, kept until the move is done)
+tools/mcd-server/    McD-Server jobs: Wall feed builder, TV updates over adb, status page
 ```
 
 ## Build

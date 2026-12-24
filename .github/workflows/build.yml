@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
     # Docs and web pages do not change the app, so they do not need a new build.
-    paths-ignore: ["docs/**", "**/*.md", "wall/**", "rd-proxy/**", "cloudflare/**", "tools/webtest/**", ".claude/**"]
+    paths-ignore: ["docs/**", "**/*.md", "cloudflare/**", "tools/webtest/**", "tools/mcd-server/**", ".claude/**"]
   workflow_dispatch: # adds a "Run workflow" button in the Actions tab (on a branch other than main: test APK, no Release)
 
 permissions:

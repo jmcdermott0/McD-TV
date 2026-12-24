@@ -12,4 +12,4 @@ Run:
 4. The web suite: `python3 tools/webtest/srv.py &` then `node tools/webtest/qa.mjs` (after `npm install` in tools/webtest). It checks every route at 390 and 1280 px for page errors and sideways scrolling, plus Live TV sections, sports chips, Games and favorites.
 5. Read the latest GitHub Actions results if you can: Build APK, QA (emulator) and Web QA.
 
-Report a pass/fail table, then each failure with the exact error and file:line, then up to five suggestions to make the checks better. Remember the Netlify budget rule in CLAUDE.md: never suggest test runs that deploy the relay.
+Report a pass/fail table, then each failure with the exact error and file:line, then up to five suggestions to make the checks better. Worker tests run locally (`bash cloudflare/tests/run-local.sh`); never suggest a test that deploys a Worker.

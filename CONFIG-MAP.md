@@ -40,7 +40,7 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 | Real-Debrid, phone sign-in | Web Settings > Real-Debrid > Connect (device code, through the relay `jarvis-relay.jmcdermott0.workers.dev`) | `mcdtv_web_rdc` = `{id, secret, t, r, exp}` | setup link only | yes |
 | Real-Debrid API token (iPhone playback) | Web Settings > Real-Debrid > Add token | `mcdtv_web_rdt` | setup link; invite only when ticked | yes |
 | Play through the TV | none | none: the phone sends `rd_resolve` and the TV makes the RD calls | relay | no |
-| Relay | Cloudflare Worker `jarvis-relay` (`cloudflare/relay`); old Netlify `jarvis-rd` (`rd-proxy/`) only as the second try for `/iptv` | `/rd` and `/iptv` store nothing; `/house`, `/invite`, `/resume` keep ciphertext in D1 | none | no |
+| Relay | Cloudflare Worker `jarvis-relay` (`cloudflare/relay`) | `/rd` and `/iptv` store nothing; `/house`, `/invite`, `/resume` keep ciphertext in D1 | none | no |
 
 ## Live TV
 
@@ -88,7 +88,7 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 
 | Setting | Stored as | Notes |
 |---|---|---|
-| TV link | `relay_id`, `relay_key`, `relay_since` | QR link `https://jfortress0.github.io/McD-TV/#id.key`; topics `mcdtv-<id>-in` and `-out`. "New link" disconnects every phone. |
+| TV link | `relay_id`, `relay_key`, `relay_since` | QR link `https://jmcdermott0.github.io/McD-TV/#id.key`; topics `mcdtv-<id>-in` and `-out`. "New link" disconnects every phone. |
 | Linked TV on a phone | `mcdtv_link` | shared by the Control page and the web app |
 | Known TVs | `mcdtv_tvs` | `{id, key, name, house, dev, label, platform, model, version, seen}` |
 | This TV's name | `tv_label` | TV Settings > This TV or the Control page; never shared |
