@@ -50,13 +50,19 @@ Ranked upgrades from the October 2026 review by the four focus agents (.claude/a
 
 ## Night Ops redesign: what is left (design canvas "Jarvis UI Overhaul")
 
-Done December 23: the quality letter (S, A, B, C) on the TV Sources screen (`SourceTier`), and the stream meter on the Multiview setup page (`StreamSlots`, from the playlist's `max_connections`).
+Done December 23 and 24: the quality letter (S, A, B, C) on the TV Sources screen and the web Sources page (`SourceTier`, `srcTier`); the stream meter on the Multiview setup page and the stream-limit note on a tile that can't play (`StreamSlots`); the Home banner for a favorite team's live or soon game (`HomeBanner`, `ui/HomeBannerCard.kt`); My Guide's panel, cells and headers in the new look (`ui/LiveGuide.kt`). To see them without a TV: the UI shots workflow (`.github/workflows/ui-shots.yml`) and the sample page `ui/QaGallery.kt`.
 
-1. Home banner for a live game of a favorite team (board "Main"). Needs the Games matcher on Home without extra ESPN requests. M
-2. Live TV guide restyle: group chips over a preview (board "Live guide"). L
-3. Multiview: the channel picker laid out like My Guide, the stream meter on the playing screen, and the "this tile needs your provider stream, swap" card (board "Multiview"). M
-4. The quality letter on the web app's Sources page (`docs/app/js/title-play.js` still shows stars). S
-5. One pass for the same layout on every screen, starting with the Multiview picker and the Live TV screen. M
+1. My Guide: the muted video preview and channel numbers from board "Live guide". The preview opens a provider stream on every focus change; with a one-stream account that needs care (a delay, and never while Multiview holds the stream). M
+2. Multiview on one screen as on board "Multiview": tiles, a side panel (layout, audio, full screen) and the channel picker as a strip of chips and cards; the "One big, three small" layout; "Swap with the other tile" on a tile without a stream (needs a paused tile state: add it to `MultiviewTile`). L
+3. Home banner: show it on the web app's Home too. S
+4. One pass for the same margins and headers on every screen. Take the pictures with a push to a `shots/` branch. M
+
+## McD-Server as the house relay (looked at December 24, not built)
+
+What moved to McD-Server: the Wall feed builder and the nightly TV update (`tools/mcd-server`, waiting for the install on McD-Server itself), next to the house guide it already serves. What did not, and why:
+
+- `/iptv` must not run from the house. The TV uses that route because some providers give this house's own address an empty channel list and answer the relay (`M3u.Route`). A relay on McD-Server calls from the house address, so it would get the empty list and the TV would accept it.
+- `/house` and `/resume` (sync) are read by phones away from home. A second store on McD-Server would make two copies that disagree. McD-Server can hold the only copy if phones can reach it: a Cloudflare Tunnel from McD-Server, with the Worker left as a thin front. That needs J at McD-Server once (tunnel login) and a move of the D1 rows. L
 
 ## State machines (open items from the November 9 audit; details in STATE-MACHINES.md)
 
