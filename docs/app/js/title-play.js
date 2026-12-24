@@ -870,6 +870,16 @@ function setPos(m, p, d) {
 }
 
 // ---------- Sources page (#/sources/type/id?s=&e=) ----------
+// The quality letter at the left of a source row: the same rule as the TV (data/SourceTier.kt). It comes from the
+// same facts as the stars it replaced, so the order of the list does not change.
+const TIER_LEGEND = { S: "4K HDR, REMUX", A: "1080p disc, WEB-DL", B: "WEBRip, HDTV", C: "720p and below" };
+function srcTier(f) {
+  if (f.stars >= 5) return "S";
+  if (f.stars === 4 && f.resolution === "4K" && f.hdr && f.hdr.length) return "S";
+  if (f.stars === 4) return "A";
+  return f.stars === 3 ? "B" : "C";
+}
+const tierLegendHtml = () => `<div class="tier-legend">${Object.keys(TIER_LEGEND).map((t) => `<span><span class="tier tier-${t}">${t}</span>${TIER_LEGEND[t]}</span>`).join("")}</div>`;
 function srcRow(r, i) {
   if (r.source.iptv) {
     const s = r.source, parts = [`<span class="in">&#128250; IPTV</span>`];
@@ -879,7 +889,8 @@ function srcRow(r, i) {
   }
   const f = r.info;
   const bad = r.bad ? `<span class="bdg badsrc" title="Stopped far short of the title on a device in this house">Incomplete</span>` : "";
-  const st = bad + `<span class="st" aria-label="${f.stars} of 5 stars">${"&#9733;".repeat(f.stars)}<i>${"&#9733;".repeat(5 - f.stars)}</i></span>`;
+  const tier = srcTier(f);
+  const st = bad + `<span class="tier tier-${tier}" aria-label="Quality ${tier}: ${TIER_LEGEND[tier]}">${tier}</span>`;
   const parts = [st];
   if (f.resolution) parts.push(`<span class="bdg${f.resolution === "4K" || f.resolution === "1080p" ? " hi" : ""}">${esc(f.resolution)}</span>`);
   f.hdr.forEach((h) => parts.push(`<span class="bdg">${esc(h)}</span>`));
@@ -971,7 +982,7 @@ async function renderSources(v, tok, type, id, q) {
   const draw = () => {
     const all = ivRows.concat(showHidden ? a.visible.concat(a.hidden) : a.visible);
     rows = all;
-    listEl.innerHTML = all.map(srcRow).join("") + (a.hidden.length && !showHidden
+    listEl.innerHTML = (all.some((r) => r.info) ? tierLegendHtml() : "") + all.map(srcRow).join("") + (a.hidden.length && !showHidden
       ? `<button class="srcmore" id="showHidden">Show ${a.hidden.length} hidden source${a.hidden.length === 1 ? "" : "s"} (CAM releases, files over the size limit)</button>` : "");
   };
   draw();

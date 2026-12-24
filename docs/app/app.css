@@ -700,3 +700,8 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 .ioshint{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);z-index:80;display:flex;gap:12px;align-items:center;background:rgba(6,23,34,.97);border:1px solid var(--accent);clip-path:var(--cut);padding:12px 14px;font-size:15px;max-width:520px;margin:0 auto}
 .ioshint p{margin:0;flex:1}
 .ioshint button{flex:0 0 auto;border:0;background:transparent;color:var(--accent);font-size:22px;cursor:pointer;padding:4px 8px}
+/* Source quality letter (S, A, B, C): the design board's colors, dark letter on all four. */
+.src .tier,.tier-legend .tier{font-family:var(--disp);font-weight:800;font-size:15px;line-height:1;color:#050607;padding:3px 7px;min-width:12px;text-align:center;flex:0 0 auto}
+.tier-S{background:#FFB020}.tier-A{background:#B98CFF}.tier-B{background:#3FA9FF}.tier-C{background:#8B95A5}
+.tier-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 8px;font-size:12px;color:var(--muted)}
+.tier-legend>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tier-legend .tier{font-size:12px;padding:2px 5px}
