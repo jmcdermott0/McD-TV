@@ -406,7 +406,7 @@ private fun MultiviewSetupPage(
  * amber = beyond its limit) and one plain sentence. Numbers come from the playlist (com.mcd.tv.data.StreamSlots).
  */
 @Composable
-private fun StreamMeter(tiles: Int, max: Int) {
+internal fun StreamMeter(tiles: Int, max: Int) {
     val covered = com.mcd.tv.data.StreamSlots.covered(tiles, max)
     val over = com.mcd.tv.data.StreamSlots.over(tiles, max)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

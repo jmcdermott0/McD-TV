@@ -70,6 +70,8 @@ sealed interface Screen {
     data object Live : Screen
     /** Live TV multiview: 1, 2 or 4 playlist channels at once. */
     data object Multiview : Screen
+    /** Sample parts for the automated screenshots (ui/QaGallery.kt). Opened only by "--es screen gallery". */
+    data class QaGallery(val page: Int = 1) : Screen
     /** Every game this week for a league, with the playlist channels showing each one. */
     data class Games(val league: com.mcd.tv.data.League = com.mcd.tv.data.League.NFL) : Screen
     data object Services : Screen
@@ -282,6 +284,8 @@ class MainActivity : ComponentActivity() {
             com.mcd.tv.data.Holiday.ID -> Screen.BrowseGrid(com.mcd.tv.data.Holiday.ID, "", com.mcd.tv.data.Holiday.LABEL)
             "live" -> Screen.Live
             "multiview" -> Screen.Multiview
+            "gallery" -> Screen.QaGallery(1)
+            "gallery:2" -> Screen.QaGallery(2)
             "games" -> Screen.Games(com.mcd.tv.data.League.NFL)
             "services" -> Screen.Services
             "search" -> Screen.Search
@@ -317,7 +321,9 @@ class MainActivity : ComponentActivity() {
         val reopen = rebuilt || (wallLost && startScreen == null)
         if (rebuilt) ScreenAwake.log("Wall reopened after the app was rebuilt")
         else if (reopen) ScreenAwake.log("Wall reopened after Jarvis ended while it was in front")
-        setContent { McdTheme { App(if (reopen) Screen.Wall else startScreen) } }
+        // "--ez quiet true": open without the intro (McD-Server, after it updated this TV at night).
+        val quiet = intent?.getBooleanExtra("quiet", false) == true
+        setContent { McdTheme { App(if (reopen) Screen.Wall else startScreen, quiet) } }
     }
 
     private companion object {
@@ -326,13 +332,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(startScreen: Screen? = null) {
+private fun App(startScreen: Screen? = null, quiet: Boolean = false) {
     val stack = remember {
         when {
             startScreen != null -> mutableStateListOf<Screen>(Screen.Home, startScreen)
             // A wall TV opens straight into the Wall. BACK goes to Home.
             Prefs.wallStart -> mutableStateListOf<Screen>(Screen.Home, Screen.Wall)
-            Prefs.playIntro -> mutableStateListOf<Screen>(Screen.Intro)
+            com.mcd.tv.data.StartRules.playIntro(Prefs.playIntro, quiet) -> mutableStateListOf<Screen>(Screen.Intro)
             !com.mcd.tv.ui.ProfileStart.skip -> mutableStateListOf<Screen>(Screen.Profiles)
             else -> mutableStateListOf<Screen>(Screen.Home)
         }
@@ -476,6 +482,7 @@ private fun ScreenContent(screen: Screen, nav: Nav, isOnlyEntry: Boolean) {
         Screen.Sports -> SportsScreen(nav)
         Screen.Live -> LiveTvScreen(nav)
         Screen.Multiview -> com.mcd.tv.ui.MultiviewScreen(nav)
+        is Screen.QaGallery -> com.mcd.tv.ui.QaGalleryScreen(s.page)
         is Screen.Games -> com.mcd.tv.ui.GamesScreen(nav, s.league)
         Screen.Services -> ServicesScreen(nav)
         is Screen.ServiceGrid -> ServiceGridScreen(nav, s.service)

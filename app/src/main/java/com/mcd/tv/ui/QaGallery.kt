@@ -1,0 +1,74 @@
+package com.mcd.tv.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
+import com.mcd.tv.data.RankedStream
+import com.mcd.tv.data.StreamInfo
+import com.mcd.tv.data.StreamSource
+
+/**
+ * A page of sample parts for the automated screenshots ("--es screen gallery", or "gallery:2" for the second
+ * page). The emulator has no addons and no provider account, so the Sources rows and the Multiview stream meter
+ * never show there with real data; this page draws them from fixed samples so a change to their look can be
+ * seen before it reaches a TV. It is not linked from anywhere in the app.
+ */
+@Composable
+fun QaGalleryScreen(page: Int = 1) {
+    Column(
+        Modifier.fillMaxSize().hudBackground().padding(horizontal = 48.dp, vertical = 28.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("QA GALLERY $page", style = broadcastStyle(24.sp))
+        when (page) {
+            1 -> {
+                Text("SOURCES", style = hudLabelStyle(12.sp))
+                TierLegend()
+                SAMPLE_SOURCES.forEach { name -> SourceRow(sample(name), onClick = {}) }
+                Text("MULTIVIEW STREAM METER", style = hudLabelStyle(12.sp), modifier = Modifier.padding(top = 10.dp))
+                Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    StreamMeter(tiles = 4, max = 1)
+                    StreamMeter(tiles = 1, max = 1)
+                    StreamMeter(tiles = 4, max = 2)
+                    StreamMeter(tiles = 2, max = 0)
+                }
+            }
+            else -> QaGalleryPage2(Modifier.fillMaxWidth())
+        }
+    }
+}
+
+private val SAMPLE_SOURCES = listOf(
+    "Sample.Movie.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos.7.1-QA 58.2 GB",
+    "Sample.Movie.2024.2160p.WEB-DL.DV.HDR10.DDP5.1.Atmos-QA 22.4 GB",
+    "Sample.Movie.2024.1080p.BluRay.x264.DTS-QA 12.1 GB",
+    "Sample.Movie.2024.1080p.WEBRip.x265.AAC-QA 2.1 GB",
+    "Sample.Movie.2024.720p.HDTV.x264-QA 1.2 GB",
+)
+
+private fun sample(name: String): RankedStream {
+    val gb = Regex("""([\d.]+) GB$""").find(name)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+    val src = StreamSource(
+        addon = "QA Addon", name = "QA", title = name, url = "http://127.0.0.1/none", infoHash = null, fileIdx = null,
+        quality = "", sizeText = if (gb > 0) "$gb GB" else "", sizeGb = gb, seeders = null, cached = name.contains("WEB-DL") || name.contains("REMUX"),
+    )
+    return RankedStream(src, StreamInfo.parse(src))
+}
+
+/** Page 2: parts of the redesign that need live data to show (added as they are built). */
+@Composable
+internal fun QaGalleryPage2(modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Nothing here yet.", color = McdColors.Muted, fontSize = 15.sp)
+    }
+}

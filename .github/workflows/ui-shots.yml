@@ -1,0 +1,67 @@
+# Screenshots of chosen screens, in about 15 minutes: builds the APK, starts it in the Android TV emulator and
+# opens each screen named in "screens" ("--es screen <name>", the same hook the full QA uses). Use it to see a
+# change to the look before the 50-minute QA run. "gallery" and "gallery:2" show sample parts that need addons
+# or a provider account on a real TV (ui/QaGallery.kt). "playlist" loads the QA playlist first, so Live TV and
+# Multiview have channels. Run from the Actions tab or: gh api .../workflows/ui-shots.yml/dispatches.
+name: UI shots
+
+on:
+  # A push to a branch named shots/<anything> also runs it, with the default screens. That works for a branch
+  # whose copy of this file is newer than main's, where "Run workflow" would use main's copy.
+  push:
+    branches: ["shots/**"]
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "Screens to open, separated by spaces"
+        default: "gallery gallery:2 live multiview"
+      playlist:
+        description: "Load the QA playlist first"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the screens and take the pictures
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SCREENS: ${{ inputs.screens || 'gallery gallery:2 live multiview' }}
+          PLAYLIST: ${{ inputs.playlist == false && 'false' || 'true' }}
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: tv_1080p
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/qa/ui-shots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-shots
+          path: shots-out/

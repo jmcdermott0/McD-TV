@@ -16,6 +16,12 @@ object StartRules {
     fun reopenAfterUpdate(handedAt: Long, now: Long): Boolean =
         handedAt > 0L && now - handedAt in 0L..SELF_UPDATE_WINDOW_MS
 
+    /**
+     * Does this launch play the intro? Not when the launch asks for quiet ("--ez quiet true"): McD-Server opens
+     * Jarvis again that way after it updated a TV at night, and the intro has sound.
+     */
+    fun playIntro(introSetting: Boolean, quietLaunch: Boolean): Boolean = introSetting && !quietLaunch
+
     /** [wallStart]: this TV's "open straight into the Wall" setting (pref wall_start). */
     fun openAtBoot(wallStart: Boolean): Boolean = wallStart
 }

@@ -25,6 +25,12 @@ class StartRulesTest {
         assertFalse(StartRules.reopenAfterUpdate(now + 60_000, now))
     }
 
+    @Test fun aQuietLaunchSkipsTheIntro() {
+        assertTrue(StartRules.playIntro(introSetting = true, quietLaunch = false))
+        assertFalse(StartRules.playIntro(introSetting = true, quietLaunch = true))
+        assertFalse(StartRules.playIntro(introSetting = false, quietLaunch = false))
+    }
+
     @Test fun onlyAWallTvOpensAtBoot() {
         assertTrue(StartRules.openAtBoot(wallStart = true))
         assertFalse(StartRules.openAtBoot(wallStart = false))

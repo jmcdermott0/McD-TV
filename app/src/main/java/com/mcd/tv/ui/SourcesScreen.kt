@@ -248,7 +248,7 @@ private fun TierBadge(t: SourceTier, small: Boolean = false) {
 
 /** One line under Play best source: each letter and what it stands for. */
 @Composable
-private fun TierLegend() {
+internal fun TierLegend() {
     Row(
         Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -265,7 +265,7 @@ private fun TierLegend() {
 
 /** One clean line: quality letter, resolution, HDR, audio, size, Instant / Download, then the addon name. */
 @Composable
-private fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier = Modifier, incomplete: Boolean = false) {
+internal fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier = Modifier, incomplete: Boolean = false) {
     val info = r.info
     Surface(
         onClick = onClick,
