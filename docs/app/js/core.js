@@ -297,6 +297,9 @@ function saveInit() { if (S.init) { LS.set(INIT_KEY, JSON.stringify(S.init)); if
 // ---------- Jarvis relay address ----------
 // The relay runs on Cloudflare Workers (cloudflare/relay in the repo).
 const JARVIS_RELAY = "https://jarvis-relay.jmcdermott0.workers.dev";
+// The first relay, still on Netlify. Second try for the IPTV channel list only. Keep it: some providers refuse
+// Cloudflare's addresses and answer Netlify's (December 24, 2026: without it Live TV was empty).
+const JARVIS_RELAY_FALLBACK = "https://jarvis-rd.netlify.app";
 // The Wall (photo frame and family calendar), cloudflare/wall. Its keys are made from the house key, the same way
 // the TV makes them (app/.../data/WallAuth.kt), so nobody keeps a Wall key or upload code.
 const JARVIS_WALL = "https://jarvis-wall.jmcdermott0.workers.dev";

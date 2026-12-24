@@ -41,7 +41,7 @@ Ranked upgrades from the October 2026 review by the four focus agents (.claude/a
 ## Done December 23 (review items 1, 2, 3, 9, 10, 11, 15, 16)
 
 - Addresses: every address in `data/Endpoints.kt`; the QR code, install guide and update check no longer name the old GitHub account (`EndpointsTest`).
-- Netlify fallback and folders removed. Wall feed: the GitHub builder really builds every 10 minutes now, and the Wall says "Calendar last updated ..." when the feed is 45 minutes old (`WallFeedAge`).
+- Netlify folders removed. The Netlify IPTV fallback was removed too and put back on December 24: the provider needed it that morning (see CLAUDE.md, "Before you remove a fallback"). Wall feed: the GitHub builder really builds every 10 minutes now, and the Wall says "Calendar last updated ..." when the feed is 45 minutes old (`WallFeedAge`).
 - Watch history and episode progress live in their own settings file (`mcdtv_history`, `HistoryStore`); the 15-second save no longer rewrites every setting, and a read parses the list only after it changed.
 - Movie buffer: 48 MB on 1 GB sticks (`VodBuffer`); other TVs unchanged.
 - A Wall TV opens Jarvis by itself when it starts (`BootStart`). An install from outside (adb, Downloader) no longer opens Jarvis; only Jarvis's own Update now does (`StartRules`).

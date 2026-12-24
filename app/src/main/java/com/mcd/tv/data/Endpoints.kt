@@ -31,6 +31,15 @@ object Endpoints {
     /** The old Netlify Wall. A saved wall_url that still names it is read as [WALL]. */
     const val WALL_OLD_HOST = "jarvis-wall.netlify.app"
 
-    /** IPTV relay addresses, tried in order. One today; the list stays so a second relay can be added. */
-    val IPTV_RELAYS = listOf("$RELAY/iptv")
+    /**
+     * The first relay, still on Netlify (site jarvis-rd). It is the second try for the IPTV channel list and it
+     * is NOT dead weight: some providers refuse Cloudflare's addresses and answer Netlify's. On December 24,
+     * 2026 J's provider stopped answering the house and the Cloudflare relay, and only this one returned the
+     * channel list. A build without it (v0.2.273 and v0.2.279) showed "returned a web page instead of a
+     * playlist". Do not remove it, and do not delete the Netlify site, while any provider needs it.
+     */
+    const val RELAY_FALLBACK = "https://jarvis-rd.netlify.app"
+
+    /** IPTV relay addresses, tried in order: the next one is asked when one can't be reached or refuses. */
+    val IPTV_RELAYS = listOf("$RELAY/iptv", "$RELAY_FALLBACK/iptv")
 }

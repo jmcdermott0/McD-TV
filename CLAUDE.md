@@ -4,7 +4,7 @@ Read HANDOFF.md first. It explains the parts and how they fit. This file holds t
 
 ## Budget rule: Cloudflare Workers Free plan
 
-The relay (cloudflare/relay, Worker jarvis-relay) and the Wall (cloudflare/wall, Worker jarvis-wall) run on the Cloudflare Workers Free plan since December 2026. Netlify is retired and its folders are gone from the repo; do not deploy there. Deploys are free. The limits are per day, for the whole account, reset 00:00 UTC:
+The relay (cloudflare/relay, Worker jarvis-relay) and the Wall (cloudflare/wall, Worker jarvis-wall) run on the Cloudflare Workers Free plan since December 2026. Netlify no longer hosts the relay or the Wall and its folders are gone from the repo; do not deploy there. One thing still runs there and must stay: the old relay site `jarvis-rd` is the second try for the IPTV channel list (`Endpoints.RELAY_FALLBACK`, `JARVIS_RELAY_FALLBACK`). Some providers refuse Cloudflare and answer Netlify. Do not remove it from the lists and do not delete that site. Its source is in git history (`rd-proxy/` at commit 21cb0e4). Deploys are free. The limits are per day, for the whole account, reset 00:00 UTC:
 
 - 100,000 Worker requests. Static pages (public/) do not count.
 - 10 ms of CPU per request. Never parse calendars, big JSON or anything heavy in a Worker. Pass bodies through as streams. The Wall feed is built outside the Worker for this reason: by GitHub Actions (`.github/workflows/wall-feed-build.yml`, one long run that builds every 10 minutes) and by McD-Server once `tools/mcd-server` is installed.
@@ -17,6 +17,10 @@ The relay (cloudflare/relay, Worker jarvis-relay) and the Wall (cloudflare/wall,
 - GitHub Actions and GitHub Pages are free here. Build APK and QA run on app changes; Web QA runs on docs/ changes.
 - ntfy.sh (the TV link) has per-IP rate limits. Do not add polling loops faster than every 10 seconds.
 - ESPN's public scoreboard is free but be polite: counts use one request per league; the full week loads only when a league is opened.
+
+## Before you remove a fallback
+
+"Nothing used it yesterday" is not proof. A fallback is idle until the day it is the only thing that works. On December 24, 2026 the Netlify IPTV relay was removed after a day with no requests; the next morning the provider refused the house and Cloudflare, and Live TV was empty on every updated TV. Emulator QA uses a made-up playlist and never calls a real provider or a relay, so it cannot catch this. Keep the fallback, or prove with the real provider that the first path covers its case.
 
 ## House rules
 

@@ -11,7 +11,7 @@
 // (data/LiveCatalog.kt) sorts channels into sections. Playlist links and stream URLs carry your
 // account details: they are never shown on screen and never logged.
 // =====================================================================================
-const IPTV_RELAY_URLS = [JARVIS_RELAY + "/iptv"];
+const IPTV_RELAY_URLS = [JARVIS_RELAY + "/iptv", JARVIS_RELAY_FALLBACK + "/iptv"];
 /** One IPTV relay call: each relay in turn until one answers 2xx. Returns the last answer when none does. Never logs the link. */
 async function iptvRelayFetch(query, opts) {
   let last = null;
