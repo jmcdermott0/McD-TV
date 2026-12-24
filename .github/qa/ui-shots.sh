@@ -17,7 +17,7 @@ fi
 for s in $SCREENS; do
   n="${s//:/-}"
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --es screen "$s" >/dev/null
-  case "$s" in live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac
+  case "$s" in live:guide) sleep 40 ;; live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac
   adb exec-out screencap -p > "shots-out/$n.png"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "shots-out/$n.xml" >/dev/null 2>&1
   echo "shot $n"

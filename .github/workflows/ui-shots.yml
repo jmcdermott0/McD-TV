@@ -14,7 +14,7 @@ on:
     inputs:
       screens:
         description: "Screens to open, separated by spaces"
-        default: "gallery gallery:2 live multiview"
+        default: "gallery gallery:2 live live:guide multiview"
       playlist:
         description: "Load the QA playlist first"
         type: boolean
@@ -50,7 +50,7 @@ jobs:
       - name: Open the screens and take the pictures
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          SCREENS: ${{ inputs.screens || 'gallery gallery:2 live multiview' }}
+          SCREENS: ${{ inputs.screens || 'gallery gallery:2 live live:guide multiview' }}
           # A push has no inputs, and an empty input counts as false in a comparison, so ask for the event too.
           PLAYLIST: ${{ (github.event_name == 'workflow_dispatch' && inputs.playlist == false) && 'false' || 'true' }}
         with:

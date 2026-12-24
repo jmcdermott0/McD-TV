@@ -48,6 +48,14 @@ object StreamSlots {
         return if (max <= 0) t else "$t · $max PROVIDER ${if (max == 1) "STREAM" else "STREAMS"}"
     }
 
+    /**
+     * What a tile that can't play says. When the account is known to play fewer streams than there are tiles, that
+     * is the likely cause, and the fix is in the tile's options (hold OK: change the channel, or pick a smaller layout).
+     */
+    fun failNote(tiles: Int, max: Int): String =
+        if (max in 1 until tiles) "Your provider plays $max ${if (max == 1) "stream" else "streams"} at a time, and this tile did not get one. Hold OK to change it."
+        else "Couldn't play this channel. Your provider may limit how many streams play at once."
+
     /** One plain sentence under the meter. */
     fun note(tiles: Int, max: Int): String = when {
         max <= 0 -> "Many IPTV providers only allow one or two streams at the same time. If a tile can't play, try fewer channels."

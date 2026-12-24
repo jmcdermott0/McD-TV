@@ -114,7 +114,6 @@ import org.json.JSONObject
 
 private const val PREF_LAST = "multiview_last"
 private const val MAX_TILES = 4
-private const val TILE_ERROR = "Couldn't play this channel. Your provider may limit how many streams play at once."
 
 /** Last setup: layout (1, 2 or 4) and one stream URL per tile ("" = empty). */
 private class MultiviewSetup(val layout: Int, val urls: List<String>)
@@ -608,6 +607,7 @@ private fun MultiviewPlayback(
         val w = maxWidth
         val h = maxHeight
         val gap = if (layout == 1) 0.dp else 6.dp
+        val tiles = (0 until layout).count { !slots.getOrNull(it).isNullOrEmpty() }
         for (i in 0 until layout) {
             val url = slots.getOrNull(i)
             val r = tileRect(i, layout, w, h, gap)
@@ -624,6 +624,7 @@ private fun MultiviewPlayback(
                         isAudio = i == audio,
                         isSelected = showFocus,
                         showAudioBadge = layout > 1 && i == audio,
+                        tiles = tiles,
                         modifier = tileModifier,
                     )
                 } else {
@@ -701,6 +702,7 @@ private fun MultiTile(
     isAudio: Boolean,
     isSelected: Boolean,
     showAudioBadge: Boolean,
+    tiles: Int,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -859,7 +861,7 @@ private fun MultiTile(
             ) {
                 Text("CAN'T PLAY", style = broadcastStyle(18.sp, McdColors.Amber))
                 Spacer(Modifier.height(6.dp))
-                Text(TILE_ERROR, color = McdColors.White, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Text(com.mcd.tv.data.StreamSlots.failNote(tiles, M3u.maxConnections), color = McdColors.White, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
         }
     }

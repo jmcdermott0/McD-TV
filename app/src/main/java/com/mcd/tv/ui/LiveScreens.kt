@@ -197,7 +197,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
     val recentItems = remember(index, recents) { index.indicesOf(recents) }
     val favSet = remember(favorites) { favorites.toHashSet() }
     // Saveable, so Back from a channel returns to the same section, chip and card.
-    var selected by rememberSaveable { mutableStateOf("") }
+    var selected by rememberSaveable { mutableStateOf(LiveSession.openOn.also { LiveSession.openOn = "" }) }
     var lastPlayed by rememberSaveable { mutableStateOf<String?>(null) }
     // The league open inside Live Games ("" = the first one shown).
     var gameLeague by rememberSaveable { mutableStateOf("") }

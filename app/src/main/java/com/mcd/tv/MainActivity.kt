@@ -283,6 +283,7 @@ class MainActivity : ComponentActivity() {
             com.mcd.tv.data.TrueCrime.ID -> Screen.BrowseGrid(com.mcd.tv.data.TrueCrime.ID, "", com.mcd.tv.data.TrueCrime.LABEL)
             com.mcd.tv.data.Holiday.ID -> Screen.BrowseGrid(com.mcd.tv.data.Holiday.ID, "", com.mcd.tv.data.Holiday.LABEL)
             "live" -> Screen.Live
+            "live:guide" -> { com.mcd.tv.ui.LiveSession.openOn = "foryou"; Screen.Live }
             "multiview" -> Screen.Multiview
             "gallery" -> Screen.QaGallery(1)
             "gallery:2" -> Screen.QaGallery(2)

@@ -57,6 +57,14 @@ class StreamSlotsTest {
         assertEquals("Your provider plays 2 streams at a time. 2 of these channels may not play.", StreamSlots.note(4, 2))
     }
 
+    @Test fun aFailedTileNamesTheLimitOnlyWhenItIsKnownAndExceeded() {
+        assertEquals("Your provider plays 1 stream at a time, and this tile did not get one. Hold OK to change it.", StreamSlots.failNote(4, 1))
+        assertEquals("Your provider plays 2 streams at a time, and this tile did not get one. Hold OK to change it.", StreamSlots.failNote(4, 2))
+        assertTrue(StreamSlots.failNote(2, 0).startsWith("Couldn't play this channel"))
+        assertTrue(StreamSlots.failNote(2, 4).startsWith("Couldn't play this channel"))
+        assertTrue(StreamSlots.failNote(1, 1).startsWith("Couldn't play this channel"))
+    }
+
     /** The playlist did not say (plain M3U): no numbers are made up. */
     @Test fun unknownLimitKeepsTheGeneralAdvice() {
         assertEquals(2, StreamSlots.covered(2, 0))

@@ -221,7 +221,7 @@ private fun TimeHeader(start: Long, end: Long, perMin: Dp) {
         while (t < end) {
             Text(
                 guideTime(t),
-                color = McdColors.Muted, fontSize = 12.sp, maxLines = 1,
+                style = hudDisplayStyle(13.sp, McdColors.Muted, 0.5.sp), maxLines = 1,
                 modifier = Modifier.width(perMin * 30f).padding(start = 4.dp),
             )
             t += SLOT_MS
@@ -251,10 +251,10 @@ private fun GuideRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                name, color = McdColors.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                name, style = hudDisplayStyle(15.sp, McdColors.White, 0.3.sp), lineHeight = 16.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            if (favorite) Text("★", color = GuideGold, fontSize = 13.sp)
+            if (favorite) Text("★", color = McdColors.Amber, fontSize = 13.sp)
         }
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize()) {
@@ -292,6 +292,7 @@ private fun GuideCell(
     val topic = b.match >= 0.95
     val skip = b.match < 0
     val airing = b.p != null && b.start <= now && b.end > now
+    val live = airing && b.p?.live == true
     val bg = when {
         isFocused -> McdColors.Accent.copy(alpha = 0.30f)
         topic -> GuideGold.copy(alpha = 0.22f)
@@ -301,6 +302,7 @@ private fun GuideCell(
     }
     val edge = when {
         isFocused -> McdColors.AccentBright
+        live -> McdColors.LiveRed.copy(alpha = 0.85f)
         topic -> GuideGold
         mine -> McdColors.Accent.copy(alpha = 0.7f)
         else -> McdColors.Line.copy(alpha = 0.5f)
@@ -332,21 +334,28 @@ private fun GuideCell(
     ) {
         if (width >= 36.dp) {
             Column {
-                Text(
-                    (if (mine) "★ " else "") + (b.p?.title ?: "No guide info"),
-                    color = when {
-                        skip -> McdColors.Muted.copy(alpha = 0.6f)
-                        topic -> GuideGold
-                        else -> McdColors.White
-                    },
-                    fontSize = 13.sp,
-                    fontWeight = if (mine || airing) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (live && width >= 110.dp) {
+                        LiveTag()
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(
+                        (if (mine) "★ " else "") + (b.p?.title ?: "No guide info"),
+                        color = when {
+                            skip -> McdColors.Muted.copy(alpha = 0.6f)
+                            topic -> GuideGold
+                            airing || isFocused -> McdColors.White
+                            else -> McdColors.White.copy(alpha = 0.72f) // later shows sit back; what is on now reads first
+                        },
+                        fontSize = 13.sp,
+                        fontWeight = if (mine || airing) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (b.p != null && width >= 90.dp) {
                     Text(
                         "${guideTime(b.p.start)} to ${guideTime(b.p.end)}",
-                        color = McdColors.Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (isFocused) McdColors.AccentBright else McdColors.Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -354,54 +363,85 @@ private fun GuideCell(
     }
 }
 
-/** Top panel: the focused show, like the preview box on a cable guide. */
+/** The small red LIVE tag (a game that is on now). */
+@Composable
+private fun LiveTag() {
+    Text(
+        "LIVE", style = hudDisplayStyle(10.sp, Color(0xFF050607), 1.sp),
+        modifier = Modifier.background(McdColors.LiveRed, HudShapeTiny).padding(horizontal = 5.dp),
+    )
+}
+
+/**
+ * Top panel: the focused show (design board "Live guide"). A label line with the channel and when it is on, the
+ * title in the display face, one line about it, and for a show that is on now a bar from its start to its end
+ * with what comes next.
+ */
 @Composable
 private fun GuidePreview(f: FocusedShow?, now: Long) {
     Column(
-        Modifier.fillMaxWidth().height(78.dp).clip(HudShapeSmall).background(McdColors.Card)
-            .border(1.dp, McdColors.Line.copy(alpha = 0.6f), HudShapeSmall).padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().height(98.dp).clip(HudShapeSmall).background(McdColors.Card)
+            .border(1.dp, McdColors.Line.copy(alpha = 0.6f), HudShapeSmall).padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         if (f == null) {
-            Text("MY GUIDE", style = broadcastStyle(16.sp))
+            Text("MY GUIDE", style = broadcastStyle(22.sp))
             Text(
                 "Your channels and what's on for the next three hours. ★ marks shows that fit your taste; gold is a topic you asked for.",
                 color = McdColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         } else {
             val p = f.p
+            val onNow = p != null && p.start <= now && p.end > now
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    p?.title ?: "No guide info",
-                    color = if (f.match >= 0.95) GuideGold else McdColors.White,
-                    fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Spacer(Modifier.width(10.dp))
+                if (onNow && p?.live == true) {
+                    LiveTag()
+                    Spacer(Modifier.width(8.dp))
+                }
                 val whenText = when {
                     p == null -> f.name
-                    p.start <= now -> "${f.name}  ·  on now, until ${guideTime(p.end)}"
+                    onNow -> "${f.name}  ·  on now, until ${guideTime(p.end)}"
                     else -> "${f.name}  ·  ${guideTime(p.start)} to ${guideTime(p.end)}"
                 }
-                Text(whenText, color = McdColors.Accent, fontSize = 12.sp, maxLines = 1)
+                Text(whenText, style = hudLabelStyle(10.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (f.match >= 0.5) {
                     Spacer(Modifier.width(10.dp))
-                    Text(if (f.match >= 0.95) "★ YOUR TOPIC" else "★ FOR YOU", color = GuideGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(if (f.match >= 0.95) "★ YOUR TOPIC" else "★ FOR YOU", style = hudLabelStyle(10.sp, GuideGold))
                 }
             }
+            Text(
+                p?.title ?: "No guide info",
+                style = broadcastStyle(22.sp, if (f.match >= 0.95) GuideGold else McdColors.White),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
             val nx = f.next
-            if (p != null && nx != null && p.start <= now && p.end - now <= SOON_MS) {
+            val endsSoon = p != null && nx != null && onNow && p.end - now <= SOON_MS
+            if (endsSoon) {
                 // Wrapping up: what comes on next.
-                val left = ((p.end - now + 59_999) / 60_000).coerceAtLeast(1)
+                val left = ((p!!.end - now + 59_999) / 60_000).coerceAtLeast(1)
                 Text(
-                    "Ends in $left min.  UP NEXT at ${guideTime(nx.start)}: ${nx.title}",
+                    "Ends in $left min.  UP NEXT at ${guideTime(nx!!.start)}: ${nx.title}",
                     color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text(nx.desc.ifBlank { "OK plays this channel." }, color = McdColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {
                 Text(
                     p?.desc?.ifBlank { null } ?: "OK plays this channel.",
-                    color = McdColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = McdColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (onNow && p != null && !p.untimed && p.end > p.start) {
+                // How far along it is: start time, a bar, end time, then what follows.
+                val part = ((now - p.start).toFloat() / (p.end - p.start)).coerceIn(0f, 1f)
+                Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(guideTime(p.start), style = hudDisplayStyle(11.sp, McdColors.Muted, 0.5.sp))
+                    Box(Modifier.padding(horizontal = 8.dp).width(260.dp).height(3.dp).background(McdColors.Line)) {
+                        Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(McdColors.Cyan))
+                    }
+                    Text(guideTime(p.end), style = hudDisplayStyle(11.sp, McdColors.Muted, 0.5.sp))
+                    if (nx != null && !endsSoon) {
+                        Spacer(Modifier.width(14.dp))
+                        Text("NEXT · ${nx.title}", style = hudLabelStyle(10.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }
