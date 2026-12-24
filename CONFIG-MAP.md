@@ -4,7 +4,7 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 
 - **TV:** SharedPreferences file `mcdtv_settings` (`data/Prefs.kt`). Per-profile keys end in `@p1`, `@p2`, `@p3`.
 - **Control page:** `docs/index.html`. It stores only `mcdtv_link` and `mcdtv_tvs` in the browser. Everything else goes to the TV through the relay `set` command.
-- **Web app:** `docs/app/index.html`. Browser localStorage, keys `mcdtv_*`.
+- **Web app:** `docs/app/` (`index.html` and `js/*.js`; comments in the TV code that say `docs/app/index.html` mean these files). Browser localStorage, keys `mcdtv_*`.
 
 ## How values travel
 

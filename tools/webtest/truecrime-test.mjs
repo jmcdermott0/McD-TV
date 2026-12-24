@@ -4,8 +4,9 @@
 // Run: node tools/webtest/truecrime-test.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { appSource } from './appsrc.mjs';
 
-const html = fs.readFileSync(new URL('../../docs/app/index.html', import.meta.url), 'utf8');
+const html = appSource(); // index.html and its scripts (the rules block is in js/browse.js)
 const block = /\/\/ >>> TrueCrime rules[^\n]*\n([\s\S]*?)\/\/ <<< TrueCrime rules/.exec(html);
 if (!block) throw new Error('TrueCrime rules block not found in index.html');
 const TCR = new Function(block[1] + '\nreturn TCR;')();
