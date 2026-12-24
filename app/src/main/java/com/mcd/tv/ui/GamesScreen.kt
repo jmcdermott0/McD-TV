@@ -835,15 +835,6 @@ private fun MarketHead(text: String) {
     }
 }
 
-/**
- * A line height that also holds for one line of text. By default Compose trims a line height off the top of the
- * first line and the bottom of the last, so on a one-line text it changes nothing.
- */
-private val TightLines = androidx.compose.ui.text.style.LineHeightStyle(
-    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-    androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
-)
-
 /** One side of a game on the odds board: team, score, then the spread, total and moneyline cells. */
 @Composable
 private fun BookRow(
@@ -860,19 +851,20 @@ private fun BookRow(
     mlTick: Int,
     mlBest: Boolean,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(34.dp)) {
+    // 40dp: the name (16sp) and the record under it (9sp) need 39.5dp in this typeface. At 34dp the record lost
+    // its bottom edge. The card (146dp) has the room: 17 padding + 16 header + 80 rows + 14 footer + 15 gaps.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(40.dp)) {
         AsyncImage(t.logo, t.name, contentScale = ContentScale.Fit, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 (if (t.rank > 0) "#${t.rank} " else "") + t.short,
-                // Tight lines: the name and the record under it must both fit the row (the record was cut off below).
-                style = broadcastStyle(16.sp).copy(lineHeight = 19.sp, lineHeightStyle = TightLines),
+                style = broadcastStyle(16.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = listOfNotNull(t.record.takeIf { it.isNotBlank() }, if (fav) "MY TEAM" else null).joinToString("  ·  ")
-            if (sub.isNotEmpty()) Text(sub, style = hudLabelStyle(8.sp, if (fav) MyTeamGold else McdColors.Muted).copy(lineHeight = 12.sp, lineHeightStyle = TightLines), maxLines = 1)
+            if (sub.isNotEmpty()) Text(sub, style = hudLabelStyle(8.sp, if (fav) MyTeamGold else McdColors.Muted), maxLines = 1)
         }
         if (showScore) {
             Text(t.score, style = hudDisplayStyle(20.sp, McdColors.White, 0.sp), maxLines = 1)
