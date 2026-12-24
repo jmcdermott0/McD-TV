@@ -23,9 +23,10 @@ for s in $SCREENS; do
   echo "shot $n"
   if [ "$s" = "live:guide" ]; then
     # Into the grid, so the picture shows the panel for a show in focus.
-    # The deep link opens with no focus: the first key puts it on What's On in the rail. From there, down to
-    # My Guide, right to the group chips, down to the first show.
-    for k in DPAD_RIGHT DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_DOWN; do adb shell input keyevent $k; sleep 2; done
+    # The deep link opens with no focus. The first two keys put it on the Multiview button at the top of the
+    # rail, with My Guide still open. (Going down the rail would pass What's On, which takes the focus into its
+    # own rows.) From the button: right to the group chips, down to the first show.
+    for k in DPAD_RIGHT DPAD_DOWN DPAD_RIGHT DPAD_DOWN; do adb shell input keyevent $k; sleep 2; done
     sleep 2
     adb exec-out screencap -p > "shots-out/$n-focus.png"
     echo "shot $n-focus"
