@@ -33,7 +33,6 @@ import java.net.URL
  */
 object Updater {
     private const val LATEST = Endpoints.LATEST_RELEASE
-    private const val CHECK_EVERY_MS = 6 * 3600_000L
 
     data class Release(val code: Long, val name: String, val apkUrl: String, val bytes: Long)
 
@@ -90,24 +89,16 @@ object Updater {
     /** Looks for a newer release (at most every 6 hours unless [force]). Errors leave [available] as it was. */
     suspend fun check(ctx: Context, force: Boolean = false): Release? {
         val now = System.currentTimeMillis()
-        if (!force && (checksRunning > 0 || now - lastCheck < CHECK_EVERY_MS)) return available
+        if (!UpdateRules.checkDue(now, lastCheck, checksRunning, force)) return available
         lastCheck = now
         checksRunning++
         checking = true
         return try {
-            val o = JSONObject(Http.get(LATEST, mapOf("Accept" to "application/vnd.github+json"), timeoutMs = 15_000))
-            val tag = o.optString("tag_name")
-            val code = tag.substringAfterLast('.').toLongOrNull() ?: return available
-            val assets = o.optJSONArray("assets")
-            var url = ""
-            var bytes = 0L
-            for (i in 0 until (assets?.length() ?: 0)) {
-                val a = assets!!.getJSONObject(i)
-                if (a.optString("name") == "Jarvis.apk") { url = a.optString("browser_download_url"); bytes = a.optLong("size") }
-            }
-            if (url.isBlank()) return available
-            available = if (code > installedCode(ctx)) Release(code, tag.removePrefix("v"), url, bytes) else null
-            latestName = tag.removePrefix("v")
+            // A release with no version, no Jarvis.apk, or a download from outside this repo is ignored (UpdateRules).
+            val found = UpdateRules.parse(Http.get(LATEST, mapOf("Accept" to "application/vnd.github+json"), timeoutMs = 15_000))
+                ?: return available
+            available = if (UpdateRules.newer(found, installedCode(ctx))) Release(found.code, found.name, found.apkUrl, found.bytes) else null
+            latestName = found.name
             checkedAt = System.currentTimeMillis()
             checkError = ""
             if (status.startsWith("Couldn't check")) status = ""
@@ -221,6 +212,10 @@ object Updater {
                     c.disconnect()
                 }
             }
+            // A download that was cut short is not handed to the installer.
+            if (!UpdateRules.downloadWhole(r.bytes, apk.length())) throw IllegalStateException("The download was cut short")
+            // Jarvis started this update itself: Relaunch opens it again afterwards (StartRules).
+            Prefs.updateHandedAt = System.currentTimeMillis()
             if (Build.VERSION.SDK_INT >= 31) {
                 val handedOver = try {
                     sessionInstall(ctx, apk)
@@ -238,8 +233,8 @@ object Updater {
                     val at = System.currentTimeMillis()
                     handedOverAt = at
                     kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
-                        kotlinx.coroutines.delay(INSTALL_WAIT_MS)
-                        if (handedOverAt == at) {
+                        kotlinx.coroutines.delay(UpdateRules.INSTALL_WAIT_MS)
+                        if (handedOverAt == at && UpdateRules.installWaitOver(System.currentTimeMillis(), at)) {
                             handedOverAt = 0L
                             busy = false
                         }
@@ -267,6 +262,4 @@ object Updater {
         }
     }
 
-    /** How long Update now stays off after the APK went to the system installer with no answer. */
-    private const val INSTALL_WAIT_MS = 3 * 60_000L
 }

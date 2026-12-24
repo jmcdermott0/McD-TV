@@ -12,9 +12,20 @@ import org.json.JSONArray
 object Prefs {
     private lateinit var sp: SharedPreferences
 
+    /**
+     * Watch history and episode progress live in their own file ("mcdtv_history") since December 2026.
+     * The player saves the position every 15 seconds, and Android rewrites a settings file whole on every
+     * save: in the main file that meant rewriting every setting, key and list four times a minute.
+     * [json] and [putJson] send the keys in [HistoryStore.PREFIXES] to this file; nothing else changes for callers.
+     */
+    private lateinit var hist: SharedPreferences
+    private fun hot(key: String) = HistoryStore.hot(key)
+
     fun init(context: Context) {
         sp = context.applicationContext.getSharedPreferences("mcdtv_settings", Context.MODE_PRIVATE)
+        hist = context.applicationContext.getSharedPreferences("mcdtv_history", Context.MODE_PRIVATE)
         migrateToProfiles()
+        moveHistoryOut()
         ProfileSync.init(context)
         ProfilePhotos.init(context)
     }
@@ -83,6 +94,24 @@ object Prefs {
             changed = true
         }
         if (changed) e.apply()
+    } }
+
+    /**
+     * One time: copies history and episode progress from the main settings file to their own file, then
+     * removes them from the main file. The old copy goes only after the new one is on disk, and a key the
+     * history file already has is never overwritten. Safe to run any time.
+     */
+    private fun moveHistoryOut() { synchronized(listLock) {
+        val move = HistoryStore.plan(sp.all, hist.all.keys)
+        if (move.remove.isEmpty()) return
+        if (move.copy.isNotEmpty()) {
+            val e = hist.edit()
+            move.copy.forEach { (k, v) -> e.putString(k, v) }
+            if (!e.commit()) return
+        }
+        val gone = sp.edit()
+        move.remove.forEach { gone.remove(it) }
+        gone.apply()
     } }
 
     // Before init() (Gradle unit tests, which have no Android storage), string settings live in
@@ -608,15 +637,30 @@ object Prefs {
     fun addChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener) = sp.registerOnSharedPreferenceChangeListener(l)
 
     // ---- Raw JSON blobs used by Library ----
-    fun json(key: String): String = str(key)
+    /** The file that holds [key]: the history file for watch history and episode progress, else the main one. */
+    private fun fileFor(key: String): SharedPreferences = if (hot(key)) hist else sp
+
+    fun json(key: String): String =
+        if (::sp.isInitialized) fileFor(key).getString(key, "") ?: "" else synchronized(mem) { mem[key] ?: "" }
     fun putJson(key: String, value: String) {
-        if (::sp.isInitialized) sp.edit().putString(key, value).apply()
+        if (::sp.isInitialized) fileFor(key).edit().putString(key, value).apply()
         else synchronized(mem) { mem[key] = value }
     }
     /** Like [putJson], but written before it returns (for a process that is about to end). */
     fun putJsonNow(key: String, value: String): Boolean =
-        if (::sp.isInitialized) sp.edit().putString(key, value).commit()
+        if (::sp.isInitialized) fileFor(key).edit().putString(key, value).commit()
         else { synchronized(mem) { mem[key] = value }; true }
+
+    /**
+     * When Jarvis last handed its own update to the system installer (ms, 0 = never). [Relaunch] opens Jarvis
+     * again only after such an update, so an install from outside (adb from McD-Server) stays silent.
+     * This TV only. Read straight from the file by [Relaunch], which can run before [init].
+     */
+    const val FILE = "mcdtv_settings"
+    const val UPDATE_HANDED_AT = "update_handed_at"
+    var updateHandedAt: Long
+        get() = if (::sp.isInitialized) sp.getLong(UPDATE_HANDED_AT, 0L) else 0L
+        set(v) { if (::sp.isInitialized) sp.edit().putLong(UPDATE_HANDED_AT, v).commit() }
 
     // ---- Plain values for this-TV-only settings kept outside this file (PlayNextStore) ----
     fun bool(key: String, default: Boolean): Boolean = sp.getBoolean(key, default)

@@ -305,7 +305,8 @@ fun PlayerScreen(
             .setTrackSelector(selector)
             // Play Next at credits: keep the file's first bytes as the player reads them (chapters), no extra request.
             .setMediaSourceFactory(DefaultMediaSourceFactory(if (hook != null && !live) HeaderTap.factory(dataSource, hook.header, only = url) else dataSource))
-            .apply { if (live) setLoadControl(LiveTuning.loadControl()) }
+            // Live: the live buffer. Files: a smaller buffer on 1 GB sticks, else the player's default.
+            .apply { (if (live) LiveTuning.loadControl() else LiveTuning.vodLoadControl(context))?.let { setLoadControl(it) } }
             .setSeekBackIncrementMs(SEEK_MS)
             .setSeekForwardIncrementMs(SEEK_MS)
             .build()

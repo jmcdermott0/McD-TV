@@ -686,7 +686,9 @@ private fun MultiTile(
     val scope = rememberCoroutineScope()
     @Suppress("DEPRECATION") // androidx.compose.ui.platform.LocalLifecycleOwner: always on the classpath with this BOM
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    var failed by remember { mutableStateOf(false) }
+    // One value for the tile's phase; com.mcd.tv.data.MultiviewTile decides every change (STATE-MACHINES.md).
+    var phase by remember { mutableStateOf(com.mcd.tv.data.MultiviewTile.Phase.PLAYING) }
+    val failed = phase == com.mcd.tv.data.MultiviewTile.Phase.FAILED
 
     val player = remember {
         val http = DefaultHttpDataSource.Factory()
@@ -715,37 +717,33 @@ private fun MultiTile(
     }
 
     DisposableEffect(player) {
-        var retried = false
         var retryJob: Job? = null
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                // Tile phase (STATE-MACHINES.md): Playing -> Retrying (one, 2.5 s) -> Playing | Failed. Playing again
-                // earns a fresh retry, so a hiccup an hour later is retried too instead of failing at once.
-                if (state == Player.STATE_READY) {
-                    failed = false
-                    retried = false
-                }
+                if (state == Player.STATE_READY) phase = com.mcd.tv.data.MultiviewTile.onReady(phase)
             }
 
             override fun onPlayerError(e: PlaybackException) {
-                // Fell behind the live window: jump back to the live edge.
-                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                    player.seekToDefaultPosition()
-                    player.prepare()
-                    return
-                }
-                // One retry (a provider slot may free up a moment later), then show the message in this tile only.
-                if (!retried) {
-                    retried = true
-                    retryJob?.cancel()
-                    retryJob = scope.launch {
-                        delay(2_500)
+                val step = com.mcd.tv.data.MultiviewTile.onError(phase, e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW)
+                phase = step.phase
+                when (step.act) {
+                    // Fell behind the live window: jump back to the live edge.
+                    com.mcd.tv.data.MultiviewTile.Act.JUMP_TO_LIVE -> {
                         player.seekToDefaultPosition()
                         player.prepare()
                     }
-                    return
+                    // One retry (a provider slot may free up a moment later).
+                    com.mcd.tv.data.MultiviewTile.Act.RETRY_LATER -> {
+                        retryJob?.cancel()
+                        retryJob = scope.launch {
+                            delay(com.mcd.tv.data.MultiviewTile.RETRY_DELAY_MS)
+                            player.seekToDefaultPosition()
+                            player.prepare()
+                        }
+                    }
+                    // Failed: the message shows in this tile only.
+                    com.mcd.tv.data.MultiviewTile.Act.NONE -> Unit
                 }
-                failed = true
             }
         }
         player.addListener(listener)
@@ -767,7 +765,7 @@ private fun MultiTile(
                 pausedByStop = false
                 player.seekToDefaultPosition()
                 // A tile that failed while away (or before) is reopened: play() alone does nothing on an errored player.
-                if (player.playerError != null || player.playbackState == Player.STATE_IDLE) player.prepare()
+                if (com.mcd.tv.data.MultiviewTile.reopenOnReturn(player.playerError != null || player.playbackState == Player.STATE_IDLE)) player.prepare()
                 player.play()
             }
         }

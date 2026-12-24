@@ -122,8 +122,21 @@ object Library {
         optInt("season"), optInt("episode"),
     )
 
-    fun history(profile: String? = null): List<HistoryEntry> = runCatching {
-        val a = JSONArray(Prefs.json(keyFor("lib_history", profile)).ifBlank { "[]" })
+    /** The last parsed history per storage key, with the text it came from: a read parses again only after a change. */
+    private val parsedHistory = HashMap<String, Pair<String, List<HistoryEntry>>>()
+
+    fun history(profile: String? = null): List<HistoryEntry> {
+        val key = keyFor("lib_history", profile)
+        val raw = Prefs.json(key)
+        synchronized(parsedHistory) { parsedHistory[key]?.let { if (it.first == raw) return it.second } }
+        val list = parseHistory(raw)
+        synchronized(parsedHistory) { parsedHistory[key] = raw to list }
+        return list
+    }
+
+    /** The stored history text as entries, newest first as stored. Bad text gives an empty list. */
+    internal fun parseHistory(raw: String): List<HistoryEntry> = runCatching {
+        val a = JSONArray(raw.ifBlank { "[]" })
         (0 until a.length()).map {
             val o = a.getJSONObject(it)
             HistoryEntry(o.getJSONObject("meta").toMeta(), o.optLong("pos"), o.optLong("dur"), o.optLong("at"))
