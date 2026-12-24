@@ -34,8 +34,9 @@ Any flow with phases (loading, retrying, waiting, failed) follows STATE-MACHINES
 
 - Kotlin unit tests: `bash tools/run-unit-tests.sh`
 - Kotlin syntax (no Android SDK here): tree-sitter-kotlin parse of the changed files. CI builds the APK.
-- Web app: extract the `<script>` blocks of docs/app/index.html and run `node --check`, then `python3 tools/webtest/srv.py &` and `node tools/webtest/qa.mjs` (needs `npm install` in tools/webtest).
-- Bump `const BUILD` in docs/app/index.html on every web change, so phones pick up the new version.
+- Web app: its code is `docs/app/js/*.js` and `docs/app/app.css`; `index.html` holds the markup, `const BUILD` and the script tags. Run `node --check` on each script, then `python3 tools/webtest/srv.py &` and `node tools/webtest/qa.mjs` and `node tools/webtest/sw-qa.mjs` (needs `npm install` in tools/webtest).
+- Run `node tools/webtest/bump-build.mjs` on every web change. It sets `const BUILD` and every `?v=` together, so phones pick up the new version and never mix files of two versions. Web QA fails if they differ.
+- A new script file goes in three places: a `<script src="js/...?v=BUILD">` tag in index.html (order matters: the files share one scope and a file may only use, at load time, what an earlier file defines), `APP_FILES` in `docs/app/sw.js`, and nothing else; `bump-build.mjs --check` compares the two lists.
 
 ## Shipping
 

@@ -28,6 +28,10 @@ jobs:
             python3 -c "import re,sys; s=open(sys.argv[1]).read(); open('/tmp/x.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>', s, re.S)))" "$f"
             node --check /tmp/x.js && echo "ok $f"
           done
+          # The web app's own scripts (split out of index.html in December 2026) and its service worker.
+          for f in docs/app/js/*.js docs/app/sw.js; do node --check "$f" && echo "ok $f"; done
+      - name: One version everywhere (BUILD, every ?v= and the service worker's file list)
+        run: node tools/webtest/bump-build.mjs --check
       - name: Quality fallback unit tests
         run: node tools/webtest/qf-test.mjs
       - name: Guide matching (real channel names; same expected file as the TV's GuideMatchTest) and coverage audit
@@ -45,6 +49,12 @@ jobs:
           python3 srv.py &
           sleep 1
           node qa.mjs
+      - name: Service worker (every file cached, opens offline, never mixes versions)
+        working-directory: tools/webtest
+        run: |
+          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
+          sleep 1
+          node sw-qa.mjs
       - name: Live TV rows in the browser (guide snapshots, pinned Philadelphia games, feeds, A-Z, search)
         working-directory: tools/webtest
         run: |

@@ -75,7 +75,7 @@ Status values:
 | Screen loads | `ui/Common.kt` `Load<T>`, `rememberLoad` | Loading, Ok, Err | explicit (no Empty or Refreshing state; callers add retry keys) | indirect |
 | Settings dialogs | `ui/SettingsScreen.kt` `SettingsDialog?` | sealed | explicit | `SettingsModelTest` |
 
-### Web app (`docs/app/index.html`)
+### Web app (`docs/app/js/*.js`; one file, `docs/app/index.html`, until December 2026)
 
 | Machine | Owner | States | Status | Tests |
 |---|---|---|---|---|

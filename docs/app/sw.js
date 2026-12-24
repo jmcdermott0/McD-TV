@@ -1,4 +1,5 @@
-// Jarvis web app service worker: caches the app shell only, so the app opens fast and installs.
+// Jarvis web app service worker: caches the app shell only (index.html, app.css and the scripts in js/), so the
+// app opens fast and installs.
 // index.html is network-first (updates show up right away). Opening the app waits at most 3 seconds for the
 // network, then uses the cached copy (the page checks for a newer version itself and offers it).
 // API, relay, image and stream requests are never handled or cached here: they go straight to the network.
@@ -9,13 +10,21 @@
 const VERSION = new URL(self.location.href).searchParams.get("v") || "0";
 const PREFIX = "jarvis-shell-";
 const CACHE = PREFIX + VERSION.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 40);
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+// The page's own files. index.html asks for each as "<file>?v=<BUILD>" (see VERSIONED below).
+const APP_FILES = ["./app.css", "./js/core.js", "./js/browse.js", "./js/title-play.js", "./js/live.js", "./js/settings-start.js"];
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", ...APP_FILES];
 const SHELL_TIMEOUT = 3000;
 const scopeUrl = new URL(self.registration.scope);
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache, so the new cache holds the new files.
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+  // The app's own files are fetched with this worker's version in the address, so a CDN that still holds the
+  // last version's copy cannot fill the new cache with it. They are stored without the query.
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => {
+    if (!APP_FILES.includes(u)) return c.add(new Request(u, { cache: "reload" }));
+    return fetch(new Request(u + "?v=" + encodeURIComponent(VERSION), { cache: "reload" }))
+      .then((r) => { if (!r.ok) throw new Error("shell file " + u + " " + r.status); return c.put(u, r); });
+  }))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys()
@@ -60,6 +69,14 @@ self.addEventListener("fetch", (e) => {
   const p = shellPath(e.request);
   if (!p) return;
   if (p === "./index.html") { e.respondWith(shellResponse(e)); return; }
+  if (APP_FILES.includes(p)) {
+    // The app's own files: from this worker's cache only when the page asks for this worker's version. A page of
+    // another version (a newer index.html just came from the network) gets its files from the network, so the
+    // page and its scripts are never of two versions.
+    if (new URL(e.request.url).searchParams.get("v") !== VERSION) return;
+    e.respondWith(caches.open(CACHE).then((c) => c.match(p)).then((r) => r || fetch(e.request)));
+    return;
+  }
   // Icons and manifest: cache first.
   e.respondWith(caches.match(p).then((r) => r || fetch(e.request)));
 });
