@@ -37,7 +37,8 @@ fun QaGalleryScreen(page: Int = 1) {
                 TierLegend()
                 SAMPLE_SOURCES.forEach { name -> SourceRow(sample(name), onClick = {}) }
             }
-            else -> QaGalleryPage2(Modifier.fillMaxWidth())
+            2 -> QaGalleryPage2(Modifier.fillMaxWidth())
+            else -> QaGalleryPage3()
         }
     }
 }
@@ -59,7 +60,7 @@ private fun sample(name: String): RankedStream {
     return RankedStream(src, StreamInfo.parse(src))
 }
 
-/** Page 2: parts of the redesign that need live data to show (added as they are built). */
+/** Page 2: parts that need a live game or focus to show: the Home game banner and the My Guide panel. */
 @Composable
 internal fun QaGalleryPage2(modifier: Modifier = Modifier) {
     val now = 1_800_000_000_000L
@@ -73,7 +74,16 @@ internal fun QaGalleryPage2(modifier: Modifier = Modifier) {
         Text("HOME GAME BANNER", style = hudLabelStyle(12.sp))
         HomeGameBanner(com.mcd.tv.data.HomeBanner.Pick(live, live.away, live.home, 0), "WZDX 54 FOX Huntsville", now, onOpen = {})
         HomeGameBanner(com.mcd.tv.data.HomeBanner.Pick(soon, soon.home, soon.away, 0), "NBC Sports Philadelphia", now, onOpen = {})
-        Text("MULTIVIEW STREAM METER", style = hudLabelStyle(12.sp), modifier = Modifier.padding(top = 10.dp))
+        Text("MY GUIDE PANEL", style = hudLabelStyle(12.sp), modifier = Modifier.padding(top = 10.dp))
+        GuidePreviewSamples()
+    }
+}
+
+/** Page 3: the Multiview stream meter in its four states. */
+@Composable
+internal fun QaGalleryPage3() {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("MULTIVIEW STREAM METER", style = hudLabelStyle(12.sp))
         Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
             Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 StreamMeter(tiles = 4, max = 1)

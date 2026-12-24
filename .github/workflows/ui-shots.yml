@@ -1,6 +1,6 @@
 # Screenshots of chosen screens, in about 15 minutes: builds the APK, starts it in the Android TV emulator and
 # opens each screen named in "screens" ("--es screen <name>", the same hook the full QA uses). Use it to see a
-# change to the look before the 50-minute QA run. "gallery" and "gallery:2" show sample parts that need addons
+# change to the look before the 50-minute QA run. "gallery", "gallery:2" and "gallery:3" show sample parts that need addons
 # or a provider account on a real TV (ui/QaGallery.kt). "playlist" loads the QA playlist first, so Live TV and
 # Multiview have channels. Run from the Actions tab or: gh api .../workflows/ui-shots.yml/dispatches.
 name: UI shots
@@ -14,7 +14,7 @@ on:
     inputs:
       screens:
         description: "Screens to open, separated by spaces"
-        default: "gallery gallery:2 live live:guide multiview"
+        default: "gallery gallery:2 gallery:3 live live:guide multiview"
       playlist:
         description: "Load the QA playlist first"
         type: boolean
@@ -51,7 +51,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           # A push takes every screen, for a pass over the whole look.
-          SCREENS: ${{ inputs.screens || 'gallery gallery:2 home live live:guide multiview games browse library history genres sports search services profiles settings' }}
+          SCREENS: ${{ inputs.screens || 'gallery gallery:2 gallery:3 home live live:guide multiview games browse library history genres sports search services profiles settings' }}
           # A push has no inputs, and an empty input counts as false in a comparison, so ask for the event too.
           PLAYLIST: ${{ (github.event_name == 'workflow_dispatch' && inputs.playlist == false) && 'false' || 'true' }}
         with:

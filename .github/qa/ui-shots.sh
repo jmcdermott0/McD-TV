@@ -17,20 +17,10 @@ fi
 for s in $SCREENS; do
   n="${s//:/-}"
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --es screen "$s" >/dev/null
-  case "$s" in live:guide) sleep 40 ;; live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac
+  case "$s" in live:guide) sleep 40 ;; live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac # My Guide is built after the playlist loads
   adb exec-out screencap -p > "shots-out/$n.png"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "shots-out/$n.xml" >/dev/null 2>&1
   echo "shot $n"
-  if [ "$s" = "live:guide" ]; then
-    # Into the grid, so the picture shows the panel for a show in focus.
-    # The deep link opens with no focus. The first two keys put it on the Multiview button at the top of the
-    # rail, with My Guide still open. (Going down the rail would pass What's On, which takes the focus into its
-    # own rows.) From the button: right to the group chips, down to the first show.
-    for k in DPAD_RIGHT DPAD_DOWN DPAD_RIGHT DPAD_DOWN; do adb shell input keyevent $k; sleep 2; done
-    sleep 2
-    adb exec-out screencap -p > "shots-out/$n-focus.png"
-    echo "shot $n-focus"
-  fi
 done
 adb logcat -d -s AndroidRuntime:E | tail -40 > shots-out/crashes.txt
 exit 0

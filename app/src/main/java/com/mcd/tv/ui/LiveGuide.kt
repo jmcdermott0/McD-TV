@@ -372,6 +372,25 @@ private fun GuideCell(
     }
 }
 
+/**
+ * The panel with fixed samples, for the screenshot page (ui/QaGallery.kt): a live game half way through, and a
+ * show for this profile that ends soon. Focus in My Guide cannot be reached by a deep link.
+ */
+@Composable
+internal fun GuidePreviewSamples() {
+    val now = 1_800_000_000_000L
+    val min = 60_000L
+    val fox = Channel("WZDX 54 FOX Huntsville", null, "Locals", "http://127.0.0.1/none")
+    val game = Programme("NFL Football: Philadelphia Eagles at Dallas Cowboys", now - 85 * min, now + 110 * min, "Division game from AT&T Stadium.", live = true)
+    val news = Programme("WZDX News at 9", now + 110 * min, now + 140 * min, "")
+    val poker = Programme("World Series of Poker: Main Event", now - 50 * min, now + 10 * min, "The final table plays down to a winner.")
+    val next = Programme("Poker After Dark", now + 10 * min, now + 70 * min, "High-stakes cash game from Las Vegas.")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GuidePreview(FocusedShow(fox, fox.name, game, 0.6, news), now)
+        GuidePreview(FocusedShow(fox, "PokerGO", poker, 1.0, next), now)
+    }
+}
+
 /** The small red LIVE tag (a game that is on now). */
 @Composable
 private fun LiveTag() {
@@ -389,7 +408,7 @@ private fun LiveTag() {
 @Composable
 private fun GuidePreview(f: FocusedShow?, now: Long) {
     Column(
-        Modifier.fillMaxWidth().height(108.dp).clip(HudShapeSmall).background(McdColors.Card)
+        Modifier.fillMaxWidth().height(112.dp).clip(HudShapeSmall).background(McdColors.Card)
             .border(1.dp, McdColors.Line.copy(alpha = 0.6f), HudShapeSmall).padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         if (f == null) {
