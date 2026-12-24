@@ -44,9 +44,21 @@ class EndpointsTest {
         }
     }
 
-    @Test fun oneRelayAndNoNetlify() {
-        assertEquals(listOf("${Endpoints.RELAY}/iptv"), Endpoints.IPTV_RELAYS)
-        assertFalse(Endpoints.RELAY.contains("netlify"))
+    /**
+     * Two relays on two different hosts. On December 24, 2026 the list was cut to the Cloudflare relay alone,
+     * on the evidence that the Netlify one had served nothing for a day. That morning the provider refused the
+     * house and Cloudflare, only Netlify answered, and Live TV was empty on every updated TV.
+     */
+    @Test fun theChannelListHasASecondRelayOnAnotherHost() {
+        assertEquals(listOf("${Endpoints.RELAY}/iptv", "${Endpoints.RELAY_FALLBACK}/iptv"), Endpoints.IPTV_RELAYS)
+        val hosts = Endpoints.IPTV_RELAYS.map { java.net.URI(it).host }
+        assertEquals(2, hosts.toSet().size)
+        assertTrue(hosts[0].endsWith("workers.dev"))
+        assertFalse(hosts[1].endsWith("workers.dev"))
+        // The phone app keeps the same two, in the same order.
+        val web = repoFile("docs/app/js/live.js").readText()
+        assertTrue(web.contains("const IPTV_RELAY_URLS = [JARVIS_RELAY + \"/iptv\", JARVIS_RELAY_FALLBACK + \"/iptv\"];"))
+        assertTrue(repoFile("docs/app/js/core.js").readText().contains("const JARVIS_RELAY_FALLBACK = \"${Endpoints.RELAY_FALLBACK}\";"))
         assertFalse(Endpoints.WALL.contains("netlify"))
     }
 }
