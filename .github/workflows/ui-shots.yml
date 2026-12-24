@@ -51,7 +51,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           SCREENS: ${{ inputs.screens || 'gallery gallery:2 live multiview' }}
-          PLAYLIST: ${{ inputs.playlist == false && 'false' || 'true' }}
+          # A push has no inputs, and an empty input counts as false in a comparison, so ask for the event too.
+          PLAYLIST: ${{ (github.event_name == 'workflow_dispatch' && inputs.playlist == false) && 'false' || 'true' }}
         with:
           api-level: 30
           arch: x86_64

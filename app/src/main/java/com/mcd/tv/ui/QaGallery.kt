@@ -2,6 +2,7 @@ package com.mcd.tv.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,13 +36,6 @@ fun QaGalleryScreen(page: Int = 1) {
                 Text("SOURCES", style = hudLabelStyle(12.sp))
                 TierLegend()
                 SAMPLE_SOURCES.forEach { name -> SourceRow(sample(name), onClick = {}) }
-                Text("MULTIVIEW STREAM METER", style = hudLabelStyle(12.sp), modifier = Modifier.padding(top = 10.dp))
-                Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    StreamMeter(tiles = 4, max = 1)
-                    StreamMeter(tiles = 1, max = 1)
-                    StreamMeter(tiles = 4, max = 2)
-                    StreamMeter(tiles = 2, max = 0)
-                }
             }
             else -> QaGalleryPage2(Modifier.fillMaxWidth())
         }
@@ -68,7 +62,27 @@ private fun sample(name: String): RankedStream {
 /** Page 2: parts of the redesign that need live data to show (added as they are built). */
 @Composable
 internal fun QaGalleryPage2(modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Nothing here yet.", color = McdColors.Muted, fontSize = 15.sp)
+    val now = 1_800_000_000_000L
+    fun team(nick: String, abbr: String, score: String) =
+        com.mcd.tv.data.TeamLine(id = abbr, name = nick, short = nick, abbr = abbr, nickname = nick, location = "", logo = null, score = score, record = "")
+    fun game(state: String, detail: String, startIn: Long, home: com.mcd.tv.data.TeamLine, away: com.mcd.tv.data.TeamLine, league: com.mcd.tv.data.League) =
+        com.mcd.tv.data.Game(id = "1", league = league, state = state, detail = detail, startMs = now + startIn, timeTbd = false, home = home, away = away, broadcasts = listOf("FOX"))
+    val live = game("in", "Q3 8:42", 0, team("Cowboys", "DAL", "17"), team("Eagles", "PHI", "24"), com.mcd.tv.data.League.NFL)
+    val soon = game("pre", "", 12 * 60_000L, team("Flyers", "PHI", ""), team("Rangers", "NYR", ""), com.mcd.tv.data.League.NHL)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("HOME GAME BANNER", style = hudLabelStyle(12.sp))
+        HomeGameBanner(com.mcd.tv.data.HomeBanner.Pick(live, live.away, live.home, 0), "WZDX 54 FOX Huntsville", now, onOpen = {})
+        HomeGameBanner(com.mcd.tv.data.HomeBanner.Pick(soon, soon.home, soon.away, 0), "NBC Sports Philadelphia", now, onOpen = {})
+        Text("MULTIVIEW STREAM METER", style = hudLabelStyle(12.sp), modifier = Modifier.padding(top = 10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+            Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                StreamMeter(tiles = 4, max = 1)
+                StreamMeter(tiles = 1, max = 1)
+            }
+            Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                StreamMeter(tiles = 4, max = 2)
+                StreamMeter(tiles = 2, max = 0)
+            }
+        }
     }
 }
