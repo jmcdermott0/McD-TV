@@ -393,16 +393,37 @@ private fun MultiviewSetupPage(
                     "While watching: arrows move between tiles, OK plays that tile's sound, hold OK or press ☰ Menu for options.",
                     color = McdColors.Muted, fontSize = 13.sp,
                 )
-                Text(
-                    "Many IPTV providers only allow one or two streams at the same time. If a tile can't play, try fewer channels.",
-                    color = McdColors.Amber.copy(alpha = 0.85f), fontSize = 13.sp,
-                )
+                // Stream meter: how many of the picked channels the provider account can play at once.
+                StreamMeter(tiles = filled, max = M3u.maxConnections)
             }
         }
     }
 }
 
 /** Preview of the layout: one card per tile ("+ Add channel" when empty). */
+/**
+ * "4 TILES · 1 PROVIDER STREAM", a bar with one piece per picked channel (cyan = the account can play it,
+ * amber = beyond its limit) and one plain sentence. Numbers come from the playlist (com.mcd.tv.data.StreamSlots).
+ */
+@Composable
+private fun StreamMeter(tiles: Int, max: Int) {
+    val covered = com.mcd.tv.data.StreamSlots.covered(tiles, max)
+    val over = com.mcd.tv.data.StreamSlots.over(tiles, max)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (tiles > 0) {
+            Text(com.mcd.tv.data.StreamSlots.label(tiles, max), style = hudLabelStyle(12.sp))
+            Row(Modifier.fillMaxWidth().height(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(covered) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Cyan)) }
+                repeat(over) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Amber.copy(alpha = 0.55f))) }
+            }
+        }
+        Text(
+            com.mcd.tv.data.StreamSlots.note(tiles, max),
+            color = if (over > 0 || max <= 0) McdColors.Amber.copy(alpha = 0.85f) else McdColors.Muted, fontSize = 13.sp,
+        )
+    }
+}
+
 @Composable
 private fun SetupTiles(
     index: LiveIndex,

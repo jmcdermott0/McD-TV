@@ -48,6 +48,16 @@ Ranked upgrades from the October 2026 review by the four focus agents (.claude/a
 - Tests: updater rules on a real release answer, Multiview tile phase, join-with-a-code rules, start rules (`UpdateRulesTest`, `MultiviewTileTest`, `HouseJoinRulesTest`, `StartRulesTest`).
 - `tools/mcd-server`: Wall feed builder, TV updates over adb, status page. Written and tested as far as possible off the machine; not installed on McD-Server yet.
 
+## Night Ops redesign: what is left (design canvas "Jarvis UI Overhaul")
+
+Done December 23: the quality letter (S, A, B, C) on the TV Sources screen (`SourceTier`), and the stream meter on the Multiview setup page (`StreamSlots`, from the playlist's `max_connections`).
+
+1. Home banner for a live game of a favorite team (board "Main"). Needs the Games matcher on Home without extra ESPN requests. M
+2. Live TV guide restyle: group chips over a preview (board "Live guide"). L
+3. Multiview: the channel picker laid out like My Guide, the stream meter on the playing screen, and the "this tile needs your provider stream, swap" card (board "Multiview"). M
+4. The quality letter on the web app's Sources page (`docs/app/js/title-play.js` still shows stars). S
+5. One pass for the same layout on every screen, starting with the Multiview picker and the Live TV screen. M
+
 ## State machines (open items from the November 9 audit; details in STATE-MACHINES.md)
 
 1. Web VOD player (`renderPlayer`) as a pure reducer with shared vectors, like QF: `brokenDone` means two things, and `started` and `goodT` are not reset per candidate. L
