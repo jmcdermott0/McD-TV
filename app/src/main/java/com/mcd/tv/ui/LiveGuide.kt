@@ -389,7 +389,7 @@ private fun LiveTag() {
 @Composable
 private fun GuidePreview(f: FocusedShow?, now: Long) {
     Column(
-        Modifier.fillMaxWidth().height(98.dp).clip(HudShapeSmall).background(McdColors.Card)
+        Modifier.fillMaxWidth().height(108.dp).clip(HudShapeSmall).background(McdColors.Card)
             .border(1.dp, McdColors.Line.copy(alpha = 0.6f), HudShapeSmall).padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         if (f == null) {
