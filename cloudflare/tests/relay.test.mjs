@@ -1,4 +1,4 @@
-// Relay Worker checks under wrangler dev (run-local.sh): semantics copied from rd-proxy/netlify/functions/*.mts.
+// Relay Worker checks under wrangler dev (run-local.sh): same answers as the Netlify functions it replaced (removed from the repo in December 2026).
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 const B = process.argv[2] || "http://127.0.0.1:8787"

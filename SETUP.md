@@ -2,13 +2,15 @@
 
 Do these steps once. Total time: about 30 minutes. Most of it is waiting for the first build.
 
+This is the first-time setup. The project is already set up at `github.com/jmcdermott0/McD-TV`; for how changes ship today, read "Shipping" in HANDOFF.md.
+
 ## Part 1. Put the project on GitHub (Mac)
 
 1. Go to **github.com** and create a free account. Skip this step if you have one.
 2. Download **GitHub Desktop** from **desktop.github.com**. Install it and sign in.
 3. In your browser, open the GitHub tab. The new-repository form is already filled in (name **McD-TV**, Public). Click **Create repository**.
 4. In GitHub Desktop, click **File > Add Local Repository**. Choose the **McD TV** folder on your Desktop. Click **Add Repository**.
-   The project is already a repository, its commits are ready, and it already points at `github.com/JFortress0/McD-TV`.
+   The project is already a repository, its commits are ready, and it already points at `github.com/jmcdermott0/McD-TV`.
 5. Click **Push origin** (or **Publish branch**) at the top.
 
 > **Why public?** The Downloader app on the Fire Stick cannot sign in to GitHub. It can only download from a public repository. The code holds no passwords or account keys. Your signing key stays on your Mac and in a GitHub secret. Your Real-Debrid key goes into the app on the TV, never into the code.
@@ -19,7 +21,7 @@ This key lets each new APK install over the old one.
 
 1. In Finder, open **Desktop > McD TV > keystore**.
 2. Open **KEYSTORE_BASE64.txt** with TextEdit. Press **Cmd+A**, then **Cmd+C**.
-3. In your browser, open your repository: `github.com/JFortress0/McD-TV`.
+3. In your browser, open your repository: `github.com/jmcdermott0/McD-TV`.
 4. Click **Settings** (top bar of the repository).
 5. In the left menu, click **Secrets and variables > Actions**.
 6. Click **New repository secret**.
@@ -47,7 +49,7 @@ Do steps 1 to 4 one time only.
 3. Open **Developer Options > Install unknown apps**.
 4. Set **Downloader** to **ON**.
 5. Open **Downloader**. In the URL box, type:
-   `https://github.com/JFortress0/McD-TV/releases/latest/download/McD-TV.apk`
+   `jmcdermott0.github.io/McD-TV/get`
 6. Select **Go**. The download starts.
 7. Select **Install**, then **Open**. The intro plays.
 8. Downloader asks to delete the APK file. Select **Delete**. The app stays installed.
@@ -56,11 +58,9 @@ Tip: Downloader saves the URL. Next time, open Downloader and select the same UR
 
 ## Part 5. Update the app later
 
-1. Ask Claude for a change. Claude edits the files in your McD TV folder.
-2. In GitHub Desktop, type a short summary and click **Commit to main**.
-3. Click **Push origin**.
-4. Wait for the build to finish (Actions tab, green check mark).
-5. On the Fire Stick, open Downloader and download the same URL again. Select **Install**.
+1. Ask Claude for a change. Claude makes it as a pull request, checks it and merges it. GitHub builds a new release.
+2. Each TV finds the release by itself. A Google TV installs it without asking. A Fire TV shows **Update Jarvis** on Home: select it and press **Install**.
+3. To update by hand, open Downloader and download the same address again.
 
 ## Part 6. Connect your sources (on the TV)
 

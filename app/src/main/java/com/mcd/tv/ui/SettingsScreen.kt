@@ -698,7 +698,7 @@ private fun AboutCategory(ctx: SettingsCtx, changed: () -> Unit) {
     InfoRow("Build", com.mcd.tv.BuildConfig.VERSION_CODE.toString())
     InfoRow("Device", remember { HouseSync.platform() + "  ·  " + android.os.Build.MODEL.orEmpty() })
     SettingsSection("Help")
-    SettingsNote("To install Jarvis on another TV, open Downloader and enter jfortress0.github.io/McD-TV/get.")
+    SettingsNote("To install Jarvis on another TV, open Downloader and enter ${com.mcd.tv.data.Endpoints.INSTALL_ADDRESS}.")
     SettingsNote("To add addons, playlists or keys, open Addons and Live TV and scan the code with your phone.")
     SettingsSection("Recent errors")
     val errors = remember { RecentErrors.recent() }

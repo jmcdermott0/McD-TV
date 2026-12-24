@@ -10,6 +10,6 @@ Know these:
 - The TV may be off or unreachable. Never wait silently: show what failed and what to do.
 - VPNs and iCloud Private Relay block Torrentio and IPTV providers. Say so when an addon or provider doesn't answer.
 - Big files (4K, 15 GB and up) go to VLC. Smaller ones play in the app through Real-Debrid's phone version.
-- The house store (rd-proxy house.mts, resume.mts) lets the phone sync with every TV, whichever is on.
+- The house store (cloudflare/relay: `/house`, `/resume`) lets the phone sync with every TV, whichever is on.
 
 Bump `const BUILD` on every change. Run `node --check` on the scripts and tools/webtest/qa.mjs before you hand back. Report what changed and how you tested it.

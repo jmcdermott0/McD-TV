@@ -2,7 +2,7 @@
 
 Read this first when you pick the project up in a new session. It records the current state, how the pieces fit and what comes next. `CONFIG-MAP.md` lists every setting: where it is entered, stored and synced. `STATE-MACHINES.md` lists every flow with phases (player, update, house sync, sign-ins, web relay...), its states, owner, tests and what is still open.
 
-Last updated: 2026-11-09.
+Last updated: 2026-12-23.
 
 ## Names that must not change
 
@@ -12,15 +12,18 @@ The app was called "McD TV" and is now "Jarvis". Only the visible name changed. 
 - SharedPreferences file `mcdtv_settings` and every preference key.
 - ntfy topics `mcdtv-<id>-in`, `mcdtv-<id>-out` and `mcdtv-<house id>-house`.
 - Browser storage keys `mcdtv_*` on the Control page and web app.
-- Repo `github.com/JFortress0/McD-TV`, Pages site `jfortress0.github.io/McD-TV`, release files `McD-TV.apk` and `McD-TV-v0.2.N.apk` (old install links point at them).
+- Repo `github.com/jmcdermott0/McD-TV`, Pages site `jmcdermott0.github.io/McD-TV`, release files `McD-TV.apk` and `McD-TV-v0.2.N.apk` (old install links point at them).
 
 ## Current state
 
-- **Install / update:** Downloader app, address `jfortress0.github.io/McD-TV/get`. It redirects to `releases/latest/download/Jarvis.apk`. Guide for every device: `docs/install.html`.
+- **Install / update:** Downloader app, address `jmcdermott0.github.io/McD-TV/get`. It redirects to `releases/latest/download/Jarvis.apk`. Guide for every device: `docs/install.html`.
 - **TMDB:** built into each APK from the GitHub secret `TMDB_API_KEY`. A key saved on the Control page wins.
 - **MDBList (IMDb and Rotten Tomatoes scores):** secret `MDBLIST_API_KEY` or the Control page.
 - **Ask Jarvis:** needs a Jarvis key on the Control page. The key is stored on the TV and shared only with linked TVs (HouseSync, encrypted). The UI never names the model provider.
-- **Local copy:** `~/Desktop/McD TV` on J's MacBook Air is a git repo. J pushes with GitHub Desktop.
+- **Shipping:** every change goes in as a pull request on `github.com/jmcdermott0/McD-TV`, CI runs, the PR is merged, and Build APK publishes the Release that the TVs install. Cloud sessions attach the repo with push access and use `git` and `gh api`. The old ways (GitHub Desktop from `~/Desktop/McD TV`, the GitHub upload page in Chrome, patches in GitHub issues) are retired.
+- **Addresses:** `data/Endpoints.kt` holds every address the TV app uses (Control page, install address, release check, relay, Wall). `EndpointsTest` fails the build if a page or doc still names an old account. The repo moved from JFortress0 to jmcdermott0 in October 2026 and GitHub Pages does not redirect, so a stale name is a dead link.
+- **Hosting:** the relay and the Wall are Cloudflare Workers on the free plan (`cloudflare/`, limits in CLAUDE.md). The Netlify account is active (Netlify support confirmed it on December 18, 2026; the December 15 lockout was a sign-in problem), but nothing uses it: its two sites had no Jarvis requests on December 23, and the Netlify fallback and the `rd-proxy/` and `wall/` folders were removed that day. The old sites can be deleted once every TV has opened the Wall at least once on a December build (the first Wall key registration proves itself to the old site, see `cloudflare/README.md`).
+- **McD-Server:** the MacBook Air in the office that never sleeps (`johns-macbook-air-2.local`). It serves the Huntsville guide on port 8787 (`tools/house-guide`). `tools/mcd-server` adds the Wall feed builder, TV updates over adb and a status page on port 8788; see its README for the install state. J's other MacBook Air (`Johns-MacBook-Air`, the desk Mac) is not McD-Server: it holds the adb key the TVs allowed in October 2026 and the `~/Documents/TV-debloat` scripts.
 - **Secrets:** the signing key is in `keystore/` (git-ignored) and in the GitHub secret `KEYSTORE_BASE64`. Never commit `keystore/`.
 
 - **Night Ops look (Nov 16, 2026):** near-black ground, chamfered edges, arc cyan (#2EE6FF) for focus and progress, red (#FF3045) only for live. Fonts: Saira Condensed (display, `hud_display_*`) and Barlow Semi Condensed (body, `hud_text_*`), both SIL OFL. Theme tokens stay in `ui/Theme.kt` (`McdColors`) and `ui/Hud.kt`; the web app's "Night Ops skin" block overrides the older HUD block. Design canvas: the "Jarvis UI Overhaul" artifact.
@@ -88,7 +91,7 @@ A back stack of `Screen` objects. Each entry keeps its own saved state, so Back 
 - Messages go through ntfy.sh. The page posts to `mcdtv-<id>-in`; the TV answers on `mcdtv-<id>-out`.
 - Each message is `"v1:" + base64url(iv(12) || AES-256-GCM(deflate-raw(JSON)))`. The relay only sees random bytes.
 - Commands include `hello`, `set` (settings), `house_join`, `house_leave`, `magnet`, `web_init`, `rd_resolve`, `progress`, `ask`, `open`, `play`, `watchlist`, `profile_photo` and `profile_photo_get`.
-- Browsers can't call the Real-Debrid API: it sends no CORS headers. The web app's Play here uses one of two routes. (1) The device signed in to Real-Debrid itself (Settings > Real-Debrid on this device). Its calls go through `rd-proxy/`, a Netlify function at `jarvis-rd.netlify.app` that adds CORS headers and stores nothing. (2) Otherwise it sends `rd_resolve` to the TV, the TV makes the RD calls and sends back playable links. The TV's RD token never leaves the TV.
+- Browsers can't call the Real-Debrid API: it sends no CORS headers. The web app's Play here uses one of two routes. (1) The device signed in to Real-Debrid itself (Settings > Real-Debrid on this device). Its calls go through the relay Worker (`cloudflare/relay`, `/rd/*`), which adds CORS headers and stores nothing. (2) Otherwise it sends `rd_resolve` to the TV, the TV makes the RD calls and sends back playable links. The TV's RD token never leaves the TV.
 - "New link" in Phone & Computer Setup makes a new id and key, which disconnects old devices.
 - **Who each TV is (October 18, 2026):** every TV has a per-device name, pref `tv_label` (TV Settings > This TV, or the Control page > This TV; never a HouseSync shared key), and a platform from the real maker and model (`data/TvIdentity.kt`: a known-model table with real models only, else Amazon = "Fire TV", Google or Chromecast = "Google TV", else "Android TV"). `tv_link` on the house topic carries `label`, `platform`, `maker`, `model` and `version`; `state` and `web_init` carry `device_id`, `tv_label`, `platform`, `model`, `version` and `now_playing`. Phones keep every TV in `mcdtv_tvs` as `{id, key, name, house, dev, label, platform, model, version, seen}` (name = label, else platform). The web app's header pill names the linked TV and, with more than one TV known, opens a TV picker; Play on TV and Open on TV go to the linked TV's own topic and carry `to: <device id>`, which every other TV ignores. Nothing is ever broadcast.
 - **Now playing:** `data/NowPlaying.kt` is set by `PlayerScreen`; HouseSync posts `{"type":"tv_status","from","name","label","platform","now":{media,id,name,season,episode,playing,position_ms,duration_ms,ts}|null,"ts"}` on the house topic on play, pause, stop or a new title only, at most once per 10 s (a change inside the gap goes out when the gap ends). No position-only updates: phones count forward from the last event while it says playing. `state` and `web_init` also carry `now_playing`. The web app reads the house topic once (cached 60 s, newest per device id) when Settings or the TV picker opens. No polling loop.
@@ -103,8 +106,8 @@ A back stack of `Screen` objects. Each entry keeps its own saved state, so Back 
 ### Jarvis Wall (`wall/`, `data/Wall.kt`, `ui/WallScreen.kt`)
 
 - Photo frame plus merged family calendar for a wall TV (a Fire Stick in the Hisense Roku TV's HDMI port). QA screen `wall`.
-- `wall/` is a separate Netlify project, `jarvis-wall.netlify.app`, base directory `wall`. `/api/feed` merges the iCal links in the env var `WALL_CALENDARS` (they never leave Netlify) and adds Open-Meteo weather. `/api/photos` keeps photos in Netlify Blobs; the phone page at `/` uploads them. See `wall/README.md`.
-- Keys: `WALL_KEY` (read only, goes on the Control page) and `UPLOAD_CODE` (photo page). Prefs `wall_url` and `wall_key` sync between linked TVs. `wall_start` (open straight into the Wall) and `wall_cache` (last feed) are per TV.
+- The Wall server is the Worker `jarvis-wall` (`cloudflare/wall`, see `cloudflare/README.md`). `/api/feed` serves the feed that the feed builder pushed: calendars merged from the saved iCal links plus Open-Meteo weather. The builder is `.github/workflows/wall-feed-build.yml` (one run builds every 10 minutes for about 5 hours, then starts the next run) and, once installed, McD-Server (`tools/mcd-server`). `/api/photos` keeps photos in KV; the phone page at `/` uploads them.
+- Keys: none to type. The read key and the upload key are made from the house key (`data/WallAuth.kt`); the Worker keeps only their hashes. Pref `wall_url` syncs between linked TVs. `wall_start` (open straight into the Wall) and `wall_cache` (last feed) are per TV.
 - Screen: photo on the left 62%, clock, weather, agenda and a "Due soon" box (calendars of kind `school`) on the right. Minute 9 of every 10 shows the month grid. OK switches views (holds 10 minutes), LEFT / RIGHT change photo. Dims 11 PM to 6 AM.
 - Screen on (October 19, 2026): while `Screen.Wall` is anywhere in the back stack, `App()` holds `ScreenAwake.WALL`. `KeepAwakeGuard` (`data/KeepAwake.kt`, tested in `KeepAwakeTest` and `KeepAwakeGuardTest`) sets FLAG_KEEP_SCREEN_ON on the MainActivity window, sets it again on resume, and checks it once a minute. A lapse is put back and logged (logcat tag `JarvisAwake`, and Settings > About and help), as is Jarvis leaving the front while the Wall is up. Screens never toggle `LocalView.keepScreenOn`: that flag is shared by every screen. After a rebuild, `onSaveInstanceState` reopens the Wall, ahead of any deep link. The manifest handles `colorMode`, `density`, `fontScale` and other display changes. Emulator check: QA step 4w. Soak test: `tools/soak/WALL_SOAK.md` and `tools/soak/wall-soak.sh`.
 - Why the Wall stopped (October 20, 2026): `data/WallWatch.kt` (pure, tested in `WallWatchTest`) and `data/WallRecorder.kt` keep evidence: a beat at each self-check (pref `wall_beat`: time, process ID, Wall up, in front, screen on, last remote key), how Jarvis last left the front (`wall_left`: screen on or off), a crash on the way down (`wall_crash`), screen on and off events, and gaps between self-checks. On the next start, a new process ID means the old one ended: Jarvis writes "The Wall stopped..." with the cause (Android's exit reason on Fire OS 8) to Settings > About and help and logcat, and reopens the Wall if Jarvis ended while it was in front. Android TV's `attentive_timeout` turns the TV off after a time with no remote use even with keep-screen-on (QA step 4x shows it); Jarvis logs the TV's sleep settings when the Wall opens and warns in Settings > Jarvis Wall. Fix it on the TV, see `tools/soak/WALL_SOAK.md`.
@@ -124,8 +127,9 @@ A back stack of `Screen` objects. Each entry keeps its own saved state, so Back 
 
 - Push to `main`, or "Run workflow" in the Actions tab. `build.yml` runs unit tests, builds a signed release APK and publishes a Release (about 2 minutes). Version is `0.2.<run number>`; the version code is the run number.
 - `qa.yml` runs the APK in an Android TV emulator (`.github/qa/run-qa.sh`): screens open and show the right text, setup page, relay end to end, a sample M3U, remote navigation, crash and freeze checks. Results are in the run summary and the `qa-results` artifact.
-- Pushes that only touch `docs/`, Markdown, `rd-proxy/`, `tools/webtest/` or `.claude/` skip the APK build and emulator QA. Changes to `docs/` run Web QA instead (`.github/workflows/web-qa.yml`). A newer push cancels a run in progress.
-- Cloud sessions cannot reach Google Maven, so they cannot build. CI is the build. Before pushing, syntax-check Kotlin with `tree-sitter-kotlin` (pip) and web scripts with `node --check`.
+- Pushes that only touch `docs/`, Markdown, `cloudflare/`, `tools/webtest/`, `tools/mcd-server/` or `.claude/` skip the APK build and emulator QA. Changes to `docs/` run Web QA instead (`.github/workflows/web-qa.yml`). A newer push cancels a run in progress.
+- Cloud sessions can build since December 2026: install the Android command-line tools (platform 35, build-tools 35) and run `./gradlew assembleRelease testReleaseUnitTest`. If the SDK download is blocked, fall back to `bash tools/run-unit-tests.sh` and a `tree-sitter-kotlin` parse; CI is then the first real build. Check web scripts with `node --check`.
+- Before a merge, run Build APK and QA on the branch from the Actions tab or `gh api .../dispatches` (a branch run makes a test APK and no Release).
 - Web app tests: `python3 tools/webtest/srv.py &` then `node tools/webtest/qa.mjs`.
 
 ## House rules
@@ -136,6 +140,6 @@ A back stack of `Screen` objects. Each entry keeps its own saved state, so Back 
 
 ## Open items
 
-1. **Netlify budget:** relay deploys cost 15 credits each (300 a month on the free plan). See CLAUDE.md. The old account server (`server/`) was removed in October 2026; HouseSync, ProfileSync and the house store replace it.
+1. **Free plan limits:** see CLAUDE.md (Cloudflare Workers Free). The old account server (`server/`) was removed in October 2026; HouseSync, ProfileSync and the house store replace it.
 2. **Next features:** see BACKLOG.md (ranked upgrades from the October 2026 review, by area).
 3. **Housekeeping:** update GitHub Actions versions (Node 20 deprecation warnings).

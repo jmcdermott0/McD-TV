@@ -1044,10 +1044,8 @@ const contFor = (type, id) => lists().cont.find((r) => r.type === type && +r.id 
 function saveInit() { if (S.init) { LS.set(INIT_KEY, JSON.stringify(S.init)); if (typeof backupAddons === "function") backupAddons(); } }
 
 // ---------- Jarvis relay address ----------
-// The relay moved from Netlify (jarvis-rd) to Cloudflare Workers in December 2026 (cloudflare/relay in the repo).
-// Same paths and answers. JARVIS_RELAY_OLD is only a second try for the IPTV channel list while the old site answers.
+// The relay runs on Cloudflare Workers (cloudflare/relay in the repo).
 const JARVIS_RELAY = "https://jarvis-relay.jmcdermott0.workers.dev";
-const JARVIS_RELAY_OLD = "https://jarvis-rd.netlify.app";
 // The Wall (photo frame and family calendar), cloudflare/wall. Its keys are made from the house key, the same way
 // the TV makes them (app/.../data/WallAuth.kt), so nobody keeps a Wall key or upload code.
 const JARVIS_WALL = "https://jarvis-wall.jmcdermott0.workers.dev";
@@ -4733,7 +4731,7 @@ async function renderList(v, tok, tab) {
 // (data/LiveCatalog.kt) sorts channels into sections. Playlist links and stream URLs carry your
 // account details: they are never shown on screen and never logged.
 // =====================================================================================
-const IPTV_RELAY_URLS = [JARVIS_RELAY + "/iptv", JARVIS_RELAY_OLD + "/iptv"];
+const IPTV_RELAY_URLS = [JARVIS_RELAY + "/iptv"];
 /** One IPTV relay call: each relay in turn until one answers 2xx. Returns the last answer when none does. Never logs the link. */
 async function iptvRelayFetch(query, opts) {
   let last = null;
@@ -7249,7 +7247,7 @@ function setTvsHTML() {
     </section>
     <section class="sgroup"><h2>${S.link ? "Link a different TV" : "Link a TV"}</h2>
       <p class="muted">Paste the Jarvis link from a TV's Phone &amp; Computer Setup page.</p>
-      ${replaceBox(S.link ? "Paste a link" : "Paste a Jarvis link", `<input id="pasteLink" type="text" placeholder="https://jfortress0.github.io/McD-TV/#…" autocomplete="off" aria-label="Jarvis link"><button class="btn small primary" data-act="paste">Link</button>`, !S.link)}
+      ${replaceBox(S.link ? "Paste a link" : "Paste a Jarvis link", `<input id="pasteLink" type="text" placeholder="https://jmcdermott0.github.io/McD-TV/#…" autocomplete="off" aria-label="Jarvis link"><button class="btn small primary" data-act="paste">Link</button>`, !S.link)}
     </section>
     ${S.link ? `<section class="sgroup danger"><h2>Unlink</h2><p class="muted">This browser stops sending to your TV. The TV and its settings stay as they are.</p>
       <div class="rowf"><button class="btn small danger" data-act="unpair">Unlink this browser</button></div></section>` : ""}`;
@@ -7589,7 +7587,7 @@ function renderPair(v) {
       </ol>
       <p class="muted">On a computer: on the Control page tap <b>Copy link</b>, then paste it here.</p>
       <label for="pasteLink">Jarvis link</label>
-      <div class="rowf"><input id="pasteLink" type="text" placeholder="https://jfortress0.github.io/McD-TV/#…" autocomplete="off"><button class="btn small primary" data-act="paste">Link</button></div>
+      <div class="rowf"><input id="pasteLink" type="text" placeholder="https://jmcdermott0.github.io/McD-TV/#…" autocomplete="off"><button class="btn small primary" data-act="paste">Link</button></div>
     </div>
     <div class="panel"><h2>No TV nearby?</h2><p class="muted">You can browse with your own free TMDB key. Play on TV needs a linked TV.</p>
       <a class="btn small" href="#/settings">Add a TMDB key</a></div></div>`;
@@ -7812,7 +7810,7 @@ document.addEventListener("click", async (e) => {
 // to the screen, compare BUILD with the published page. A new version reloads at once only when nothing is going
 // on. During playback, a source lookup, Real-Debrid sign-in or the hand-off question it waits: a small "Update
 // ready" button shows instead, and the update applies on the next quiet moment (a page change or a return to the app).
-const BUILD = "2026-12-15.2";
+const BUILD = "2026-12-23.1";
 let lastUpdateCheck = 0, updateReady = "";
 function updateBusy() {
   const h = location.hash;

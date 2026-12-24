@@ -2,6 +2,11 @@
 # The Cloudflare Free plan allows 10 ms of CPU per request and calendar parsing needs far more, so it runs here.
 # No secret: the run proves itself to the Worker with a GitHub OIDC token (cloudflare/wall/src/oidc.mjs), which the
 # Worker accepts only from this repo's main branch and this file. The log shows counts only, never links or names.
+#
+# GitHub does not start a "*/10" schedule every 10 minutes: from December 15 to 23, 2026 it started 37 runs,
+# 3 to 10 hours apart, so the Wall's calendar was hours old. So one run now keeps going: it builds the feed,
+# waits 10 minutes and repeats for about 5 hours 20 minutes, then starts the next run itself. The schedule
+# stays as the restart if a run ever dies. Only one run works at a time (concurrency group below).
 name: Wall feed build
 
 on:
@@ -17,6 +22,7 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: write # starts the next run of this workflow (step "Start the next run")
 
 concurrency:
   group: wall-feed-build
@@ -25,7 +31,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 345
     env:
       WALL_SITE: https://jarvis-wall.jmcdermott0.workers.dev
     steps:
@@ -41,6 +47,20 @@ jobs:
         if: ${{ inputs.open_adopt }}
         run: node builder/build-feed.mjs --open-adopt
         working-directory: cloudflare/wall
-      - name: Build and push
-        run: node builder/build-feed.mjs
+      - name: Build and push, every 10 minutes
         working-directory: cloudflare/wall
+        run: |
+          end=$(( $(date +%s) + 19200 ))
+          fails=0
+          while :; do
+            if node builder/build-feed.mjs; then fails=0; else fails=$((fails + 1)); fi
+            # Six failures in a row (an hour): stop, so the run shows red and the schedule starts a fresh one.
+            if [ "$fails" -ge 6 ]; then echo "six failed builds in a row"; exit 1; fi
+            if [ $(( $(date +%s) + 600 )) -ge "$end" ]; then break; fi
+            sleep 600
+          done
+      - name: Start the next run
+        if: ${{ success() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run wall-feed-build.yml --repo "${{ github.repository }}" --ref main

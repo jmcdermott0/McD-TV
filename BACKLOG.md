@@ -1,6 +1,6 @@
 # Backlog
 
-Ranked upgrades from the October 2026 review by the four focus agents (.claude/agents). Effort: S small, M medium, L large. "Relay" marks items that need a Netlify deploy (15 credits each; batch them, see CLAUDE.md). Everything else is free to ship.
+Ranked upgrades from the October 2026 review by the four focus agents (.claude/agents). Effort: S small, M medium, L large. "Relay" marks items in the relay Worker (`cloudflare/relay`). Deploys are free; the limits are in CLAUDE.md.
 
 ## Done October 18 (device identity, JARVIS integration spec)
 
@@ -53,8 +53,8 @@ Ranked upgrades from the October 2026 review by the four focus agents (.claude/a
 2. TV guide: use the playlist's accepted user agent, keep a trimmed guide on disk for cold starts. M
 3. "On now" strip on Favorites and Sports, plus a Comedy shortcut. S/M
 4. Check My Guide and For You speed on a Fire stick now that they use the LiveFill fallbacks. S
-- Relay (next batched deploy): block IPv6 private addresses and redirects to internal hosts in iptv.mts.
-- Relay (next batched deploy): in iptv.mts `window=1`, keep listings that ended up to 3 hours ago (stop > now - 3 h), so West feeds on the web show the show on now (they read the East table 3 hours later; see HANDOFF, guide matching).
+- Relay: block IPv6 private addresses and redirects to internal hosts in `/iptv` (`cloudflare/relay/src/index.ts` still follows redirects and checks only IPv4 ranges).
+- Relay: in `/iptv` `window=1`, keep listings that ended up to 3 hours ago (stop > now - 3 h), so West feeds on the web show the show on now (they read the East table 3 hours later; see HANDOFF, guide matching).
 
 ## Web and phone app (agent: web-app)
 

@@ -53,7 +53,7 @@ object Relay {
     @Volatile private var lastStreamProbe = 0L
     /** A torrent info hash: 40 hex or 32 base32 characters. */
     private val HASH = Regex("[A-Fa-f0-9]{40}|[A-Za-z2-7]{32}")
-    const val CONTROL_PAGE = "https://jfortress0.github.io/McD-TV/"
+    const val CONTROL_PAGE = Endpoints.CONTROL_PAGE
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var started = false

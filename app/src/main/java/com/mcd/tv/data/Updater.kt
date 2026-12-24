@@ -32,7 +32,7 @@ import java.net.URL
  * > Install unknown apps > Jarvis).
  */
 object Updater {
-    private const val LATEST = "https://api.github.com/repos/JFortress0/McD-TV/releases/latest"
+    private const val LATEST = Endpoints.LATEST_RELEASE
     private const val CHECK_EVERY_MS = 6 * 3600_000L
 
     data class Release(val code: Long, val name: String, val apkUrl: String, val bytes: Long)

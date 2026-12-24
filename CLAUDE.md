@@ -4,10 +4,10 @@ Read HANDOFF.md first. It explains the parts and how they fit. This file holds t
 
 ## Budget rule: Cloudflare Workers Free plan
 
-The relay (cloudflare/relay, Worker jarvis-relay) and the Wall (cloudflare/wall, Worker jarvis-wall) run on the Cloudflare Workers Free plan since December 2026. Netlify (rd-proxy/, wall/) is retired; do not deploy there. Deploys are free. The limits are per day, for the whole account, reset 00:00 UTC:
+The relay (cloudflare/relay, Worker jarvis-relay) and the Wall (cloudflare/wall, Worker jarvis-wall) run on the Cloudflare Workers Free plan since December 2026. Netlify is retired and its folders are gone from the repo; do not deploy there. Deploys are free. The limits are per day, for the whole account, reset 00:00 UTC:
 
 - 100,000 Worker requests. Static pages (public/) do not count.
-- 10 ms of CPU per request. Never parse calendars, big JSON or anything heavy in a Worker. Pass bodies through as streams. The Wall feed is built by GitHub Actions (`.github/workflows/wall-feed-build.yml`, every 10 minutes) for this reason.
+- 10 ms of CPU per request. Never parse calendars, big JSON or anything heavy in a Worker. Pass bodies through as streams. The Wall feed is built outside the Worker for this reason: by GitHub Actions (`.github/workflows/wall-feed-build.yml`, one long run that builds every 10 minutes) and by McD-Server once `tools/mcd-server` is installed.
 - D1 (relay): 100,000 rows written, 5 million rows read. KV (Wall): 1,000 writes, 100,000 reads, 1 GB. The feed uses 144 writes a day; each new photo is one write. No R2: it needs a card on file.
 - No secrets in Cloudflare. Wall keys come from the house key (`data/WallAuth.kt`); the feed workflow proves itself with a GitHub OIDC token.
 - Test Worker changes with `bash cloudflare/tests/run-local.sh` (local, deploys nothing) before you push.
@@ -36,6 +36,10 @@ Any flow with phases (loading, retrying, waiting, failed) follows STATE-MACHINES
 - Kotlin syntax (no Android SDK here): tree-sitter-kotlin parse of the changed files. CI builds the APK.
 - Web app: extract the `<script>` blocks of docs/app/index.html and run `node --check`, then `python3 tools/webtest/srv.py &` and `node tools/webtest/qa.mjs` (needs `npm install` in tools/webtest).
 - Bump `const BUILD` in docs/app/index.html on every web change, so phones pick up the new version.
+
+## Shipping
+
+Work on a branch, open a pull request, run Build APK and QA on the branch (Actions tab or `gh api`), merge, and confirm that Build APK published the Release. A merge to main that touches the app is a release to every TV. Addresses live in `data/Endpoints.kt`; `EndpointsTest` fails the build on a stale account name.
 
 ## Focus agents
 
