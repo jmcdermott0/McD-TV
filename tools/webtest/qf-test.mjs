@@ -2,7 +2,8 @@
 // Every case in tools/qf-vectors.json (the TV's QualityFallbackTest runs the same file), then web-only helpers.
 // Run: node tools/webtest/qf-test.mjs
 import fs from 'node:fs';
-const html = fs.readFileSync(new URL('../../docs/app/index.html', import.meta.url), 'utf8');
+import { appSource } from './appsrc.mjs';
+const html = appSource(); // index.html and its scripts (the QF block is in js/live.js)
 const V = JSON.parse(fs.readFileSync(new URL('../qf-vectors.json', import.meta.url), 'utf8'));
 const m = /\/\/ >>> QualityFallback[^\n]*\n([\s\S]*?)\/\/ <<< QualityFallback/.exec(html);
 if (!m) { console.log('QF block not found'); process.exit(1); }

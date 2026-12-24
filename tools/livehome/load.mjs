@@ -2,9 +2,11 @@
 // XMLTV guides the way the apps do. Shared by tools/webtest/livehome-test.mjs and tools/livehome/audit.mjs.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import { appSource } from '../webtest/appsrc.mjs';
 
-export function loadEngine(htmlPath = new URL('../../docs/app/index.html', import.meta.url)) {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+/** [htmlPath]: one file to read instead of the app (index.html and its scripts, the default). */
+export function loadEngine(htmlPath) {
+  const html = htmlPath ? fs.readFileSync(htmlPath, 'utf8') : appSource();
   const lo = /const LO = \(\(\) => \{[\s\S]*?\n\}\)\(\);/.exec(html);
   const lh = /\/\/ >>> LiveHome[^\n]*\n([\s\S]*?)\/\/ <<< LiveHome/.exec(html);
   const pure = /\/\/ ---- pure:[^\n]*\n([\s\S]*?)\/\/ ---- end pure ----/.exec(html);

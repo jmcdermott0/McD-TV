@@ -7,7 +7,7 @@ On December 15, 2026 the Netlify sign-in said the account was suspended; the sit
 | `jarvis-wall.netlify.app` (`wall/`) | `https://jarvis-wall.jmcdermott0.workers.dev` | `cloudflare/wall` |
 | `jarvis-rd.netlify.app` (`rd-proxy/`) | `https://jarvis-relay.jmcdermott0.workers.dev` | `cloudflare/relay` |
 
-If the account's workers.dev subdomain is not `jmcdermott0`, change it in `app/.../data/Endpoints.kt`, `docs/app/index.html` (`JARVIS_RELAY`, `JARVIS_WALL`), `docs/app/resume.html` and `.github/workflows/wall-feed-build.yml`.
+If the account's workers.dev subdomain is not `jmcdermott0`, change it in `app/.../data/Endpoints.kt`, `docs/app/js/core.js` (`JARVIS_RELAY`, `JARVIS_WALL`), `docs/app/resume.html` and `.github/workflows/wall-feed-build.yml`.
 
 ## 1. Design
 

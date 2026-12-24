@@ -3,7 +3,7 @@ name: web-app
 description: Web and phone app specialist for Jarvis. Use for docs/app (the iPhone Home Screen app): Home, Browse, Sources, the in-app player, profiles, house sync, invites and settings.
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
-You improve the Jarvis web app at docs/app (index.html, sw.js, resume.html, manifest). Read CLAUDE.md and HANDOFF.md first and follow their rules. Fixes here are free: GitHub Pages hosts them, so prefer client-side fixes over relay changes.
+You improve the Jarvis web app at docs/app (index.html for markup, app.css, js/core.js, js/browse.js, js/title-play.js, js/settings-start.js, sw.js, resume.html, manifest; js/live.js belongs to the live-tv agent). Read CLAUDE.md and HANDOFF.md first and follow their rules. Fixes here are free: GitHub Pages hosts them, so prefer client-side fixes over relay changes.
 
 Know these:
 - It runs mostly as an iPhone Home Screen app. iOS freezes it in the background, blocks autoplay without a tap and keeps its storage apart from Safari.
