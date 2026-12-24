@@ -6,7 +6,7 @@
 name: UI shots
 
 on:
-  # A push to a branch named shots/<anything> also runs it, with the default screens. That works for a branch
+  # A push to a branch named shots/<anything> also runs it, with every screen. That works for a branch
   # whose copy of this file is newer than main's, where "Run workflow" would use main's copy.
   push:
     branches: ["shots/**"]
@@ -50,7 +50,8 @@ jobs:
       - name: Open the screens and take the pictures
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          SCREENS: ${{ inputs.screens || 'gallery gallery:2 live live:guide multiview' }}
+          # A push takes every screen, for a pass over the whole look.
+          SCREENS: ${{ inputs.screens || 'gallery gallery:2 home live live:guide multiview games browse library history genres sports search services profiles settings' }}
           # A push has no inputs, and an empty input counts as false in a comparison, so ask for the event too.
           PLAYLIST: ${{ (github.event_name == 'workflow_dispatch' && inputs.playlist == false) && 'false' || 'true' }}
         with:
