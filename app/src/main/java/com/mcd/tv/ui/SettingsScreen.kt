@@ -222,6 +222,7 @@ fun SettingsScreen(nav: Nav) {
                         SettingsCategory.ThisTv -> ThisTvCategory(ctx)
                         SettingsCategory.Profiles -> ProfilesCategory(ctx)
                         SettingsCategory.Playback -> PlaybackCategory(ctx)
+                        SettingsCategory.LiveTv -> LiveTvCategory(ctx)
                         SettingsCategory.Sources -> SourcesCategory(ctx)
                         SettingsCategory.Wall -> WallCategory(ctx)
                         SettingsCategory.Network -> NetworkCategory(ctx)
@@ -331,11 +332,6 @@ private fun ThisTvCategory(ctx: SettingsCtx) {
             saveLabel(names.getOrElse(i) { "" })
         }
     }
-    SettingsSection("This device")
-    InfoRow("Platform", platform)
-    InfoRow("Model", android.os.Build.MODEL.orEmpty().ifBlank { "Unknown" })
-    InfoRow("Maker", android.os.Build.MANUFACTURER.orEmpty().ifBlank { "Unknown" })
-    InfoRow("Jarvis version", com.mcd.tv.BuildConfig.VERSION_NAME)
     SettingsSection("Start-up")
     ToggleRow(ctx.row(), "Intro on launch", "Play the Jarvis intro when the app opens.", Prefs.playIntro) { Prefs.playIntro = it }
     SettingsRow("Replay intro", { ctx.nav.push(Screen.Intro) }, ctx.row().modifier, value = "Watch the intro now.")
@@ -423,22 +419,7 @@ private fun ProfilesCategory(ctx: SettingsCtx) {
 @Composable
 private fun PlaybackCategory(ctx: SettingsCtx) {
     ctx.begin()
-    val rd by rememberLoad(Prefs.rdAccessToken) { if (RealDebrid.connected) RealDebrid.accountSummary() else "Not connected" }
-    SettingsSection("Real-Debrid", first = true)
-    InfoRow("Status", when (val r = rd) { is Load.Ok -> r.value; is Load.Err -> "Error: ${r.message}"; else -> "Checking…" })
-    SettingsRow(
-        if (RealDebrid.connected) "Reconnect Real-Debrid" else "Connect Real-Debrid",
-        { ctx.nav.push(Screen.RdConnect) }, ctx.row().modifier, value = "Sign in with a code on your phone.",
-    )
-
-    SettingsSection("What Jarvis shows")
-    val origins = OriginFilter.entries
-    DialogRow(ctx, ctx.row(), "Titles", Prefs.origin.label, RowEnd.Change) {
-        SettingsDialog.Choice("Titles", origins.map { it.label }, origins.indexOf(Prefs.origin)) { i -> Prefs.origin = origins[i] }
-    }
-    ToggleRow(ctx.row(), "US release dates", "Lists use US releases and US streaming services.", Prefs.usOnly) { Prefs.usOnly = it }
-
-    SettingsSection("Video")
+    SettingsSection("Video", first = true)
     // Pref quality_mode, this TV only (see QualityFallback).
     val qualities = QualityMode.ALL
     DialogRow(ctx, ctx.row(), "Quality", QualityMode.label(Prefs.qualityMode), RowEnd.Change) {
@@ -451,6 +432,8 @@ private fun PlaybackCategory(ctx: SettingsCtx) {
             else -> "Plays 4K. Steps down to 1080p if 4K keeps freezing or the connection is too slow."
         },
     )
+
+    ToggleRow(ctx.row(), "Slow connection", "Prefer smaller files and 720p when Jarvis picks a source.", Prefs.slowConnection) { Prefs.slowConnection = it }
 
     // Pref captions_lang, this TV only (see data/Captions.kt). A new key: nothing else changes.
     val captionModes = listOf(com.mcd.tv.data.Captions.ENGLISH, com.mcd.tv.data.Captions.OFF)
@@ -476,42 +459,28 @@ private fun PlaybackCategory(ctx: SettingsCtx) {
     }
     SettingsNote("Used when a file has no credits chapter and Jarvis has not learned the show yet.")
     ToggleRow(ctx.row(), "Credits card for movies", "Shows Done or Keep watching when a movie's credits chapter starts.", PlayNextStore.movieCard) { PlayNextStore.movieCard = it }
-    val playLog = remember { PlayNextStore.log().take(5) }
-    playLog.forEach { e -> SettingsRow(e.title, {}, ctx.row().modifier, value = e.line(), end = RowEnd.None) }
     SettingsNote("Watch credits on a learned card makes Jarvis learn that show again.")
 
-    SettingsSection("Source list")
-    DialogRow(ctx, ctx.row(), "Movie size limit", sizeLimitLabel(Prefs.maxMovieGb), RowEnd.Change) {
-        SettingsDialog.Choice("Movie size limit", MOVIE_LIMITS.map(::sizeLimitLabel), MOVIE_LIMITS.indexOf(Prefs.maxMovieGb)) { i -> Prefs.maxMovieGb = MOVIE_LIMITS[i] }
+    SettingsSection("Titles")
+    val origins = OriginFilter.entries
+    DialogRow(ctx, ctx.row(), "Titles", Prefs.origin.label, RowEnd.Change) {
+        SettingsDialog.Choice("Titles", origins.map { it.label }, origins.indexOf(Prefs.origin)) { i -> Prefs.origin = origins[i] }
     }
-    DialogRow(ctx, ctx.row(), "Episode size limit", sizeLimitLabel(Prefs.maxEpisodeGb), RowEnd.Change) {
-        SettingsDialog.Choice("Episode size limit", EPISODE_LIMITS.map(::sizeLimitLabel), EPISODE_LIMITS.indexOf(Prefs.maxEpisodeGb)) { i -> Prefs.maxEpisodeGb = EPISODE_LIMITS[i] }
-    }
-    SettingsNote("Bigger files stay hidden. Show hidden in the source list shows them.")
-
-    SettingsSection("Player test")
-    SettingsRow("Play test stream", { ctx.nav.push(Screen.Player(PLAYER_TEST_URL, "Player test")) }, ctx.row().modifier, value = "A short sample video. Checks that the player works.")
-    if (Prefs.customUrl.isNotBlank()) {
-        SettingsRow("Play My Stream", { ctx.nav.push(Screen.Player(Prefs.customUrl, "My Stream")) }, ctx.row().modifier, value = "The stream link saved on the Control page.")
-    }
-
-    if (RealDebrid.connected) {
-        SettingsSection("Sign out")
-        DialogRow(ctx, ctx.row(), "Disconnect Real-Debrid", "Signs this TV out of Real-Debrid.", RowEnd.None, danger = true) {
-            SettingsDialog.Confirm(
-                "Disconnect Real-Debrid?",
-                "Cached sources stop working on this TV until you connect again. Linked TVs share this sign-in.",
-                "Disconnect",
-            ) { Prefs.clearRealDebrid() }
-        }
-    }
+    ToggleRow(ctx.row(), "US release dates", "Lists use US releases and US streaming services.", Prefs.usOnly) { Prefs.usOnly = it }
 }
 
 @Composable
 private fun SourcesCategory(ctx: SettingsCtx) {
     ctx.begin()
-    val c = LocalContext.current
-    val addons by rememberLoad { Prefs.addonUrls.map { u -> runCatching { Addons.manifest(u).name }.getOrDefault(u.take(40)) } }
+    val rd by rememberLoad(Prefs.rdAccessToken) { if (RealDebrid.connected) RealDebrid.accountSummary() else "Not connected" }
+    SettingsSection("Real-Debrid", first = true)
+    InfoRow("Status", when (val r = rd) { is Load.Ok -> r.value; is Load.Err -> "Error: ${r.message}"; else -> "Checking…" })
+    SettingsRow(
+        if (RealDebrid.connected) "Reconnect Real-Debrid" else "Connect Real-Debrid",
+        { ctx.nav.push(Screen.RdConnect) }, ctx.row().modifier, value = "Sign in with a code on your phone.",
+    )
+
+    val addons by rememberLoad { Prefs.addonUrls.map { u -> runCatching { Addons.manifest(u).name }.getOrDefault(addonHost(u)) } }
     val link = remember { Relay.controlUrl() }
 
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.S), verticalAlignment = Alignment.CenterVertically) {
@@ -535,8 +504,35 @@ private fun SourcesCategory(ctx: SettingsCtx) {
     InfoRow("Websites", Prefs.websites.joinToString(", ") { it.first }.ifBlank { "None" })
     SettingsNote("Long text such as links and keys stays on the Control page, so you never type it with the remote.")
 
+    SettingsSection("Source list")
+    DialogRow(ctx, ctx.row(), "Movie size limit", sizeLimitLabel(Prefs.maxMovieGb), RowEnd.Change) {
+        SettingsDialog.Choice("Movie size limit", MOVIE_LIMITS.map(::sizeLimitLabel), MOVIE_LIMITS.indexOf(Prefs.maxMovieGb)) { i -> Prefs.maxMovieGb = MOVIE_LIMITS[i] }
+    }
+    DialogRow(ctx, ctx.row(), "Episode size limit", sizeLimitLabel(Prefs.maxEpisodeGb), RowEnd.Change) {
+        SettingsDialog.Choice("Episode size limit", EPISODE_LIMITS.map(::sizeLimitLabel), EPISODE_LIMITS.indexOf(Prefs.maxEpisodeGb)) { i -> Prefs.maxEpisodeGb = EPISODE_LIMITS[i] }
+    }
+    SettingsNote("Bigger files stay hidden. Show hidden in the source list shows them.")
+
+    if (RealDebrid.connected) {
+        SettingsSection("Sign out")
+        DialogRow(ctx, ctx.row(), "Disconnect Real-Debrid", "Signs this TV out of Real-Debrid.", RowEnd.None, danger = true) {
+            SettingsDialog.Confirm(
+                "Disconnect Real-Debrid?",
+                "Cached sources stop working on this TV until you connect again. Linked TVs share this sign-in.",
+                "Disconnect",
+            ) { Prefs.clearRealDebrid() }
+        }
+    }
+}
+
+/** An addon that did not answer, by its site: the rest of its link can hold a key. */
+private fun addonHost(url: String): String = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.") ?: "An addon that didn't answer"
+
+@Composable
+private fun LiveTvCategory(ctx: SettingsCtx) {
+    ctx.begin()
     // This TV only. The extra guide (GuideExtra) for free streaming channels; the provider's guide is never changed.
-    SettingsSection("Live TV guide")
+    SettingsSection("Guide", first = true)
     ToggleRow(ctx.row(), "Guide for free channels", "Adds listings for free streaming channels your provider's guide skips, from the Roku and Plex guides.", Prefs.guideExtra) {
         Prefs.guideExtra = it
         if (!it) {
@@ -577,48 +573,6 @@ private fun SourcesCategory(ctx: SettingsCtx) {
             SettingsDialog.Choice("Add a ${l.label} team", picks.map { it.name }.ifEmpty { listOf("No teams loaded yet. Try again in a moment.") }, -1) { i ->
                 picks.getOrNull(i)?.let { GameBoard.addTeam(FavoriteTeam(l, it.short)) }
             }
-        }
-    }
-
-    SettingsSection("Live TV health")
-    InfoRow("This TV", remember { LiveStats.device(c) })
-    // Guide coverage of the last guide read: shows on the TV whether a guide change helped or broke matching.
-    remember { Epg.lastStats }?.let { g ->
-        InfoRow("Guide", "%,d of %,d channels have listings. %,d have a guide id.".format(g.listed, g.channels, g.withId))
-    }
-    // How the last guide downloads on this TV really went (GuideDiag): the provider's guide, then the free channels guide.
-    val clock = { t: Long -> java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(t)) }
-    val provTry = remember { com.mcd.tv.data.GuideDiag.provider }
-    InfoRow("Provider guide", provTry?.let { "${it.line(clock)} [${it.host}${if (it.ua.isNotBlank()) ", " + it.ua.substringBefore('/') else ""}]" } ?: "Not loaded yet on this run. Open Live TV, then come back.")
-    remember { com.mcd.tv.data.GuideDiag.extra }.forEach { x ->
-        InfoRow("Free channels guide", "${x.line(clock)} [${x.host.substringAfter('/')}]")
-    }
-    val sessions = remember { LiveStats.recent() }
-    if (sessions.isEmpty()) {
-        SettingsNote("Watch a few live channels, then come back. Jarvis notes how each one played.")
-    } else {
-        sessions.take(8).forEach { s ->
-            SettingsRow(s.channel, {}, ctx.row().modifier, value = s.summary() + (if (s.decoder.isNotBlank()) ". Decoder: ${s.decoder}" else ""), end = RowEnd.None)
-        }
-        DialogRow(ctx, ctx.row(), "Clear Live TV health", "Forget how these channels played.", RowEnd.None, danger = true) {
-            SettingsDialog.Confirm("Clear Live TV health?", "Jarvis forgets the channel notes on this TV.", "Clear") { LiveStats.clear() }
-        }
-    }
-
-    // Every quality switch on this TV (pref quality_log, see QualityLog), newest first.
-    SettingsSection("Quality changes")
-    val changes = remember { QualityLog.recent().take(8) }
-    if (changes.isEmpty()) {
-        SettingsNote("No quality changes yet. Jarvis notes each time a stream moves between 4K and 1080p.")
-    } else {
-        val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
-        changes.forEach { e ->
-            val line = buildString {
-                if (e.from.isNotBlank() || e.to.isNotBlank()) append("${e.from.ifBlank { "?" }} to ${e.to.ifBlank { "?" }}. ")
-                append(QualityLog.words(e.code))
-                if (e.est > 0) append(" Network ${QualityLog.mbps(e.est)}.")
-            }
-            SettingsRow("${fmt.format(java.util.Date(e.at))}  ${e.title}", {}, ctx.row().modifier, value = line, end = RowEnd.None)
         }
     }
 }
@@ -672,7 +626,6 @@ private fun NetworkCategory(ctx: SettingsCtx) {
     SettingsSection("Other TVs")
     SettingsRow("Join my other TVs", { ctx.nav.push(Screen.JoinHouse) }, ctx.row().modifier, value = "Share profiles, settings and Real-Debrid with another TV.")
     SettingsSection("Connection")
-    ToggleRow(ctx.row(), "Slow connection", "Prefer smaller files and 720p when Jarvis picks a source.", Prefs.slowConnection) { Prefs.slowConnection = it }
     InfoRow("Home Wi-Fi address", remember { LocalWeb.addresses().firstOrNull() ?: "Not on Wi-Fi" })
     SettingsNote("The home Wi-Fi setup page runs only while Phone & Computer Setup is open.")
 }
@@ -681,13 +634,15 @@ private fun NetworkCategory(ctx: SettingsCtx) {
 private fun AboutCategory(ctx: SettingsCtx) {
     ctx.begin()
     val now = remember { System.currentTimeMillis() }
-    SettingsSection("Jarvis", first = true)
-    InfoRow("Version", com.mcd.tv.BuildConfig.VERSION_NAME)
-    InfoRow("Build", com.mcd.tv.BuildConfig.VERSION_CODE.toString())
-    InfoRow("Device", remember { HouseSync.platform() + "  ·  " + android.os.Build.MODEL.orEmpty() })
-    SettingsSection("Help")
+    val c = LocalContext.current
+    SettingsSection("Help", first = true)
     SettingsNote("To install Jarvis on another TV, open Downloader and enter ${com.mcd.tv.data.Endpoints.INSTALL_ADDRESS}.")
-    SettingsNote("To add addons, playlists or keys, open Addons and Live TV and scan the code with your phone.")
+    SettingsNote("To add addons, playlists or keys, open Addons and sign-ins and scan the code with your phone.")
+    SettingsSection("Player test")
+    SettingsRow("Play test stream", { ctx.nav.push(Screen.Player(PLAYER_TEST_URL, "Player test")) }, ctx.row().modifier, value = "A short sample video. Checks that the player works.")
+    if (Prefs.customUrl.isNotBlank()) {
+        SettingsRow("Play My Stream", { ctx.nav.push(Screen.Player(Prefs.customUrl, "My Stream")) }, ctx.row().modifier, value = "The stream link saved on the Control page.")
+    }
     SettingsSection("Recent errors")
     val errors = remember { RecentErrors.recent() }
     if (errors.isEmpty()) {
@@ -704,6 +659,58 @@ private fun AboutCategory(ctx: SettingsCtx) {
             SettingsDialog.Confirm("Clear recent errors?", "The list starts empty again.", "Clear") { RecentErrors.clear() }
         }
     }
+
+    SettingsSection("Live TV health")
+    InfoRow("This TV", remember { LiveStats.device(c) })
+    // Guide coverage of the last guide read: shows on the TV whether a guide change helped or broke matching.
+    remember { Epg.lastStats }?.let { g ->
+        InfoRow("Guide", "%,d of %,d channels have listings. %,d have a guide id.".format(g.listed, g.channels, g.withId))
+    }
+    // How the last guide downloads on this TV really went (GuideDiag): the provider's guide, then the free channels guide.
+    val clock = { t: Long -> java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(t)) }
+    val provTry = remember { com.mcd.tv.data.GuideDiag.provider }
+    InfoRow("Provider guide", provTry?.let { "${it.line(clock)} [${it.host}${if (it.ua.isNotBlank()) ", " + it.ua.substringBefore('/') else ""}]" } ?: "Not loaded yet on this run. Open Live TV, then come back.")
+    remember { com.mcd.tv.data.GuideDiag.extra }.forEach { x ->
+        InfoRow("Free channels guide", "${x.line(clock)} [${x.host.substringAfter('/')}]")
+    }
+    val sessions = remember { LiveStats.recent() }
+    if (sessions.isEmpty()) {
+        SettingsNote("Watch a few live channels, then come back. Jarvis notes how each one played.")
+    } else {
+        sessions.take(8).forEach { s ->
+            SettingsRow(s.channel, {}, ctx.row().modifier, value = s.summary() + (if (s.decoder.isNotBlank()) ". Decoder: ${s.decoder}" else ""), end = RowEnd.None)
+        }
+        DialogRow(ctx, ctx.row(), "Clear Live TV health", "Forget how these channels played.", RowEnd.None, danger = true) {
+            SettingsDialog.Confirm("Clear Live TV health?", "Jarvis forgets the channel notes on this TV.", "Clear") { LiveStats.clear() }
+        }
+    }
+
+    // Every quality switch on this TV (pref quality_log, see QualityLog), newest first.
+    SettingsSection("Quality changes")
+    val changes = remember { QualityLog.recent().take(8) }
+    if (changes.isEmpty()) {
+        SettingsNote("No quality changes yet. Jarvis notes each time a stream moves between 4K and 1080p.")
+    } else {
+        val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
+        changes.forEach { e ->
+            val line = buildString {
+                if (e.from.isNotBlank() || e.to.isNotBlank()) append("${e.from.ifBlank { "?" }} to ${e.to.ifBlank { "?" }}. ")
+                append(QualityLog.words(e.code))
+                if (e.est > 0) append(" Network ${QualityLog.mbps(e.est)}.")
+            }
+            SettingsRow("${fmt.format(java.util.Date(e.at))}  ${e.title}", {}, ctx.row().modifier, value = line, end = RowEnd.None)
+        }
+    }
+
+    val playLog = remember { PlayNextStore.log().take(5) }
+    if (playLog.isNotEmpty()) SettingsSection("Play Next")
+    playLog.forEach { e -> SettingsRow(e.title, {}, ctx.row().modifier, value = e.line(), end = RowEnd.None) }
+
+    SettingsSection("This device")
+    InfoRow("Platform", remember { HouseSync.platform() })
+    InfoRow("Model", android.os.Build.MODEL.orEmpty().ifBlank { "Unknown" })
+    InfoRow("Maker", android.os.Build.MANUFACTURER.orEmpty().ifBlank { "Unknown" })
+    InfoRow("Jarvis", "${com.mcd.tv.BuildConfig.VERSION_NAME}, build ${com.mcd.tv.BuildConfig.VERSION_CODE}")
 }
 
 /** Setup from a phone or computer: QR code for the internet Control page, plus the home-network page. */

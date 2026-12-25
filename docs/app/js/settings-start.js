@@ -577,7 +577,7 @@ function renderPair(v) {
   v.innerHTML = `<div class="page"><h1>${isStandalone() ? "Welcome to Jarvis" : "Link your TV"}</h1>${inviteBox}
     <div class="panel"><h2>Three steps</h2>
       <ol class="steps">
-        <li>On the TV, open Jarvis and go to <b>Settings &gt; Addons and Live TV &gt; Phone &amp; Computer Setup</b>.</li>
+        <li>On the TV, open Jarvis and go to <b>Settings &gt; Addons &gt; Phone &amp; Computer Setup</b>.</li>
         <li>Scan the QR code with your phone's camera. The Jarvis Control page opens.</li>
         <li>On the Control page, tap <b>Open Jarvis web app</b>. This app opens linked to your TV, and remembers it next time.</li>
       </ol>

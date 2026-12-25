@@ -281,7 +281,7 @@ rows_missing() { local m=""; eval "set -- $ROWS"; for r in "$@"; do grep -q "tex
 KB_FAIL=""
 NAV_FAIL=""
 FIRST=1
-for cat in tv updates profiles playback sources wall network about; do
+for cat in tv updates profiles playback live sources wall network about; do
   adb shell am start -S -n com.mcd.tv/.MainActivity --es screen "settings:$cat" >/dev/null
   sleep 8
   shot "settings-$cat"
@@ -527,8 +527,8 @@ adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 10
 shot live-playing
 adb shell dumpsys activity activities | grep -q "com.mcd.tv" && pass "Live channel opens the player without leaving the app" || fail "Live channel opens the player without leaving the app"
 
-# Settings > Addons and Live TV > My teams: Dad's four Philadelphia teams (rows after the guide switch and the 8 league switches).
-adb shell am start -S -n com.mcd.tv/.MainActivity --es screen settings:sources >/dev/null
+# Settings > Live TV > My teams: Dad's four Philadelphia teams (rows after the guide switch and the 8 league switches).
+adb shell am start -S -n com.mcd.tv/.MainActivity --es screen settings:live >/dev/null
 sleep 8
 adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
 # Walk DOWN until the last team (76ers) is on screen, at most 16 presses: a fixed count breaks whenever a row is

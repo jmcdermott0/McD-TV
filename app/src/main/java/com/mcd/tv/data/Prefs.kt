@@ -159,7 +159,7 @@ object Prefs {
         set(v) = sp.edit().putBoolean("slow_connection", v).apply()
 
     /**
-     * Settings > Addons and Live TV > Guide for free channels: the extra guide for free streaming channels
+     * Settings > Live TV > Guide for free channels: the extra guide for free streaming channels
      * (GuideExtra). On by default. This TV only, never synced; nothing else changes when it is turned off.
      */
     var guideExtra: Boolean

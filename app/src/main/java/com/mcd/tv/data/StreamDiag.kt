@@ -10,7 +10,7 @@ import org.json.JSONObject
  * what the first bytes look like (playlist, MPEG-TS video, HTML page, JSON, text, empty). It never keeps a
  * link, a query string, a user name, a password or any body text: only the host of each hop.
  *
- * Read on the TV in Settings > About and help (recent errors), and from a phone or browser with the relay
+ * Read on the TV in Settings > Help and about (recent errors), and from a phone or browser with the relay
  * command "stream_diag".
  */
 object StreamDiag {

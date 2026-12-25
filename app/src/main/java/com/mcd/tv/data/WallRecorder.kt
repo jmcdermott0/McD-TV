@@ -11,7 +11,7 @@ import android.provider.Settings
 /**
  * Writes the Wall's evidence (see [WallWatch]) as it happens, so the next start can say why the Wall stopped.
  * Prefs: wall_beat (the last self-check), wall_left (how Jarvis last left the front), wall_crash (a crash on the
- * way down). Everything also goes to logcat (tag JarvisAwake); causes go to Settings > About and help.
+ * way down). Everything also goes to logcat (tag JarvisAwake); causes go to Settings > Help and about.
  * MainActivity calls it at each lifecycle step, on screen on and off, and once a minute from the self-check.
  */
 object WallRecorder {

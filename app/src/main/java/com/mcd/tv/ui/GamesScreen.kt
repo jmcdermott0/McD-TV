@@ -137,7 +137,7 @@ object GameBoard {
     private var hiddenVersion by mutableIntStateOf(0)
     private var hiddenCache: Pair<String, Set<League>>? = null
 
-    /** Leagues the watching profile hid from Live Games (Settings > Addons and Live TV). */
+    /** Leagues the watching profile hid from Live Games (Settings > Live TV). */
     fun hidden(): Set<League> {
         hiddenVersion // read, so a change redraws the screens that call this
         val p = Prefs.activeProfile
@@ -155,7 +155,7 @@ object GameBoard {
     private var teamsVersion by mutableIntStateOf(0)
     private var teamsCache: Pair<String, List<FavoriteTeam>>? = null
 
-    /** The watching profile's favorite teams (Settings > Addons and Live TV > My teams). */
+    /** The watching profile's favorite teams (Settings > Live TV > My teams). */
     fun myTeams(): List<FavoriteTeam> {
         teamsVersion // read, so a change redraws the screens that call this
         val p = Prefs.activeProfile

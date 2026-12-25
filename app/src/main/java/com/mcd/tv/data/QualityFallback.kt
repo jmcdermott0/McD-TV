@@ -448,7 +448,7 @@ object QualityMemory {
 /**
  * Every quality change on this TV (pref `quality_log`, the last [KEEP], this TV only, never synced): rendition
  * switches by the player, caps, up-front picks and switches to a 1080p channel or source. Shown in
- * Settings > Addons and Live TV > Quality changes.
+ * Settings > Help and about > Quality changes.
  */
 object QualityLog {
     private const val KEY = "quality_log"

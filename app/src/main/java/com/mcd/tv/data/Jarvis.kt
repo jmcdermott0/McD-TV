@@ -83,7 +83,7 @@ object Jarvis {
     /**
      * Asks Jarvis about [question]. Throws [JarvisException] with a friendly message only when nothing at all
      * can be shown. An answer Jarvis cannot read, or no answer, falls back to a plain TMDB search: a person's
-     * best-known titles, else titles by name. The reason is kept in Settings > About and help.
+     * best-known titles, else titles by name. The reason is kept in Settings > Help and about.
      * The origin setting is not applied to the results (the user asked for them); adult titles never appear.
      */
     suspend fun ask(question: String): JarvisAnswer {

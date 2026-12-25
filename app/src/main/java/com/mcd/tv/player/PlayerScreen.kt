@@ -265,7 +265,7 @@ fun PlayerScreen(
     // Live: buffering right now (the stall watchdog below), and a short "Reconnecting" note.
     var buffering by remember { mutableStateOf(false) }
     var hadPicture by remember { mutableStateOf(false) }
-    // Live: how this channel plays, for Settings > Addons and Live TV.
+    // Live: how this channel plays, for Settings > Help and about.
     val stats = remember { if (live) com.mcd.tv.data.LiveStats.Recorder(title) else null }
     var liveEnds by remember { mutableIntStateOf(0) } // live streams that closed by themselves
     var liveNote by remember { mutableStateOf<String?>(null) }

@@ -1988,7 +1988,7 @@ const LV = (() => {
   let homeT = 0, homeAt = 0; // homeAt: when What's on was last drawn
   function homeSoon() { clearTimeout(homeT); homeT = setTimeout(() => { if (!view.sec && !view.q && $("#lvHome")) drawHome(true); }, 700); }
   const EMPTY = {
-    myteams: () => teams().length ? "No games for your teams in the schedules loaded so far." : "Add your teams on the TV: Settings > Addons and Live TV > My teams.",
+    myteams: () => teams().length ? "No games for your teams in the schedules loaded so far." : "Add your teams on the TV, in Settings > My teams.",
     games: () => "No games on right now in the NFL, college football, MLB, NHL or NBA.",
     docs: () => (st.xt ? (pending.size ? "Checking the guide&#8230;" : "Nothing like this on right now.") : "Needs your provider's program guide."),
     prime: () => "None of these networks are in your playlist.",
