@@ -18,7 +18,7 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,8 +47,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
       - name: Kotlin unit tests (some guard docs/, cloudflare/ and the phone's IPTV fallback)
-        run: bash tools/run-unit-tests.sh
+        run: ./gradlew testReleaseUnitTest
       - name: Install Playwright Chromium
         working-directory: tools/webtest
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
