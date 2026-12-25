@@ -19,7 +19,6 @@ class BrowseHubsTest {
         val k = kinds(kids = true, holiday = true)
         assertFalse(HubKind.TRUE_CRIME in k)
         assertFalse(HubKind.HISTORY in k)
-        assertTrue(HubKind.COLLECTIONS in k.take(BrowseHubs.PER_ROW))
         assertTrue(HubKind.HOLIDAY in k)
     }
 

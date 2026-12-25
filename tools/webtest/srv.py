@@ -10,15 +10,15 @@ class H(http.server.SimpleHTTPRequestHandler):
         if u.path.endswith('player_api.php'):
             q=urllib.parse.parse_qs(u.query); a=q.get('action',[''])[0]; now=int(time.time())
             if a=='': d={'user_info':{'auth':1,'status':'Active','allowed_output_formats':['m3u8','ts']}}
-            elif a=='get_live_categories': d=[{'category_id':'1','category_name':'US| SPORTS'},{'category_id':'2','category_name':'US| NEWS'},{'category_id':'3','category_name':'US| ENTERTAINMENT'}]
-            elif a=='get_live_categories' and q.get('username',[''])[0]=='lh': d=LH()['cats']
+            elif a=='get_live_categories' and q.get('username',[''])[0]!='lh': d=[{'category_id':'1','category_name':'US| SPORTS'},{'category_id':'2','category_name':'US| NEWS'},{'category_id':'3','category_name':'US| ENTERTAINMENT'},{'category_id':'4','category_name':'US| KIDS'}]
+            elif a=='get_live_categories': d=LH()['cats']
             elif a=='get_live_streams' and q.get('username',[''])[0]=='lh': d=LH()['streams']
             elif a=='get_simple_data_table' and q.get('username',[''])[0]=='lh':
                 b=lambda t: base64.b64encode(t.encode()).decode()
                 tid=LH()['tvg'].get(q.get('stream_id',[''])[0],'')
                 d={'epg_listings':[{'title':b(x['title']),'description':b(x['desc']),'start_timestamp':str(x['start']),'stop_timestamp':str(x['end'])} for x in LH()['guide'].get(tid,[])]}
             elif a=='get_live_streams' and q.get('username',[''])[0]=='qf': d=QF_CHANNELS
-            elif a=='get_live_streams': d=[{'stream_id':i,'name':n,'category_id':c,'stream_icon':'','epg_channel_id':('X.us' if i%2 else '')} for i,(n,c) in enumerate([('US| ESPN HD','1'),('US| FOX SPORTS 1','1'),('US| CNN','2'),('US| FOX NEWS','2'),('US| HISTORY','3'),('US| COMEDY CENTRAL','3'),('US| NFL REDZONE','1'),('US| NFL NETWORK','1'),('US| NBA TV','1'),('US| MLB NETWORK','1'),('US| SEC NETWORK','1')],1)]
+            elif a=='get_live_streams': d=[{'stream_id':i,'name':n,'category_id':c,'stream_icon':'','epg_channel_id':('X.us' if i%2 else '')} for i,(n,c) in enumerate([('US| ESPN HD','1'),('US| FOX SPORTS 1','1'),('US| CNN','2'),('US| FOX NEWS','2'),('US| HISTORY','3'),('US| COMEDY CENTRAL','3'),('US| NFL REDZONE','1'),('US| NFL NETWORK','1'),('US| NBA TV','1'),('US| MLB NETWORK','1'),('US| SEC NETWORK','1'),('US| NICK JR','4')],1)]
             elif a in ('get_short_epg','get_simple_data_table'):
                 b=lambda t: base64.b64encode(t.encode()).decode()
                 st=now-1200; d={'epg_listings':[{'title':b('SportsCenter Live Edition'),'start_timestamp':str(st),'stop_timestamp':str(st+3600)},{'title':b('NFL Live'),'start_timestamp':str(st+3600),'stop_timestamp':str(st+7200)}]}

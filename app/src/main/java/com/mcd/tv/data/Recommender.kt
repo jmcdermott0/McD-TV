@@ -164,7 +164,7 @@ object Recommender {
             val k = "${s.type}|${s.name}|${s.year ?: ""}"
             val id = if (cache.has(k)) cache.optInt(k) else {
                 val res = runCatching {
-                    net.withPermit { Tmdb.findTitle(s.type, s.name, s.year, exact = true) ?: s.year?.let { Tmdb.findTitle(s.type, s.name, null, exact = true) } }
+                    kotlinx.coroutines.withContext(SharedCatalog) { net.withPermit { Tmdb.findTitle(s.type, s.name, s.year, exact = true) ?: s.year?.let { Tmdb.findTitle(s.type, s.name, null, exact = true) } } }
                 }
                 if (res.isFailure) continue // offline: try again next time
                 (res.getOrNull()?.id ?: 0).also { cache.put(k, it); changed = true }

@@ -93,7 +93,7 @@ object HolidayHub {
 
     /** The TMDB discover queries: (type, page, params). Movies rated G or PG in the US only. */
     private fun queries(christmasIds: String, thanksgivingIds: String): List<Triple<String, Int, Map<String, String>>> = buildList {
-        val family = mapOf("certification_country" to "US", "certification.lte" to "PG")
+        val family = mapOf("certification_country" to "US", "certification" to "G|PG")
         if (christmasIds.isNotEmpty()) for (page in 1..3) {
             add(Triple("movie", page, family + mapOf("with_keywords" to christmasIds, "vote_count.gte" to "50")))
         }
@@ -129,7 +129,7 @@ object HolidayHub {
             synchronized(shelves) { shelves[order] }?.takeIf { now - it.at < SHELF_TTL_MS }?.titles
                 ?: storedShelf(order, now, STORED_TTL_MS)?.also { synchronized(shelves) { shelves[order] = Cached(it, now) } }
                 ?: try {
-                    build(day).also { if (it.isNotEmpty()) { synchronized(shelves) { shelves[order] = Cached(it, now) }; storeShelf(order, it, now) } }
+                    kotlinx.coroutines.withContext(SharedCatalog) { build(day) }.also { if (it.isNotEmpty()) { synchronized(shelves) { shelves[order] = Cached(it, now) }; storeShelf(order, it, now) } }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -138,7 +138,7 @@ object HolidayHub {
         }
         val kws = HistoryHub.keywordsOf(all) // cached on the TV by now: no requests
         val block = HistoryHub.blocked(profile)
-        return all.filterNot { block(it, kws[keyOf(it)].orEmpty()) }.take(max)
+        return Tmdb.forKids(all.filterNot { block(it, kws[keyOf(it)].orEmpty()) }).take(max)
     }
 
     /** Home's Holiday Movies row: the first 20 titles of the shelf Browse shows. A failed load is tried once more. */

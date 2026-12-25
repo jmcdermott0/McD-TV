@@ -309,7 +309,7 @@ async function pickedFor(pid, L) {
     const fromSeed = pi < seeds.length;
     for (const t of list) {
       const k = t.type + ":" + t.id;
-      if (skip.has(k) || !kidsOk(t) || !t.poster) continue;
+      if (skip.has(k) || !t.poster) continue;
       if ((t.genres || []).some((g) => (g === 16 || g === 10751) && !like.has(g))) continue; // no cartoons for grown-ups
       const e = byKey.get(k) || { t, hits: 0 };
       if (fromSeed) e.hits++;
@@ -331,7 +331,7 @@ function becauseWatched(L) {
   if (!r || !r.type || !r.id) return null;
   // Lists from the TV carry only ids: look the name up.
   const name = r.name ? Promise.resolve(r.name) : api.lite(r.type, r.id).then((d) => d.title || d.name || "").catch(() => "");
-  return { name, items: recs({ type: r.type, id: +r.id }).then((l) => l.filter((t) => kidsOk(t) && t.poster).slice(0, 20)) };
+  return { name, items: recs({ type: r.type, id: +r.id }).then((l) => l.filter((t) => t.poster).slice(0, 20)) };
 }
 /** Kids profile Home: family and animation rows, like the TV (US rated G or PG movies, TMDB's Kids genre for shows). */
 function renderKidsHome(v, tok, L) {
@@ -482,7 +482,7 @@ function renderBrowse(v, tok) {
     ["new", "#/browse/new?type=movie", "New Releases", "In theaters and new series"],
     ["top", "#/browse/top?type=movie", "Top Rated", "The best rated, US titles"],
     ["popular", "#/browse/popular?type=movie", "Popular", "Movies and shows"],
-    ["genre", "#/browse/genre?type=movie&v=28", "Genres", "Action, Comedy, Drama and more"],
+    ["genre", "#/browse/genre?type=movie&v=" + (kids ? 16 : 28), "Genres", kids ? "Animation, Family, Adventure" : "Action, Comedy, Drama and more"],
     ["year", "#/browse/year?type=movie&v=" + thisYear, "By Year", "Pick any year"],
     ["lang", "#/browse/lang?type=movie&v=ko", "By Language", "Spanish, Korean, Japanese, Hindi"],
     ["service", "#/browse/service?type=tv&v=8", "Streaming Services", "What's on each service"],
@@ -500,17 +500,17 @@ function renderBrowse(v, tok) {
     <div class="page bpage"><div class="section-h"><h2>Streaming services</h2></div>
     <div class="tiles hub">${SERVICES.map(([id, n]) => `<a class="tile art svc" data-svc="${id}" href="#/browse/service?type=tv&v=${id}">${esc(n)}<small>Movies and shows</small></a>`).join("")}</div>
     <div class="section-h"><h2>Movie genres</h2></div>
-    <div class="chips" style="flex-wrap:wrap">${MOVIE_GENRES.map(([id, n]) => `<a class="chip" href="#/browse/genre?type=movie&v=${id}">${esc(n)}</a>`).join("")}</div>
+    <div class="chips" style="flex-wrap:wrap">${movieGenres().map(([id, n]) => `<a class="chip" href="#/browse/genre?type=movie&v=${id}">${esc(n)}</a>`).join("")}</div>
     <div class="section-h"><h2>Show genres</h2></div>
-    <div class="chips" style="flex-wrap:wrap">${TV_GENRES.map(([id, n]) => `<a class="chip" href="#/browse/genre?type=tv&v=${id}">${esc(n)}</a>`).join("")}</div>
+    <div class="chips" style="flex-wrap:wrap">${tvGenres().map(([id, n]) => `<a class="chip" href="#/browse/genre?type=tv&v=${id}">${esc(n)}</a>`).join("")}</div>
     <div class="section-h"><h2>Languages</h2></div>
     <div class="chips" style="flex-wrap:wrap">${LANGS.map(([c, n]) => `<a class="chip" href="#/browse/lang?type=movie&v=${c}">${esc(n)}</a>`).join("")}</div></div>
     <footer>Posters and info from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>`;
   const safe = (p) => p.catch(() => []);
-  const tr = safe(kids ? api.discover("movie", { with_genres: 10751 }) : api.trending("all"));
-  const nw = safe(kids ? api.discover("movie", { with_genres: 16 }) : api.nowPlaying());
-  const tp = safe(kids ? api.discover("movie", { with_genres: 16, sort_by: "vote_average.desc", "vote_count.gte": "500" }) : api.top("movie"));
-  const sh = safe(kids ? api.discover("tv", { with_genres: 10762 }) : api.popular("tv"));
+  const tr = safe(kids ? api.kidsMovies(10751) : api.trending("all"));
+  const nw = safe(kids ? api.kidsMovies(16) : api.nowPlaying());
+  const tp = safe(kids ? api.kidsMovies(16, true) : api.top("movie"));
+  const sh = safe(kids ? api.kidsShows() : api.popular("tv"));
   const tc = kids ? Promise.resolve([]) : safe(TC.shelf());
   fillRow("b-trending", tr, posterCard, tok); if (!kids) fillRow("b-tc", tc, posterCard, tok);
   fillRow("b-new", nw, posterCard, tok); fillRow("b-top", tp, posterCard, tok); fillRow("b-shows", sh, posterCard, tok);
@@ -549,11 +549,11 @@ function renderBrowse(v, tok) {
   v.addEventListener("mouseover", onPoint); v.addEventListener("focusin", onPoint);
 }
 function renderGrid(v, tok, kind, q) {
-  const K = KINDS[kind] || KINDS.trending;
-  if (!KINDS[kind]) kind = "trending";
+  if (!KINDS[kind] || (isKids() && kind === TC.ID)) return renderGrid(v, tok, "trending", q);
+  const K = KINDS[kind];
   let type = q.get("type"); if (!K.types.includes(type)) type = K.types[0];
   let val = q.get("v") || "";
-  if (K.picker === "genre") { const gl = type === "tv" ? TV_GENRES : MOVIE_GENRES; if (!gl.some(([id]) => String(id) === val)) val = String(gl[0][0]); }
+  if (K.picker === "genre") { const gl = type === "tv" ? tvGenres() : movieGenres(); if (!gl.some(([id]) => String(id) === val)) val = String(gl[0][0]); }
   const href = (ty, vv) => `#/browse/${kind}?type=${ty}${vv ? "&v=" + encodeURIComponent(vv) : ""}`;
   let title = K.title, picker = "";
   if (K.picker === "year") {
@@ -563,7 +563,7 @@ function renderGrid(v, tok, kind, q) {
     const cur = val || "en"; title = (LANGS.find(([c]) => c === cur) || [cur, cur])[1];
     picker = `<div class="chips">${LANGS.map(([c, n]) => `<a class="chip${c === cur ? " on" : ""}" href="${href(type, c)}">${esc(n)}</a>`).join("")}</div>`;
   } else if (K.picker === "genre") {
-    const gl = type === "tv" ? TV_GENRES : MOVIE_GENRES; title = (gl.find(([id]) => String(id) === val) || [0, "Genres"])[1];
+    const gl = type === "tv" ? tvGenres() : movieGenres(); title = (gl.find(([id]) => String(id) === val) || [0, "Genres"])[1];
     picker = `<div class="chips">${gl.map(([id, n]) => `<a class="chip${String(id) === val ? " on" : ""}" href="${href(type, id)}">${esc(n)}</a>`).join("")}</div>`;
   } else if (K.picker === "service") {
     const cur = +val || 8; title = (SERVICES.find(([id]) => id === cur) || [0, "Streaming"])[1];
@@ -572,7 +572,7 @@ function renderGrid(v, tok, kind, q) {
   const tl = { all: "All", movie: "Movies", tv: "Shows" };
   const typeSwitch = K.types.length > 1 ? `<div class="seg" role="tablist">${K.types.map((t) => {
     let vv = val;
-    if (K.picker === "genre" && t !== type) { const gl = t === "tv" ? TV_GENRES : MOVIE_GENRES; if (!gl.some(([id]) => String(id) === val)) vv = String(gl[0][0]); }
+    if (K.picker === "genre" && t !== type) { const gl = t === "tv" ? tvGenres() : movieGenres(); if (!gl.some(([id]) => String(id) === val)) vv = String(gl[0][0]); }
     return `<button role="tab" aria-selected="${t === type}" class="${t === type ? "on" : ""}" data-href="${href(t, vv)}">${tl[t]}</button>`;
   }).join("")}</div>` : "";
   v.innerHTML = `<div class="page"><a class="muted" href="#/browse" style="font-size:13px;font-weight:600">&#8249; Browse</a><h1>${esc(title)}</h1>
@@ -873,8 +873,9 @@ async function runAsk(q, out, tok) {
     out.innerHTML = head + gridSkeleton(gs.length);
     // Not origin-filtered: the user asked for these by description.
     const got = await mapPool(gs, 6, async (g) => { const t = g.t || norm(await api.lite(g.type, g.id), g.type); return t ? { t, g } : null; });
+    const found = got.filter(Boolean), allowed = new Set(await KIDS.filter(found.map(({ t }) => t)));
     if (my !== askTok || tok !== routeTok) return;
-    const ok = got.filter(Boolean).filter(({ t }) => kidsOk(t));
+    const ok = found.filter(({ t }) => allowed.has(t));
     out.innerHTML = head + (ok.length ? `<div class="grid ask-grid">${ok.map(({ t, g }) => askCard(t, g)).join("")}</div>` : `<p class="muted">Couldn't load those titles. Try again.</p>`);
   } catch (e) { if (my === askTok && tok === routeTok) out.innerHTML = askLine(e.message || ASK_OFF); }
 }

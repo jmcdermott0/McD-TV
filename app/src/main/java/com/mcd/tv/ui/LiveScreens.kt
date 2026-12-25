@@ -109,7 +109,8 @@ fun LiveTvScreen(nav: Nav) {
     val hasPlaylist = Prefs.m3uUrl.isNotBlank()
     // null = the M3U playlist; otherwise the index into the catalog list.
     var source by remember { mutableStateOf<Int?>(null) }
-    val cats: List<LiveCatalog> = catalogs.let { if (it is Load.Ok) it.value else emptyList() }
+    // An addon's channels carry no section, so the Kids profile gets the playlist's kids' channels only.
+    val cats: List<LiveCatalog> = catalogs.let { if (it is Load.Ok && !Prefs.isKidsProfile) it.value else emptyList() }
     if (!hasPlaylist && source == null && cats.isNotEmpty()) source = 0
 
     TabPage(nav, NavTab.Live) {
@@ -173,12 +174,12 @@ internal fun countText(n: Int): String = "%,d".format(n)
 @Composable
 private fun PlaylistBrowser(nav: Nav) {
     // Organizing runs on Dispatchers.Default and is cached for the loaded playlist.
-    val res by rememberLoad(Prefs.m3uUrl) { LiveOrganizer.indexFor(M3u.load()) }
+    val res by rememberLoad(Prefs.m3uUrl, Prefs.isKidsProfile) { LiveOrganizer.indexFor(M3u.load(), Prefs.isKidsProfile) }
     when (val r = res) {
         is Load.Loading -> StatusText("Loading your channels… big playlists can take up to a minute the first time.", Modifier.padding(start = 48.dp))
         is Load.Err -> StatusText(r.message, Modifier.padding(start = 48.dp))
         is Load.Ok -> if (r.value.size == 0) {
-            StatusText("Your playlist has no live channels.", Modifier.padding(start = 48.dp))
+            StatusText(if (Prefs.isKidsProfile) "Your playlist has no kids' channels." else "Your playlist has no live channels.", Modifier.padding(start = 48.dp))
         } else {
             LiveBrowser(nav, r.value)
         }

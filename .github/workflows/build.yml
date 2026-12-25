@@ -46,6 +46,8 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > keystore/mcdtv.jks
             echo "Signing key restored."
           else
+            # A release signed with another key cannot install over the app on the TVs.
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then echo "::error::KEYSTORE_BASE64 secret not set. No release was made."; exit 1; fi
             echo "::warning::KEYSTORE_BASE64 secret not set. Building with a temporary key; you may need to uninstall before updating."
           fi
 

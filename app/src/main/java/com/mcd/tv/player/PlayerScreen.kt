@@ -257,6 +257,7 @@ fun PlayerScreen(
     var buffering by remember { mutableStateOf(false) }
     // Live: how this channel plays, for Settings > Addons and Live TV.
     val stats = remember { if (live) com.mcd.tv.data.LiveStats.Recorder(title) else null }
+    var liveEnds by remember { mutableIntStateOf(0) } // live streams that closed by themselves
     var liveNote by remember { mutableStateOf<String?>(null) }
     // Quality fallback (Settings > Playback > Quality): struggle detection and the "Switched to 1080p" notice.
     val qualityMode = remember { Prefs.qualityMode }
@@ -588,7 +589,11 @@ fun PlayerScreen(
                         hook?.onReady?.invoke(player.duration)
                     }
                 }
-                if (state == Player.STATE_ENDED && !live) {
+                if (state == Player.STATE_ENDED && live) {
+                    liveEnds++
+                    return
+                }
+                if (state == Player.STATE_ENDED) {
                     if (checkSource()) return
                     // Ended far short of the title: a cut-off file. Never "watched", never the next episode.
                     val pos = player.currentPosition
@@ -876,16 +881,33 @@ fun PlayerScreen(
             if (player.playbackState == Player.STATE_READY) recoveries = 0
             return@LaunchedEffect
         }
-        delay(LiveTuning.STALL_MS)
-        if (!player.playWhenReady || player.playbackState != Player.STATE_BUFFERING || error != null) return@LaunchedEffect
-        if (recoveries >= LiveTuning.MAX_RECOVERIES) {
-            fail("This channel keeps freezing. The provider may be busy. Try another channel or come back in a minute.")
-            return@LaunchedEffect
+        // A loop, not one pass: stop() and prepare() leave [buffering] true as Compose sees it, so this effect does
+        // not start again by itself. stop() first, because prepare() does nothing while the player is buffering.
+        while (true) {
+            delay(LiveTuning.STALL_MS)
+            if (player.playbackState != Player.STATE_BUFFERING || error != null) return@LaunchedEffect
+            if (!player.playWhenReady) continue
+            if (recoveries >= LiveTuning.MAX_RECOVERIES) {
+                fail("This channel keeps freezing. The provider may be busy. Try another channel or come back in a minute.")
+                return@LaunchedEffect
+            }
+            recoveries++
+            stats?.let { it.reconnects++ }
+            liveNote = "Reconnecting…"
+            stallWatch.restart(SystemClock.elapsedRealtime())
+            player.stop()
+            player.seekToDefaultPosition()
+            player.prepare()
         }
-        recoveries++
-        stats?.let { it.reconnects++ }
+    }
+
+    // Live: a channel has no end. When its stream closes, open it again instead of leaving a dead picture.
+    LaunchedEffect(liveEnds) {
+        if (!live || liveEnds == 0) return@LaunchedEffect
         liveNote = "Reconnecting…"
-        stallWatch.restart(SystemClock.elapsedRealtime())
+        delay(3_000)
+        if (player.playbackState != Player.STATE_ENDED || error != null) return@LaunchedEffect
+        stats?.let { it.reconnects++ }
         player.seekToDefaultPosition()
         player.prepare()
     }
@@ -930,20 +952,23 @@ fun PlayerScreen(
     // that hangs after a seek to another device's resume point. Without this it spins forever.
     LaunchedEffect(buffering, paused, live) {
         if (live || !buffering || paused) return@LaunchedEffect
-        var loaded = player.bufferedPosition
-        var still = 0L
-        while (still < PlaybackRescue.STALL_MS) {
-            delay(5_000)
-            if (!player.playWhenReady || player.playbackState != Player.STATE_BUFFERING || error != null) return@LaunchedEffect
-            val b = player.bufferedPosition
-            if (b > loaded + 1_000) {
-                loaded = b
-                still = 0L
-            } else {
-                still += 5_000
+        // Keeps watching after a reconnect (see the live effect above), so a second hang reaches the next step.
+        while (true) {
+            var loaded = player.bufferedPosition
+            var still = 0L
+            while (still < PlaybackRescue.STALL_MS) {
+                delay(5_000)
+                if (!player.playWhenReady || player.playbackState != Player.STATE_BUFFERING || error != null) return@LaunchedEffect
+                val b = player.bufferedPosition
+                if (b > loaded + 1_000) {
+                    loaded = b
+                    still = 0L
+                } else {
+                    still += 5_000
+                }
             }
+            recover(retryable = true, why = "stalled")
         }
-        recover(retryable = true, why = "stalled")
     }
 
     // Hide the recovery note after 8 seconds (a reconnect note goes when the picture is back).

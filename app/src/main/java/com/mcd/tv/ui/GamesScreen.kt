@@ -320,7 +320,7 @@ fun GamesScreen(nav: Nav, start: League) {
     val league = League.entries.firstOrNull { it.name == leagueName } ?: start
     val ui = rememberGamesUi()
     val indexLoad by rememberLoad(Prefs.m3uUrl) {
-        if (Prefs.m3uUrl.isBlank()) null else LiveOrganizer.indexFor(M3u.load())
+        if (Prefs.m3uUrl.isBlank()) null else LiveOrganizer.indexFor(M3u.load(), Prefs.isKidsProfile)
     }
     val index: LiveIndex? = (indexLoad as? Load.Ok<LiveIndex?>)?.value
     LaunchedEffect(index) {

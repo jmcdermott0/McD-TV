@@ -107,7 +107,7 @@ class HolidayTest {
     @Test fun homeRowAndBrowseUseOneShelfOnEveryProfile() {
         val hub = src("com/mcd/tv/data/HolidayHub.kt")
         assertTrue("homeRow is the shelf", hub.substringAfter("suspend fun homeRow(").substringBefore("\n\n").contains("runCatching { shelf(profile, 20) }"))
-        assertTrue("candidates are rated G or PG", hub.contains("\"certification.lte\" to \"PG\""))
+        assertTrue("candidates are rated G or PG", hub.contains("\"certification\" to \"G|PG\""))
         assertFalse("the shelf reads no viewing history", Regex("Library\\.(history|continueWatching|favorites)|Recommender\\.").containsMatchIn(hub))
         assertFalse("no profile is left out", hub.contains("KIDS_PROFILE"))
         val home = src("com/mcd/tv/ui/HomeScreen.kt")

@@ -9,6 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
@@ -116,10 +117,10 @@ object IptvVod {
         }
 
     /** One series' episodes (get_series_info), kept 6 hours. Empty answers are not kept: they may be a block. */
-    private suspend fun episodes(acct: XtreamVod.Account, seriesId: String): List<XtreamVod.Episode> {
+    private suspend fun episodes(acct: XtreamVod.Account, seriesId: String): List<XtreamVod.Episode> = withContext(Dispatchers.IO) {
         val key = "${acct.key}:$seriesId"
         synchronized(seriesCache) {
-            seriesCache[key]?.let { (at, eps) -> if (System.currentTimeMillis() - at < SERIES_MAX_AGE) return eps }
+            seriesCache[key]?.let { (at, eps) -> if (System.currentTimeMillis() - at < SERIES_MAX_AGE) return@withContext eps }
         }
         val ua = userAgent ?: M3u.userAgent
         val eps = try {
@@ -135,7 +136,7 @@ object IptvVod {
             seriesCache[key] = System.currentTimeMillis() to eps
             while (seriesCache.size > 40) seriesCache.remove(seriesCache.keys.first())
         }
-        return eps
+        eps
     }
 
     /** The library index: from memory, else the cache file, else a download. Null when unavailable. */

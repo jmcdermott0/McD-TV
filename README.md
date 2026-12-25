@@ -11,7 +11,7 @@ Jarvis is a player and an interface. It ships with no content sources. You add e
 ## Features
 
 - **Intro:** a short HUD boot video. Any button skips it. Turn it off in Settings.
-- **Profiles:** "Who's watching?" after the intro (Dad, Mom, Kids; rename in Settings). Each profile has its own history, Continue Watching, My List and Live TV favorites. The Kids profile gets family and animation rows on Home.
+- **Profiles:** "Who's watching?" after the intro (Dad, Mom, Kids; rename in Settings). Each profile has its own history, Continue Watching, My List and Live TV favorites. The Kids profile shows only movies rated G or PG, kids' shows and kids' channels.
 - **Home:** Continue Watching, a rotating hero, Live TV favorites, Suggested for You, Trending, Popular, Top Rated, New Releases, and a More row (Browse, Live TV, Games, Websites, Background Noise).
 - **Jarvis (search):** one box for titles and plain-English questions. Type a name to search TMDB. Describe a title ("the movie where a guy relives the same day") and Ask Jarvis answers with its best guesses. Ask Jarvis needs a Jarvis key, added on the Control page.
 - **Browse:** Trending, Top Rated, New Releases, By Year, By Language, Genres, Collections, streaming services (Netflix, Prime, Disney+ and more), Websites and Background Noise.

@@ -22,16 +22,16 @@ object BrowseHubs {
     fun hubs(kids: Boolean, holiday: Boolean, trueCrime: Boolean): List<Hub> = buildList {
         add(Hub(HubKind.TRENDING, "Trending", "This week's most watched"))
         if (trueCrime && !kids) add(Hub(HubKind.TRUE_CRIME, TrueCrime.LABEL, TrueCrime.SUBTITLE))
-        add(Hub(HubKind.COLLECTIONS, "Collections", "Movie franchises"))
+        if (!kids) add(Hub(HubKind.COLLECTIONS, "Collections", "Movie franchises"))
         add(Hub(HubKind.NEW, "New Releases", "In theaters now"))
         if (holiday) add(Hub(HubKind.HOLIDAY, Holiday.LABEL, Holiday.SUBTITLE))
         add(Hub(HubKind.TOP, "Top Rated", "Best reviewed of all time"))
         if (!kids) add(Hub(HubKind.HISTORY, "History", "Ken Burns and every era"))
-        add(Hub(HubKind.GENRES, "Genres", "Action, Comedy, Drama, Horror"))
+        add(Hub(HubKind.GENRES, "Genres", if (kids) "Animation, Family, Adventure" else "Action, Comedy, Drama, Horror"))
         add(Hub(HubKind.YEAR, "By Year", "Pick any year"))
         add(Hub(HubKind.LANGUAGE, "By Language", "Spanish, Korean, Japanese, Hindi"))
         add(Hub(HubKind.NOISE, "Background Noise", "Random episodes of your shows"))
-        add(Hub(HubKind.WEBSITES, "Websites", "Sites you added"))
+        if (!kids) add(Hub(HubKind.WEBSITES, "Websites", "Sites you added")) // a web browser has no rating limit
     }
 
     /**
