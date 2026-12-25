@@ -353,6 +353,7 @@ it('games', 'a channel that only names the teams by their short names is found',
 it('games', 'a favorite team playing now is on Home, and a tap plays it', async () => {
   const x = await phone(lab({ espn: () => [nfl('in', 'Q3 8:42', NOON - 36e5, EAGLES(24), COWBOYS(17))] }), { clock: NOON, hash: '#/' });
   const t = await until(async () => bannerOn(x.p), 12000); if (!/LIVE.*Eagles vs Cowboys.*24.*17.*Q3 8:42/i.test(t || '')) return false;
+  const covered = await x.p.evaluate(() => { const b = document.querySelector('#row-game button').getBoundingClientRect(), h = document.querySelector('#hero').getBoundingClientRect(); return h.top < b.bottom; }); if (covered) return false;
   await x.p.locator('#row-game button').click(); return !!(await until(async () => /ESPN/.test(await heading(x.p))));
 });
 it('games', 'the banner on Home follows the score', async () => {
