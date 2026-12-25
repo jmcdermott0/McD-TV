@@ -2228,11 +2228,13 @@ const LV = (() => {
     if (leaving) { leaving = false; if ($("#lvPlayer")) history.pushState({ lv: 1 }, ""); return; }
     if ($("#lvPlayer")) closePlayer();
   });
+  const OFF_AIR = "This channel isn't playing right now. It may be off the air. Try again, or pick another channel.";
+  let everPlayed = false; // a channel played in this browser: later failures are the channel's, not the browser's
   /**
-   * Plays channel [i]. [feeds]: every feed of its network (best first), listed in the player to switch to.
+   * Plays channel [i]. [tried]: feeds of this network that did not open just now (skipped). [feeds]: every feed of its network (best first), listed in the player to switch to.
    * An open player changes channel and keeps its video element, which the first tap unlocked on iPhone.
    */
-  async function play(i, feeds) {
+  async function play(i, feeds, tried) {
     const picked = st.list && st.list[i]; if (!picked) return;
     feeds = Array.isArray(feeds) && feeds.length > 1 && feeds.includes(i) ? feeds.slice(0, 80) : null;
     let ch = picked;
@@ -2265,27 +2267,45 @@ const LV = (() => {
     $(".pl-top", box).innerHTML = `<button class="pl-back" type="button" id="lvBack">&#8249; Back</button>
       <div class="pl-title"><b>${esc(ch.name)}</b><span id="lvNowT"></span><span class="muted" id="lvLine">Live TV</span>${feeds ? `<select class="pl-feed" id="lvFeed" aria-label="Feed">${feeds.map((j) => `<option value="${j}"${j === i ? " selected" : ""}>${esc(feedName(st.list[j]))}</option>`).join("")}</select>` : ""}</div>
       <button class="lv-star" type="button" id="lvFavB"></button>`;
-    $$(".pl-tap, .pl-msg", box).forEach((e) => e.remove());
+    $$(".pl-tap, .pl-msg, .lv-wait", box).forEach((e) => e.remove());
     $(".pl-stage", box).insertAdjacentHTML("beforeend", `<button class="pl-tap hidden" id="lvTap" type="button" aria-label="Play"><i aria-hidden="true">&#9654;</i>Tap to play</button>
-      <div class="pl-msg hidden" id="lvMsg"><p id="lvMsgText"></p><button class="btn small primary" type="button" id="lvClose">Back to channels</button></div>`);
+      <div class="pl-msg hidden" id="lvMsg"><p id="lvMsgText"></p><div class="rowf" style="justify-content:center"><button class="btn small primary" type="button" id="lvAgain">Try again</button><button class="btn small" type="button" id="lvClose">Back to channels</button></div></div>
+      <div class="lv-wait hidden" id="lvWait" role="status">Reconnecting&#8230;</div>`);
     seq.now = i; paintNow(); paintStar(); want(ch.sid);
     $("#lvFavB", box).addEventListener("click", () => { toggleFav(seq.now); paintStar(); });
     const vid = $("#lvVid", box), msg = $("#lvMsg", box), tapBtn = $("#lvTap", box);
     let hls = null, done = false, timer = 0, started = false;
     const ac = new AbortController(), on = (ev, f) => vid.addEventListener(ev, f, { signal: ac.signal }); // gone when this channel closes
+    const waitBox = $("#lvWait", box);
     const fail = (text) => {
-      if (done) return; done = true; clearTimeout(timer); tapBtn.classList.add("hidden");
+      if (done) return;
+      // Never opened: the network's next feed, before giving up (three at most).
+      const next = !started && feeds && (tried || []).length < 3 && feeds.find((j) => j !== i && !(tried || []).includes(j));
+      if (next != null && next !== false) { play(next, feeds, [...(tried || []), i]); playerNote($("#lvVid"), "That feed isn't answering. Trying another."); return; }
+      done = true; clearTimeout(timer); clearTimeout(again.t); tapBtn.classList.add("hidden"); waitBox.classList.add("hidden");
       try { if (hls) hls.destroy(); } catch {} hls = null;
       try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {}
-      $("#lvMsgText", box).textContent = text || LIVE_NO; msg.classList.remove("hidden");
+      $("#lvMsgText", box).textContent = navigator.onLine === false ? "No internet connection." : text || LIVE_NO; msg.classList.remove("hidden");
     };
-    PLAYER.stop = () => { done = true; ac.abort(); clearTimeout(timer); clearTimeout(swTimer); try { if (hls) hls.destroy(); } catch {} try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {} };
+    PLAYER.stop = () => { done = true; ac.abort(); clearTimeout(timer); clearTimeout(swTimer); clearTimeout(again.t); try { if (hls) hls.destroy(); } catch {} try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {} };
     $("#lvBack", box).addEventListener("click", () => closePlayer());
     $("#lvClose", box).addEventListener("click", () => closePlayer());
+    $("#lvAgain", box).addEventListener("click", () => play(i, feeds));
     const feedSel = $("#lvFeed", box);
     if (feedSel) feedSel.addEventListener("change", () => play(+feedSel.value, feeds));
+    // A channel that was playing and broke (weak Wi-Fi, a provider hiccup) is opened again by itself: after 1, 2, 4,
+    // then every 8 seconds, about two minutes in all, and at once when the connection comes back.
+    const again = { n: 0, t: 0, at: 0 };
+    function reopen() {
+      if (done) return;
+      clearTimeout(again.t); clearTimeout(swTimer);
+      if (again.n >= 16) { fail(OFF_AIR); return; }
+      waitBox.classList.remove("hidden");
+      again.t = setTimeout(() => { again.at = Date.now(); attach(hlsUrl(ch.url)); }, Math.min(8000, 1000 * 2 ** again.n++));
+    }
+    window.addEventListener("online", () => { if (!waitBox.classList.contains("hidden")) { again.n = 0; reopen(); } else if (done && !msg.classList.contains("hidden")) play(i, feeds); }, { signal: ac.signal });
     let swTimer = 0; // the switch limit (armSwitch, below)
-    on("playing", () => { started = true; clearTimeout(timer); clearTimeout(swTimer); tapBtn.classList.add("hidden"); });
+    on("playing", () => { started = everPlayed = true; again.n = 0; waitBox.classList.add("hidden"); clearTimeout(timer); clearTimeout(swTimer); tapBtn.classList.add("hidden"); });
     // The 25 s stall timer runs only while the video is really trying to play, not while it waits for a tap.
     // On time-out: back to the copy that was playing when this was a switch, else the failure message.
     // (failOrBack is defined below, before any timer can fire.)
@@ -2365,18 +2385,26 @@ const LV = (() => {
       if (why) stepDown(why);
     }
     // Stalls are checked every second (a long one has no other event); speed after each downloaded segment.
-    const qTimer = setInterval(() => { if (done || !document.body.contains(vid)) { clearInterval(qTimer); return; } paintNow(); if (started) watch(); }, 1000);
+    const qTimer = setInterval(() => { if (done || !document.body.contains(vid)) { clearInterval(qTimer); return; } paintNow(); if (started) { watch(); frozen(); } }, 1000);
+    /** No fatal error, but the picture stands still: say so after 8 s, open the stream again after 20 s. */
+    function frozen() {
+      if (vid.paused && !vid.error || vid.currentTime !== lastT) { lastT = vid.currentTime; moved = Date.now(); if (!vid.paused && !again.n) waitBox.classList.add("hidden"); return; }
+      const ms = Date.now() - moved;
+      if (ms > 8000) waitBox.classList.remove("hidden");
+      if (ms > 20000) { moved = Date.now(); reopen(); }
+    }
     /** If the lower copy won't play, go back to the channel that was playing. */
     const failOrBack = (text) => {
       if (done) return;
-      if (!prevUrl) { fail(text); return; }
+      if (!prevUrl) { if (started) reopen(); else fail(everPlayed ? OFF_AIR : text); return; }
       const u = prevUrl; prevUrl = ""; attach(u);
     };
     let Hls = null, native = false;
-    let attached = 0;
+    let attached = 0, moved = Date.now(), lastT = 0;
     async function attach(u) {
       if (done) return;
       if (attached++ > 0) armSwitch();
+      moved = Date.now();
       try { if (hls) hls.destroy(); } catch {}
       hls = null; segBr = []; lastH = 0; native = false;
       mon.restart(Date.now());
@@ -2392,7 +2420,12 @@ const LV = (() => {
       const m = qmem(), fresh = m.est > 0 && Date.now() - m.estAt <= QF.T.freshMs;
       const h = hls = new Hls({ debug: false, enableWorker: true, lowLatencyMode: false, abrBandWidthFactor: 0.8, abrBandWidthUpFactor: 0.6,
         ...(fresh ? { abrEwmaDefaultEstimate: m.est } : {}) });
-      h.on(Hls.Events.ERROR, (_e, d) => { if (d && d.fatal && h === hls) failOrBack(LIVE_NO); });
+      let mended = false;
+      h.on(Hls.Events.ERROR, (_e, d) => {
+        if (!d || !d.fatal || h !== hls) return;
+        if (d.type === "mediaError" && started && !mended) { mended = true; h.recoverMediaError(); return; } // a bad piece of video: the decoder starts again
+        failOrBack(d.response && d.response.code >= 400 ? OFF_AIR : LIVE_NO); // the provider answered: the browser is not the problem
+      });
       h.on(Hls.Events.MANIFEST_PARSED, () => {
         if (mode === "1080") { const cap = QF.capLevel(h.levels); if (cap >= 0) h.autoLevelCapping = cap; }
         start();
