@@ -15,16 +15,20 @@ final class T: XCTestCase {
         continueAfterFailure = true
         let ip = (try! String(contentsOfFile: "/tmp/ip.txt", encoding: .utf8)).trimmingCharacters(in: .whitespacesAndNewlines)
         saf.launch(); sleep(4); saf.open(URL(string: "https://\(ip):8443/")!); sleep(8); snap("safari", saf)
-        if !tap(saf, ["ShareButton", "Share"], 3) { tap(saf, ["MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu"], 3); sleep(1); snap("more", saf); note("share \(tap(saf, ["Share", "ShareButton"], 4))") }
+        for k in 0..<4 {
+            if tap(saf, ["Share", "ShareButton"], 1) { note("share menu open"); break }
+            if tap(saf, ["xmark.circle.fill"], 1) || (saf.buttons["Close"].exists && tap(saf, ["Close"], 1)) { sleep(1) }
+            saf.buttons["MoreMenuButton"].firstMatch.tap(); sleep(2); snap("more\(k)", saf)
+        }
         sleep(3); snap("share", saf)
         if !tap(saf, ["Add to Home Screen"], 2) { tap(saf, ["View More", "More", "Show More"], 2); for _ in 0..<4 { if tap(saf, ["Add to Home Screen"], 1) { break }; saf.swipeUp() } }
         sleep(3); snap("add", saf); note("added \(tap(saf, ["Add"], 4) || tap(sb, ["Add"], 2))"); sleep(4)
-        for way in ["LIVE", "BLANK"] {
-            web.terminate(); XCUIDevice.shared.press(.home); sleep(3); let icon = sb.icons["JarvisTest"]
+        for (name, way) in [("JarvisTest", "LIVE"), ("JarvisTest", "BLANK"), ("ClipTest", "LIVE")] {
+            web.terminate(); XCUIDevice.shared.press(.home); sleep(3); let icon = sb.icons[name]
             for _ in 0..<4 where !(icon.exists && icon.isHittable) { sb.swipeLeft(); sleep(1) }
-            guard icon.exists else { note("no icon"); snap("noicon", sb); return }
-            icon.tap(); sleep(6); snap("\(way)-page", web); note("\(way) start \(here())")
-            guard web.buttons[way].waitForExistence(timeout: 5) else { note("no button"); return }
+            guard icon.exists else { note("no icon \(name)"); snap("noicon", sb); continue }
+            icon.tap(); sleep(6); snap("\(way)-page", web); note("--- \(name) \(way) start \(here())")
+            guard web.buttons[way].waitForExistence(timeout: 5) else { note("no button"); continue }
             web.buttons[way].tap(); sleep(10); snap("\(way)-playing", web)
             web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap(); sleep(1); snap("\(way)-after-tap", web)
             note("\(way) buttons on screen: " + web.buttons.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.label }.joined(separator: ", "))
