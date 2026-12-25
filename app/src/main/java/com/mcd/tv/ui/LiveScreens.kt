@@ -278,9 +278,32 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
             for (attempt in 0..2) {
                 if (attempt > 0) delay(91_000)
                 val g = Epg.load(url, index.source)
-                if (g.isNotEmpty()) { LiveSession.guide = GuideExtra.withCached(g, index.source); break }
+                if (g.isNotEmpty()) LiveSession.guide = GuideExtra.withCached(g, index.source)
+                // Refused, or a web page instead of a guide: the effect below reads it channel by channel.
+                LiveSession.guideLoad = if (Epg.failing(url, index.source)) LiveSession.GuideLoad.RELAY else LiveSession.GuideLoad.DONE
+                if (LiveSession.guideLoad == LiveSession.GuideLoad.DONE) break
             }
+        } else LiveSession.guideLoad = LiveSession.GuideLoad.DONE
+    }
+    // The guide through the relay: the channels a person sees first (favorites, recent, My Guide, then one per network).
+    val relayGuide = LiveSession.guideLoad == LiveSession.GuideLoad.RELAY
+    LaunchedEffect(index, relayGuide, groups != null, forYou != null) {
+        val g0 = groups
+        if (!relayGuide || g0 == null || forYou == null) return@LaunchedEffect
+        val order = LinkedHashSet<Int>()
+        favItems.forEach { order += it }
+        recentItems.forEach { order += it }
+        forYou.items.forEach { order += it }
+        g0.list.filter { it.net != null && it.kind != "kids" && it.kind != "music" }.sortedBy { it.net?.rank ?: 999 }.forEach { g -> g.feeds.firstOrNull()?.let { order += it } }
+        val had = LiveSession.guide
+        val got = runCatching {
+            com.mcd.tv.data.GuideRelay.load(order.map { index.channels[it] }, index.source, onPart = { LiveSession.guide = GuideExtra.merge(it, had) })
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyMap())
+        if (got.isNotEmpty()) {
+            LiveSession.guide = GuideExtra.withCached(GuideExtra.merge(got, had), index.source)
+            Epg.adopt(M3u.guideUrl, index.source, got)
         }
+        LiveSession.guideLoad = LiveSession.GuideLoad.DONE
     }
     // Extra guide for free streaming channels the provider's guide lacks (GuideExtra): added when it arrives.
     LaunchedEffect(index) {
@@ -1048,7 +1071,8 @@ private fun LiveChannelListRow(
                 } else {
                     val msg = when {
                         next != null -> "Starts ${guideTime(next.start)}"
-                        guide.isEmpty() -> "Guide loading…"
+                        guide.isEmpty() && LiveSession.guideLoad != LiveSession.GuideLoad.DONE -> "Guide loading…"
+                        guide.isEmpty() -> "Your provider sent no guide"
                         else -> "No guide info for this channel"
                     }
                     Text(msg, color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)

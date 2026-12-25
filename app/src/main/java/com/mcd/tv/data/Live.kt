@@ -227,6 +227,19 @@ object M3u {
         }
     }
 
+    /**
+     * Every relay, the one that answered last first (kept across restarts): a provider that refuses the first relay costs
+     * up to 35 s per call there. None is ever left out: which one a provider answers changes.
+     */
+    internal fun relays(): List<String> {
+        val last = runCatching { Prefs.json(RELAY_KEY) }.getOrDefault("")
+        return Endpoints.IPTV_RELAYS.sortedBy { if (it == last) 0 else 1 }
+    }
+    private fun answered(base: String) {
+        runCatching { if (Prefs.json(RELAY_KEY) != base) Prefs.putJson(RELAY_KEY, base) }
+    }
+    private const val RELAY_KEY = "iptv_relay_last"
+
     /** The user agent the relay last got an answer with (its X-Jarvis-UA header); streams use it too. */
     @Volatile internal var relayUa: String = ""
         private set
@@ -236,13 +249,13 @@ object M3u {
      * in IptvVod are 10+ MB and must not sit in memory as one string). Null stream outside 2xx.
      * Same headers as [httpText]/[relayText]; Live TV itself still uses those.
      */
-    internal fun openApi(url: String, route: Route, ua: String): Pair<Int, java.io.InputStream?> {
+    internal fun openApi(url: String, route: Route, ua: String, relayExtra: String = ""): Pair<Int, java.io.InputStream?> {
         if (route != Route.RELAY) return openApiAt(url, route, ua)
         // Relays in order (Endpoints.IPTV_RELAYS): the next one is tried when one can't be reached or refuses.
         var last: Pair<Int, java.io.InputStream?> = 502 to null
-        for (base in Endpoints.IPTV_RELAYS) {
-            last = runCatching { openApiAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8"), route, ua) }.getOrElse { 502 to null }
-            if (last.second != null) return last
+        for (base in relays()) {
+            last = runCatching { openApiAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8") + relayExtra, route, ua) }.getOrElse { 502 to null }
+            if (last.second != null) { answered(base); return last }
         }
         return last
     }
@@ -274,9 +287,9 @@ object M3u {
     private fun relayText(url: String, @Suppress("UNUSED_PARAMETER") ua: String): Pair<Int, String?> {
         // Relays in order (Endpoints.IPTV_RELAYS): the next one is tried when one can't be reached or refuses.
         var last: Pair<Int, String?> = 502 to null
-        for (base in Endpoints.IPTV_RELAYS) {
+        for (base in relays()) {
             last = runCatching { relayTextAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8")) }.getOrElse { 502 to null }
-            if (last.second != null) return last
+            if (last.second != null) { answered(base); return last }
         }
         return last
     }

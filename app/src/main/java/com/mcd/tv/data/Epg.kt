@@ -194,6 +194,25 @@ object Epg {
         }
     }
 
+    /** The last [load] could not get the provider's guide for this playlist (refused, or a web page instead of a guide). */
+    fun failing(url: String, channels: List<Channel>): Boolean = failKey == "$url|${channels.size}"
+
+    /** The guide read channel by channel through the relay ([GuideRelay]) stands in for the provider's, for two hours. */
+    suspend fun adopt(url: String, channels: List<Channel>, guide: Map<String, List<Programme>>) {
+        if (guide.isEmpty()) return
+        lock.withLock {
+            val key = "$url|${channels.size}"
+            current = guide
+            cacheKey = key
+            cacheAt = System.currentTimeMillis() - CACHE_MS + RELAY_MS
+            failKey = ""
+            lastStats = Stats(channels.size, guide.size, guide.size, mapOf("relay" to guide.size))
+            val x = M3u.xtreamOf(Prefs.m3uUrl)
+            if (x != null) GuideCache.Saved(guide, cacheAt, channels.size, guide.size, guide.size).let { s -> background.launch { GuideCache.write(x, url, s) } }
+        }
+    }
+    private const val RELAY_MS = 2 * 3600_000L
+
     /** What's on now and next for a channel key, from [guide] (defaults to the last loaded guide). */
     fun nowNext(key: String, guide: Map<String, List<Programme>> = current, now: Long = System.currentTimeMillis()): Pair<Programme?, Programme?> {
         val list = guide[key] ?: return null to null
@@ -260,6 +279,7 @@ object Epg {
                 tried.error = ""
                 val g = input.use { parse(it, channels) }
                 tried.programmes = g.values.sumOf { it.size }
+                if (g.isEmpty() && b0 == '<'.code && lastXmlChannels == 0 && lastXmlProgrammes == 0) tried.error = "a web page instead of a guide"
                 return g
             } finally {
                 c?.disconnect()
