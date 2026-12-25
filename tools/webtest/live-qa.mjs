@@ -314,7 +314,7 @@ it('page', 'nothing is wider than a phone', async () => { const x = await phone(
 it('page', 'a row scrolled sideways stays there while guides arrive', async () => {
   const many = Array.from({ length: 30 }, (_, i) => [200 + i, ['US| ESPN', 'US| CNN', 'US| FOX NEWS', 'US| AMC', 'US| HBO', 'US| TNT', 'US| TBS', 'US| FX', 'US| HGTV', 'US| TLC'][i % 10] + (i > 9 ? ' ' + i : ''), 3]);
   const L = lab({ channels: many }), x = await phone(L); await ready(x.p); if (!(await until(() => x.p.evaluate(() => [...document.querySelectorAll('.lh-strip')].some((e) => e.scrollWidth > e.clientWidth + 100)), 15000))) return false;
-  await sleep(1500); const y = await x.p.evaluate(() => { const e = [...document.querySelectorAll('.lh-strip')].find((s) => s.scrollWidth > s.clientWidth + 100); window.__row = e.closest('[data-row]').dataset.row; e.style.scrollSnapType = 'none'; e.scrollLeft = 90; return e.scrollLeft; });
+  await sleep(1500); const y = await x.p.evaluate(() => { const e = [...document.querySelectorAll('.lh-strip')].find((s) => s.scrollWidth > s.clientWidth + 100); window.__row = e.closest('[data-row]').dataset.row; e.scrollLeft = e.children[1].offsetLeft - e.children[0].offsetLeft; return e.scrollLeft; });
   await x.p.evaluate(() => LV.redraw()); await sleep(200); return y > 50 && (await x.p.evaluate(() => document.querySelector(`[data-row="${window.__row}"] .lh-strip`).scrollLeft)) > 50;
 });
 it('page', 'the star is big enough to tap', async () => { const x = await phone(lab()); await ready(x.p); await find(x.p, 'cnn'); const b = await x.p.locator('#lvGrid .lv-star').first().boundingBox(); return b.width >= 40 && b.height >= 40; });
