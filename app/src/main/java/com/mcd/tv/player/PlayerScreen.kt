@@ -181,6 +181,13 @@ fun PlayerScreen(
     onSleep: (() -> Unit)? = null,
     /** When set, a failed stream shows "Try next source" and Back instead of a dead end. */
     nextSource: NextSource? = null,
+    /**
+     * Playback is about to give up. True: the caller opens something else, so no panel. The argument is true when this
+     * stream never showed a picture and the account was not busy (Live TV then opens the network's next feed).
+     */
+    onFailed: ((Boolean) -> Boolean)? = null,
+    /** What the panel says to press when there is no next source. */
+    failedHint: String = "Press BACK to return",
     /** The panel's Back button (BACK on the remote works either way). */
     onBack: (() -> Unit)? = null,
     /** A live channel: live-edge, buffer and stall-recovery settings for IPTV (see [LiveTuning]). */
@@ -258,7 +265,7 @@ fun PlayerScreen(
     // Live: buffering right now (the stall watchdog below), and a short "Reconnecting" note.
     var buffering by remember { mutableStateOf(false) }
     var hadPicture by remember { mutableStateOf(false) }
-    // Live: how this channel plays, for Settings > Addons and Live TV.
+    // Live: how this channel plays, for Settings > Help and about.
     val stats = remember { if (live) com.mcd.tv.data.LiveStats.Recorder(title) else null }
     var liveEnds by remember { mutableIntStateOf(0) } // live streams that closed by themselves
     var liveNote by remember { mutableStateOf<String?>(null) }
@@ -336,8 +343,18 @@ fun PlayerScreen(
     // Failed is the one terminal phase (see STATE-MACHINES.md, "Player phase"). Every "can't play" goes through
     // here: it stops the player and every pending reconnect, so nothing reloads or plays sound behind the panel.
     // A later error, stall or rescue step sees error != null and does nothing.
-    fun fail(message: String) {
+    val handedOver = remember { BooleanArray(1) }
+    // [dead]: the stream itself does not answer (not a busy account): Live TV may have another feed to open.
+    fun fail(message: String, dead: Boolean = true) {
         if (error != null) return
+        if (handedOver[0]) return
+        if (onFailed?.invoke(dead && !hadPicture) == true) {
+            handedOver[0] = true // a dying player can fail twice before this screen goes: one feed is skipped, not two
+            rescueJob?.cancel()
+            retryJob?.cancel()
+            runCatching { player.stop() }
+            return
+        }
         rescueJob?.cancel()
         retryJob?.cancel()
         runCatching { player.stop() }
@@ -713,7 +730,7 @@ fun PlayerScreen(
                         }
                         return
                     }
-                    fail(StreamDiag.busyMessage(com.mcd.tv.data.M3u.maxConnections))
+                    fail(StreamDiag.busyMessage(com.mcd.tv.data.M3u.maxConnections), dead = false)
                     com.mcd.tv.data.RecentErrors.note("Live: ${title.ifBlank { "channel" }}: HTTP 409, connection in use, ${busyTries + 1} tries over ~46 s")
                     return
                 }
@@ -1144,7 +1161,7 @@ fun PlayerScreen(
         } else if (failed != null) {
             ErrorPanel(failed, Modifier.align(Alignment.Center)) {
                 Text(
-                    text = "Press BACK to return",
+                    text = failedHint,
                     color = McdColors.Muted,
                     fontSize = 14.sp,
                     modifier = Modifier.padding(top = 16.dp),

@@ -230,7 +230,7 @@ internal object JarvisReplyParser {
  *  - [resolve] turns guesses into titles.
  *  - [plain] is the plain search: a person's best-known titles, else titles by name. [plain] gets the
  *    person Jarvis named, or "" to use the question itself.
- *  - [note] records why the AI answer was not used (Settings > About and help).
+ *  - [note] records why the AI answer was not used (Settings > Help and about).
  * A readable answer wins. Otherwise the plain search answers, so a name never ends on an error screen.
  * An AI error is still shown (a rejected key needs fixing), next to the plain results.
  */

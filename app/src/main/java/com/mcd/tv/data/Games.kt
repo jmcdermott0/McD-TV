@@ -86,7 +86,7 @@ enum class League(
     fun inSeason(month: Int): Boolean = month in months
 
     companion object {
-        /** Hidden from Live Games until a profile changes it (Settings > Addons and Live TV > Live Games). */
+        /** Hidden from Live Games until a profile changes it (Settings > Live TV > Live Games). */
         val DEFAULT_HIDDEN: Set<League> = setOf(WNBA, MLS, EPL)
 
         /**

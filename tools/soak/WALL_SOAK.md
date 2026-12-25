@@ -8,7 +8,7 @@ This test proves that Jarvis Wall keeps the Fire TV screen on for hours with no 
 - `KeepAwakeGuard` sets `FLAG_KEEP_SCREEN_ON` on the `MainActivity` window while any hold is on. It sets the flag again on each `onResume`.
 - Once a minute, while Jarvis is in front, the guard checks the window. If the flag is off while a hold is on, the guard sets it again and logs a lapse.
 - The guard also logs when Jarvis leaves the front while the Wall is up, for example when another app, a system screen or the screensaver covers it.
-- Logs go to logcat with the tag `JarvisAwake`. Lapses also go to Settings > About and help on the TV.
+- Logs go to logcat with the tag `JarvisAwake`. Lapses also go to Settings > Help and about on the TV.
 - Android stops the screen timeout while a shown window has `FLAG_KEEP_SCREEN_ON`. The window manager does this through a screen wake lock tagged `WindowManager`. If the app goes to the background, the flag stops working, and the screen can time out as usual. That is correct.
 
 ## What you need
@@ -27,7 +27,7 @@ Keep-screen-on stops the screensaver, the normal screen timeout and `sleep_timeo
 
 1. Read the settings: run `adb shell settings get secure attentive_timeout` and `adb shell settings get secure sleep_timeout`. `null`, `0` or `-1` means off. The script prints them too, with `dumpsys power`.
 2. If `attentive_timeout` is above 0, look in the TV's settings for an inactivity or sleep timer and set it to Never. If there is none, run `adb shell settings put secure attentive_timeout -1`, then read it again to check that it stayed.
-3. Jarvis also warns about it: Settings > Jarvis Wall shows a note, and the Wall writes it to Settings > About and help.
+3. Jarvis also warns about it: Settings > Jarvis Wall shows a note, and the Wall writes it to Settings > Help and about.
 
 ## Set up
 
@@ -61,7 +61,7 @@ The `wm_lock` column (the `WindowManager` screen wake lock in `dumpsys power`) i
 
 ## After an incident
 
-Do not reinstall or clear Jarvis first. Open Settings > About and help on the TV and read Recent errors, or run `adb logcat -d -s JarvisAwake`. The line that starts "The Wall stopped" names the cause: Jarvis crashed, Android ended it (with Android's reason on Fire OS 8), the TV went to sleep first, or something covered Jarvis first. It also gives the time since the last self-check and since the last remote key.
+Do not reinstall or clear Jarvis first. Open Settings > Help and about on the TV and read Recent errors, or run `adb logcat -d -s JarvisAwake`. The line that starts "The Wall stopped" names the cause: Jarvis crashed, Android ended it (with Android's reason on Fire OS 8), the TV went to sleep first, or something covered Jarvis first. It also gives the time since the last self-check and since the last remote key.
 
 ## Record the result
 

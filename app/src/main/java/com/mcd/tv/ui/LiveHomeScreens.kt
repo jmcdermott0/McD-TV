@@ -104,7 +104,7 @@ object LiveHomeData {
 
 /** Empty-row text, per row. */
 private fun emptyText(id: String, teams: Boolean, guide: Boolean): String = when (id) {
-    "myteams" -> if (teams) "No games for your teams in the schedules loaded so far." else "Add your teams in Settings > Addons and Live TV > My teams."
+    "myteams" -> if (teams) "No games for your teams in the schedules loaded so far." else "Add your teams in Settings > Live TV > My teams."
     "games" -> "No games on right now in the NFL, college football, MLB, NHL or NBA."
     "prime" -> "None of these networks are in your playlist."
     else -> if (guide) "Nothing like this on right now." else "Waiting for your provider's program guide…"

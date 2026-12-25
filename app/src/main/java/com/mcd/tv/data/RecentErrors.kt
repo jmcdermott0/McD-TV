@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The last few problems Jarvis showed on this TV (Settings > About and help): playback errors, sources that
+ * The last few problems Jarvis showed on this TV (Settings > Help and about): playback errors, sources that
  * would not open, failed update checks. This TV only, never synced. The same text twice in a row is kept once,
  * with a count, so one bad channel cannot push everything else out.
  */

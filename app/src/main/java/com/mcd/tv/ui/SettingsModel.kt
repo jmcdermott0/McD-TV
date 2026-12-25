@@ -11,10 +11,11 @@ enum class SettingsCategory(val id: String, val title: String) {
     ThisTv("tv", "This TV"),
     Profiles("profiles", "Profiles"),
     Playback("playback", "Playback"),
-    Sources("sources", "Addons and Live TV"),
+    LiveTv("live", "Live TV"),
+    Sources("sources", "Addons and sign-ins"),
     Wall("wall", "Jarvis Wall"),
     Network("network", "Network"),
-    About("about", "About and help");
+    About("about", "Help and about");
 
     companion object {
         fun fromId(id: String?): SettingsCategory? = entries.firstOrNull { it.id == id }

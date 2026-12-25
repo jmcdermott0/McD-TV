@@ -7,7 +7,7 @@ import org.json.JSONObject
 /**
  * One guide download on this TV, as it really went: when, how long it took, which user agent, the HTTP answer,
  * bytes read, programmes kept, channels that got listings, and the error if it failed. Written by Epg (the
- * provider's XMLTV) and GuideExtra (the Roku and Plex guides), shown in Settings > Addons and Live TV > Live TV
+ * provider's XMLTV) and GuideExtra (the Roku and Plex guides), shown in Settings > Help and about > Live TV
  * health, sent to the phone on request (relay command "guide_diag"), and logged under the tag "JarvisGuide".
  * Never holds a link, user name or password: the host is the only part of a link kept.
  */

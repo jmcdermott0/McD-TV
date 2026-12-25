@@ -35,6 +35,7 @@ import com.mcd.tv.Nav
 import com.mcd.tv.data.Channel
 import com.mcd.tv.data.Epg
 import com.mcd.tv.data.GuideExtra
+import com.mcd.tv.data.LiveFeeds
 import com.mcd.tv.data.LiveFill
 import com.mcd.tv.data.LiveOrganizer
 import com.mcd.tv.data.LiveStats
@@ -138,6 +139,11 @@ fun LivePlayerScreen(nav: Nav, index: Int) {
     var overlayTick by remember { mutableIntStateOf(0) }
     var overlayVisible by remember { mutableStateOf(true) }
     var favorites by remember { mutableStateOf(Prefs.liveFavorites.toSet()) }
+    // A feed that never opens: the network's next one is tried by itself (LiveFeeds). OK on the failure panel tries again.
+    var triedFeeds by remember { mutableStateOf(emptySet<Int>()) }
+    var feedNote by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
 
     // Guide: normally loaded by the channel list already (shared, cached); load it here too if not.
     LaunchedEffect(Unit) {
@@ -210,7 +216,7 @@ fun LivePlayerScreen(nav: Nav, index: Int) {
     }
     val streamChannel = swap?.takeIf { it.first == playingChannel.url }?.second ?: playingChannel
     // The notice shows once, in the player that opened the sibling (it keeps its own copy).
-    LaunchedEffect(streamChannel.url) { swapNote = null }
+    LaunchedEffect(streamChannel.url, attempt) { swapNote = null; feedNote = null }
     LaunchedEffect(playingChannel.url) { Prefs.addLiveRecent(playingChannel.url) }
     // Minutes watched per channel feed Live TV > For You (counted while this screen is open).
     LaunchedEffect(playingChannel.url) {
@@ -234,8 +240,17 @@ fun LivePlayerScreen(nav: Nav, index: Int) {
                 step != 0 -> {
                     // Consume both down and up so the player does not also pop its control bar.
                     if (e.action == KeyEvent.ACTION_DOWN) {
+                        triedFeeds = emptySet()
                         target = (target + step).mod(count)
                         overlayTick++
+                    }
+                    true
+                }
+                failed && (e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER) -> {
+                    if (e.action == KeyEvent.ACTION_UP) {
+                        failed = false
+                        triedFeeds = emptySet()
+                        attempt++
                     }
                     true
                 }
@@ -253,7 +268,8 @@ fun LivePlayerScreen(nav: Nav, index: Int) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (preSwapDone) key(streamChannel.url) {
+        if (preSwapDone) key(streamChannel.url, attempt) {
+            LaunchedEffect(Unit) { failed = false }
             val forChannel = playingChannel
             val swapped = streamChannel.url != forChannel.url
             // Quality Auto: 4K keeps stalling and the stream has no lower track, so open the 1080p sibling.
@@ -279,7 +295,21 @@ fun LivePlayerScreen(nav: Nav, index: Int) {
                 live = true,
                 qualityLabel = streamChannel.name,
                 onStepDown = if (swapped) null else findSibling,
-                startNotice = if (swapped) swapNote else null,
+                startNotice = if (swapped) swapNote else feedNote,
+                onFailed = { dead ->
+                    val next = if (dead && feedsOf != null) LiveFeeds.next(count, playing, triedFeeds + playing) else null
+                    if (next != null) {
+                        triedFeeds = triedFeeds + playing
+                        feedNote = "That feed isn't answering. Trying another."
+                        target = next
+                        playing = next
+                        overlayTick++
+                    } else {
+                        failed = true
+                    }
+                    next != null
+                },
+                failedHint = "Press OK to try again, ▲ ▼ for another ${if (feedsOf != null) "feed" else "channel"}, or BACK",
                 qualityKey = qualityKey,
             )
         }

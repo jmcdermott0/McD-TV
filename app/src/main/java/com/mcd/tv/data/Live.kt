@@ -1,5 +1,6 @@
 package com.mcd.tv.data
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
@@ -118,6 +119,27 @@ object M3u {
     val cached: List<Channel> get() = cache
 
     private val lock = kotlinx.coroutines.sync.Mutex()
+
+    /** A saved list is on screen and the provider is being asked for a new one behind it. */
+    @Volatile private var refreshing = false
+    private val background = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
+    private fun guideUrlOf(x: Xtream): String {
+        val enc = { v: String -> java.net.URLEncoder.encode(v, "UTF-8") }
+        return "${x.base}/xmltv.php?username=${enc(x.user)}&password=${enc(x.pass)}"
+    }
+
+    /** First load since the app started: the list saved on this TV, with a refresh behind it. False when there is none. */
+    private suspend fun useSaved(url: String): Boolean {
+        val x = xtreamOf(url) ?: return false
+        val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { LiveListCache.read(x) } ?: return false
+        cache = saved.channels; cacheUrl = url; cacheAt = System.currentTimeMillis(); guideUrl = guideUrlOf(x)
+        if (saved.userAgent.isNotBlank()) userAgent = saved.userAgent
+        maxConnections = saved.maxConnections
+        refreshing = true
+        background.launch { try { load(force = true, url = url) } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e } finally { refreshing = false } }
+        return true
+    }
 
     // Failed phase (STATE-MACHINES.md, "Playlist load"): a link that just failed is not downloaded again for
     // FAIL_WAIT_MS. Live TV, the live player and Games each called load() after a failure, one after another behind
@@ -333,7 +355,7 @@ object M3u {
             if (out.isEmpty()) { onDiag("the provider API returned a channel list with no usable channels$expiry"); continue }
             // Through the relay the user agent that worked is the relay's own (X-Jarvis-UA), not [ua].
             if (rememberUa) userAgent = ua
-            onGuide("${x.base}/xmltv.php?username=${enc(x.user)}&password=${enc(x.pass)}")
+            onGuide(guideUrlOf(x))
             return out
         }
         return null
@@ -373,12 +395,14 @@ object M3u {
     }
 
     /** Downloads and parses off the main thread; shared by Live TV, Multiview and Games, refreshed every 6 hours. */
-    suspend fun load(force: Boolean = false): List<Channel> {
-        val url = Prefs.m3uUrl
+    suspend fun load(force: Boolean = false, url: String = Prefs.m3uUrl): List<Channel> {
         if (url.isBlank()) return emptyList()
+        // The refresh can hold the lock for a minute or more: nobody waits for it while there is a list to show.
+        if (!force && refreshing && url == cacheUrl && cache.isNotEmpty()) return cache
         return lock.withLock {
             val fresh = url == cacheUrl && System.currentTimeMillis() - cacheAt < 6 * 3600_000L
             if (fresh && !force && cache.isNotEmpty()) return@withLock cache
+            if (!force && (url != cacheUrl || cache.isEmpty()) && useSaved(url)) return@withLock cache
             val err = failError
             if (!force && err != null && url == failUrl && System.currentTimeMillis() - failAt < FAIL_WAIT_MS) {
                 if (url == cacheUrl && cache.isNotEmpty()) return@withLock cache
@@ -410,7 +434,10 @@ object M3u {
                                 (if (relayUa.isBlank()) "" else " (user agent $relayUa)") +
                                 ". The provider did not answer this TV directly; channels still play direct.")
                     }
-                    if (r != null) return@withContext r
+                    if (r != null) {
+                        LiveListCache.write(x, r, userAgent, maxConnections)
+                        return@withContext r
+                    }
                 }
                 // Plain M3U download. Some servers only answer the user agents of common IPTV players,
                 // so try a few in turn and remember the one that works (the live player uses it too).

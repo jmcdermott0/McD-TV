@@ -1193,77 +1193,145 @@ const LV = (() => {
     }
     return { list: out, stats };
   }
+  /** The channel list as the provider gives it: { raw, viaRelay, xt, parse }. Throws with a reason to show. */
+  async function fetchRaw(url) {
+    const x = xtreamOf(url);
+    let raw = null, viaRelay = false, xt = null, parse = null;
+    xtDiag = "";
+    if (x && !mixedBlocked(url)) { try { raw = await loadXtream(x); } catch {} if (raw) xt = x; }
+    if (!raw && x) { raw = await loadXtream(x, getViaRelay); viaRelay = !!raw; if (raw) xt = x; } // channels open in a player app
+    if (!raw) {
+      if (mixedBlocked(url)) throw new Error(LIVE_NO); // an http link can't be read from this https page
+      let text;
+      try { text = await getText(url, 90000); } catch (e) {
+        // Sign-in worked but the channel list was empty, and the download failed too: the provider
+        // check is the specific fact worth showing, not the generic browser line.
+        if (xtDiag) throw new Error(`The playlist loaded but had no live channels in it. Provider check: ${xtDiag}.`);
+        throw e;
+      }
+      const parsed = parseM3u(text);
+      raw = parsed.list; parse = parsed.stats;
+    }
+    return { raw, viaRelay, xt, parse };
+  }
+  /** Fills st from a fetched or saved list. Throws when no channel in it can be used. */
+  function useRaw(url, { raw, viaRelay, xt, parse }, ua) {
+    // Guide: a copy with no guide id of its own reads the id another copy of the same network carries (same
+    // name, id stem or call sign; West feeds read their East twin 3 hours later). guideMatch mirrors the TV's
+    // GuideMatch. The provider's guide table is per stream, so a borrowed id reads through the first copy that owns it.
+    const gm = guideMatch(raw.map((ch) => ({ name: ch.name, group: ch.group, id: ch.epg ? ch.epgId : "" })));
+    const sidOfId = new Map();
+    raw.forEach((ch) => { const e = ch.epg && ch.sid ? String(ch.epgId || "").trim().toLowerCase() : ""; if (e && !sidOfId.has(e)) sidOfId.set(e, ch.sid); });
+    // Organize: drop separators and repeated URLs, clean the names, pick a section.
+    const seen = new Set(), list = [];
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (LO.isSeparator(ch.name) || seen.has(ch.url)) continue;
+      seen.add(ch.url);
+      const sec = LO.section(ch.group, ch.name);
+      const sid = !gm.idOf[i] ? "" : ch.epg && ch.sid && gm.how[i] !== "west" ? ch.sid : sidOfId.get(gm.idOf[i]) || "";
+      list.push({ sid, shift: sid ? gm.shift[i] : 0, name: LO.cleanName(ch.name), raw: ch.name, logo: ch.logo, group: ch.group, url: ch.url, sec });
+    }
+    if (!list.length) throw new Error("The playlist loaded but had no live channels in it. " + whyEmpty(parse));
+    if (isKids()) { // the Kids profile gets the Kids section and nothing else
+      const mine = list.filter((c) => c.sec === "Kids"); list.length = 0; list.push(...mine);
+      if (!list.length) throw new Error("Your playlist has no kids' channels.");
+    }
+    if (!viaRelay && list.every((c) => mixedBlocked(c.url))) throw new Error(LIVE_NO);
+    st = { status: "ok", list, msg: "", key: url, ext: viaRelay, ua: ua || "", xt, epgGet: viaRelay ? getViaRelay : getText, at: Date.now() };
+    // One entry per network (LH): the default view's tiles and All Channels A-Z.
+    st.chs = list.map((c) => ({ name: c.raw, group: c.group, url: c.url }));
+    st.idx = LH.groups(st.chs, (i) => LO.country(list[i].group, list[i].raw), (i) => LO.sectionTV(list[i].group, list[i].raw));
+    st.gix = new Map(st.idx.list.map((g) => [g.id, g]));
+    epgRestore(url);
+    setTimeout(gxLoad, 0); // extra guide for free streaming channels; never holds up the channel list
+  }
+  /** The exact reason a list had no channels, from the parse counts or the provider API check (never the link itself). */
+  function whyEmpty(s) {
+    if (s && s.entries > 0 && s.vod === s.entries) return `All ${s.entries} entries in it were movies or series, which Live TV does not show. The link may now point at a video-on-demand playlist instead of the live one.`;
+    if (xtDiag) return `Provider check: ${xtDiag}.`;
+    if (s && s.html) return "It returned a web page instead of a playlist. The provider may be blocking this app or the link may have changed.";
+    if (s && s.size === 0) return "It downloaded an empty file.";
+    if (s && !s.header && s.extinf === 0) return `It does not look like a playlist: no playlist header and no channel entries in ${s.size} bytes.`;
+    if (s && s.entries > 0) return `None of its ${s.entries} entries could be used as live channels.`;
+    return "It contained no channel entries at all.";
+  }
+  // The last good channel list stays on this device, so Live TV opens at once and still opens when the provider is
+  // down. Only lists read through the provider's app API are kept: their stream addresses are rebuilt from the
+  // playlist link, so the saved copy holds stream numbers and names, never the login. One list, one playlist link.
+  const SAVED = "live_list", REFRESH_MS = 6 * 3600e3;
+  async function savedKey(x) { return [...(await sha("live|" + x.base + "|" + x.user + "|" + x.pass))].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join(""); }
+  const packRaw = (raw) => JSON.stringify(raw.map((c) => [c.sid, c.name, c.group, c.logo, c.epgId]));
+  async function saveRaw(x, got, ua) {
+    if (!x || !got.xt) return;
+    const l = packRaw(got.raw);
+    if (l.includes(x.pass) && x.pass.length > 5) return; // a logo address with the login in it
+    await IV.kv.put(SAVED, { k: await savedKey(x), l, relay: got.viaRelay, ts: xtTs, ua: ua || "" });
+  }
+  async function savedRaw(x) {
+    if (!x) return null;
+    const o = await IV.kv.get(SAVED);
+    if (!o || !o.l || o.k !== (await savedKey(x))) return null;
+    try {
+      const head = `${x.base}/live/${encodeURIComponent(x.user)}/${encodeURIComponent(x.pass)}/`;
+      const raw = JSON.parse(o.l).map(([sid, name, group, logo, epgId]) => ({ sid, epg: !!epgId, epgId, name, group, logo, url: head + sid + ".m3u8" }));
+      return raw.length ? { raw, viaRelay: !!o.relay, xt: x, parse: null, ts: !!o.ts, ua: o.ua || "", l: o.l } : null;
+    } catch { return null; }
+  }
+  /** One line above the list when the last refresh failed ("" removes it). */
+  function note(t) { st.note = t; const n = $("#lvNote"); if (n) { n.textContent = t; n.classList.toggle("hidden", !t); } }
+  /** Asks the provider again behind the list on screen. A refused, broken or empty answer changes nothing. */
+  let refreshing = null;
+  function refresh(url, l) {
+    if (refreshing) return refreshing;
+    const x = xtreamOf(url);
+    refreshing = (async () => {
+      const was = xtTs, uaWas = st.ua;
+      let got = null, why = "";
+      try { got = await fetchRaw(url); } catch (e) { why = (e && e.message) || ""; }
+      if (st.key !== url) return;
+      // Nothing usable, or only the plain download (no guide) where the app API used to answer: keep what is here.
+      if (!got || !got.raw.length || (st.xt && !got.xt)) { xtTs = was; note(/account|password/i.test(why) ? why : "Can't reach your provider right now. These are the channels from last time."); return; }
+      note("");
+      const ua = st.ua || uaWas;
+      st.at = Date.now();
+      if (l && got.viaRelay === !!st.ext && packRaw(got.raw) === l) return;
+      // Channels are numbered by their place in the list: never swap it under an open player.
+      while (document.getElementById("lvPlayer")) { await new Promise((r) => setTimeout(r, 1000)); if (st.key !== url) return; }
+      try { useRaw(url, got, ua); } catch { return; }
+      saveRaw(x, got, ua).catch(() => {});
+      redraw();
+    })().finally(() => { refreshing = null; });
+    return refreshing;
+  }
   async function load() {
     const url = String((S.init && S.init.m3u_url) || "").trim();
     if (!url) { st = { status: "none", list: null, msg: "", key: "" }; return; }
     if (st.key === url && (st.status === "ok" || st.status === "error")) return;
     st = { status: "loading", list: null, msg: "", key: url };
+    const x = xtreamOf(url);
+    const old = await savedRaw(x).catch(() => null);
+    if (st.key !== url) return;
+    if (old) {
+      try { useRaw(url, old, old.ua); xtTs = old.ts; refresh(url, old.l); return; } catch { st = { status: "loading", list: null, msg: "", key: url }; }
+    }
     try {
-      const x = xtreamOf(url);
-      let raw = null, viaRelay = false, xt = null, lastParse = null;
-      xtDiag = "";
-      if (x && !mixedBlocked(url)) { try { raw = await loadXtream(x); } catch {} if (raw) xt = x; }
-      if (!raw && x) { raw = await loadXtream(x, getViaRelay); viaRelay = !!raw; if (raw) xt = x; } // channels open in a player app
-      if (!raw) {
-        if (mixedBlocked(url)) throw new Error(LIVE_NO); // an http link can't be read from this https page
-        let text;
-        try { text = await getText(url, 90000); } catch (e) {
-          // Sign-in worked but the channel list was empty, and the download failed too: the provider
-          // check is the specific fact worth showing, not the generic browser line.
-          if (xtDiag) throw new Error(`The playlist loaded but had no live channels in it. Provider check: ${xtDiag}.`);
-          throw e;
-        }
-        const parsed = parseM3u(text);
-        raw = parsed.list; lastParse = parsed.stats;
-      }
-      // Guide: a copy with no guide id of its own reads the id another copy of the same network carries (same
-      // name, id stem or call sign; West feeds read their East twin 3 hours later). guideMatch mirrors the TV's
-      // GuideMatch. The provider's guide table is per stream, so a borrowed id reads through the first copy that owns it.
-      const gm = guideMatch(raw.map((ch) => ({ name: ch.name, group: ch.group, id: ch.epg ? ch.epgId : "" })));
-      const sidOfId = new Map();
-      raw.forEach((ch) => { const e = ch.epg && ch.sid ? String(ch.epgId || "").trim().toLowerCase() : ""; if (e && !sidOfId.has(e)) sidOfId.set(e, ch.sid); });
-      // Organize: drop separators and repeated URLs, clean the names, pick a section.
-      const seen = new Set(), list = [];
-      for (let i = 0; i < raw.length; i++) {
-        const ch = raw[i];
-        if (LO.isSeparator(ch.name) || seen.has(ch.url)) continue;
-        seen.add(ch.url);
-        const sec = LO.section(ch.group, ch.name);
-        const sid = !gm.idOf[i] ? "" : ch.epg && ch.sid && gm.how[i] !== "west" ? ch.sid : sidOfId.get(gm.idOf[i]) || "";
-        list.push({ sid, shift: sid ? gm.shift[i] : 0, name: LO.cleanName(ch.name), raw: ch.name, logo: ch.logo, group: ch.group, url: ch.url, sec });
-      }
-      if (!list.length) {
-        // Name the exact reason, from the parse counts or the provider API check (never the link itself).
-        const s = lastParse;
-        let why;
-        if (s && s.entries > 0 && s.vod === s.entries) why = `All ${s.entries} entries in it were movies or series, which Live TV does not show. The link may now point at a video-on-demand playlist instead of the live one.`;
-        else if (xtDiag) why = `Provider check: ${xtDiag}.`;
-        else if (s && s.html) why = "It returned a web page instead of a playlist. The provider may be blocking this app or the link may have changed.";
-        else if (s && s.size === 0) why = "It downloaded an empty file.";
-        else if (s && !s.header && s.extinf === 0) why = `It does not look like a playlist: no playlist header and no channel entries in ${s.size} bytes.`;
-        else if (s && s.entries === 0) why = "It contained no channel entries at all.";
-        else if (s) why = `None of its ${s.entries} entries could be used as live channels.`;
-        else why = "It contained no channel entries at all.";
-        throw new Error("The playlist loaded but had no live channels in it. " + why);
-      }
-      if (isKids()) { // the Kids profile gets the Kids section and nothing else
-        const mine = list.filter((c) => c.sec === "Kids"); list.length = 0; list.push(...mine);
-        if (!list.length) throw new Error("Your playlist has no kids' channels.");
-      }
-      if (!viaRelay && list.every((c) => mixedBlocked(c.url))) throw new Error(LIVE_NO);
-      if (st.key === url) {
-        st = { status: "ok", list, msg: "", key: url, ext: viaRelay, ua: st.ua || "", xt, epgGet: viaRelay ? getViaRelay : getText };
-        // One entry per network (LH): the default view's tiles and All Channels A-Z.
-        st.chs = list.map((c) => ({ name: c.raw, group: c.group, url: c.url }));
-        st.idx = LH.groups(st.chs, (i) => LO.country(list[i].group, list[i].raw), (i) => LO.sectionTV(list[i].group, list[i].raw));
-        st.gix = new Map(st.idx.list.map((g) => [g.id, g]));
-        epgRestore(url);
-        setTimeout(gxLoad, 0); // extra guide for free streaming channels; never holds up the channel list
-      }
+      const got = await fetchRaw(url);
+      if (st.key !== url) return;
+      const ua = st.ua;
+      useRaw(url, got, ua);
+      saveRaw(x, got, ua).catch(() => {});
     } catch (e) {
-      if (st.key === url) st = { status: "error", list: null, msg: (e && e.message) || LIVE_NO, key: url };
+      if (st.key === url) st = { status: "error", list: null, msg: navigator.onLine === false ? OFFLINE : (e && e.message) || LIVE_NO, key: url };
     }
   }
+  const OFFLINE = "No internet connection. Live TV loads by itself when it is back.";
+  const onLive = () => parseRoute().path[0] === "live";
+  // The connection came back: load the list that failed. Back in the app after 6 hours: ask for a fresh one.
+  window.addEventListener("online", () => { if (st.status === "error") { reset(); if (onLive()) route(); } });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && st.status === "ok" && Date.now() - st.at > REFRESH_MS) refresh(st.key, "");
+  });
   // ---------- favorites, recent and sports, like the TV ----------
   // Favorites come from the TV (each profile's own, in the TV's order) and can be changed here: a change goes
   // to the TV too. Channels match by stream number, so the TV's and this app's copies of a link count as one.
@@ -1277,10 +1345,27 @@ const LV = (() => {
   const RECENT = () => "mcdtv_web_live_recent@" + (S.profile || "p1");
   function recents() { try { const a = JSON.parse(LS.get(RECENT()) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } }
   function noteRecent(ch) { LS.set(RECENT(), JSON.stringify([favKey(ch.url), ...recents().filter((k) => k !== favKey(ch.url))].slice(0, 20))); }
+  // Search: every word typed must be in the channel's name, in any order; punctuation and "and" / "&" don't count, and
+  // "foxnews" finds FOX NEWS. A name that starts with the search comes first. Then channels showing it right now.
+  const plain = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N}+]+/gu, " ").trim();
+  function search(q) {
+    const list = st.list, want = plain(q), ws = want.split(" ").filter(Boolean), tight = want.replace(/ /g, "");
+    if (!st.find) st.find = list.map((c) => { const n = plain(c.name), r = plain(c.raw); return { n, all: " " + n + " " + r, tight: (n + "|" + r).replace(/ /g, "") }; });
+    if (!tight) return list.map((c, i) => i).filter((i) => list[i].raw.toLowerCase().includes(q)); // only signs, like "|"
+    const first = [], rest = [], on = [];
+    st.find.forEach((f, i) => {
+      if (f.n.startsWith(want)) first.push(i);
+      else if (ws.every((w) => f.all.includes(w)) || (tight.length > 2 && f.tight.includes(tight))) rest.push(i);
+      else if (tight.length > 2) { const p = nowOn(i); if (p && ws.every((w) => plain(p.title).includes(w))) on.push(i); }
+    });
+    return first.concat(rest, on);
+  }
+  /** The show on channel [i] now, from the guide already here (nothing is asked for). */
+  function nowOn(i) { const now = Date.now(); return progsOf(i).find((p) => p.start <= now && p.end > now) || null; }
   function filtered() {
     const list = st.list || [];
     const q = view.q.trim().toLowerCase();
-    if (q) return list.map((c, i) => i).filter((i) => list[i].name.toLowerCase().includes(q) || list[i].raw.toLowerCase().includes(q));
+    if (q) return search(q);
     if (view.sec === "Favorites") return byKeys(lists().live.map(favKey));
     if (view.sec === "Recent") return byKeys(recents());
     // Sections list channels with a guide first (the real networks), then the rest, each in playlist order.
@@ -1588,6 +1673,15 @@ const LV = (() => {
     if (b) b.innerHTML = next;
   }
   function paint(sid) { $$(`.lv-row[data-sid="${CSS.escape(String(sid))}"]`).forEach(paintRow); }
+  // Shows end while the page is open: every 15 s the rows on screen move to what is on now, and ask for a newer guide
+  // when theirs is old.
+  setInterval(() => {
+    if (document.hidden || st.status !== "ok" || !$("#lvGrid")) return;
+    const f = $("#lvGrid").getBoundingClientRect();
+    if (f.bottom < 0) return;
+    for (const r of $$("#lvGrid .lv-row")) { const b = r.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue; paintRow(r); if (st.xt && r.dataset.sid) want(r.dataset.sid); }
+    if ($("#lvHome") && Date.now() - homeAt > 60000) homeSoon();
+  }, 15000);
   /** Rows with no guide of their own, after a schedule arrives (the network's game can fill them now). */
   function paintNoGuide() {
     $$(".lv-row").forEach((row) => { const ch = st.list && st.list[+row.dataset.idx]; const c = ch && ch.sid && EPG.get(ch.sid); if (ch && (!ch.sid || !st.xt || (c && !epgList(ch, c).length))) paintRow(row); });
@@ -1881,6 +1975,7 @@ const LV = (() => {
   /** Guides the rows need: one feed per catalog network, plus Philadelphia's station for the broadcast networks. */
   function wantHomeGuides() {
     if (!st.xt || !st.idx) return;
+    byKeys(recents()).slice(0, 10).forEach((i) => want(st.list[i].sid));
     const pri = { sports: 0, local: 1, docs: 2, news: 3, ent: 4, movies: 5 };
     const nets = st.idx.list.filter((g) => g.net).sort((a, b) => (pri[a.kind] ?? 9) - (pri[b.kind] ?? 9) || a.net.rank - b.net.rank);
     for (const g of nets) {
@@ -1890,10 +1985,10 @@ const LV = (() => {
       if (philly != null) want(st.list[philly].sid);
     }
   }
-  let homeT = 0;
+  let homeT = 0, homeAt = 0; // homeAt: when What's on was last drawn
   function homeSoon() { clearTimeout(homeT); homeT = setTimeout(() => { if (!view.sec && !view.q && $("#lvHome")) drawHome(true); }, 700); }
   const EMPTY = {
-    myteams: () => teams().length ? "No games for your teams in the schedules loaded so far." : "Add your teams on the TV: Settings > Addons and Live TV > My teams.",
+    myteams: () => teams().length ? "No games for your teams in the schedules loaded so far." : "Add your teams on the TV, in Settings > My teams.",
     games: () => "No games on right now in the NFL, college football, MLB, NHL or NBA.",
     docs: () => (st.xt ? (pending.size ? "Checking the guide&#8230;" : "Nothing like this on right now.") : "Needs your provider's program guide."),
     prime: () => "None of these networks are in your playlist.",
@@ -1904,6 +1999,12 @@ const LV = (() => {
     return `<button class="lh-tile${t.live ? " live" : ""}${t.mine ? " mine" : ""}" type="button" data-act="lvtile" data-row="${esc(r)}" data-n="${n}"${t.feeds.length ? "" : " disabled"}>
       <span class="lh-badge">${esc(t.badge || "")}&#8203;</span><b>${esc(t.title)}</b><small>${esc(t.sub)}</small>
       <span class="lh-feeds">${logo}${t.feeds.length > 1 ? ` ${t.feeds.length} feeds` : ""}</span></button>`;
+  }
+  /** The channels last watched on this phone, one tap away. */
+  function recentHtml() {
+    const ix = byKeys(recents()).slice(0, 10); if (!ix.length) return "";
+    return `<section class="lh-row" data-row="recent"><h2>Recently watched</h2><div class="lh-strip">${ix.map((i) => { const p = nowOn(i), ch = st.list[i];
+      return `<button class="lh-tile" type="button" data-act="live" data-idx="${i}"><span class="lh-badge">${p ? "ON NOW" : ""}&#8203;</span><b>${esc(p ? p.title : ch.name)}</b><small>${esc(p ? ch.name : "")}</small></button>`; }).join("")}</div></section>`;
   }
   function azRow(g) {
     const open = view.open === g.id, f = favs();
@@ -1923,19 +2024,21 @@ const LV = (() => {
   }
   function drawHome(keepScroll) {
     const g = $("#lvGrid"); if (!g) return;
-    const H = buildHome();
+    const H = buildHome(); homeAt = Date.now();
     const y = window.scrollY;
     // Each row's sideways position, so a guide that arrives does not throw the rows back to the start.
     const left = new Map(keepScroll ? $$("#lvHome .lh-row", g).map((s) => [s.dataset.row, ($(".lh-strip", s) || {}).scrollLeft || 0]) : []);
     const kids = isKids();
-    g.innerHTML = `<div id="lvHome">${kids ? "" : H.rows.map((r) => `<section class="lh-row" data-row="${r.id}"><h2>${esc(r.title)}</h2>${r.tiles.length
+    const parts = kids ? [] : H.rows.map((r) => `<section class="lh-row" data-row="${r.id}"><h2>${esc(r.title)}</h2>${r.tiles.length
       ? `<div class="lh-strip">${r.tiles.map((t, n) => tileHtml(t, r.id, n)).join("")}</div>`
-      : `<p class="lh-empty">${(EMPTY[r.id] || EMPTY.docs)()}</p>`}</section>`).join("")}${azHtml()}</div>`;
+      : `<p class="lh-empty">${(EMPTY[r.id] || EMPTY.docs)()}</p>`}</section>`);
+    parts.splice(parts.length && H.rows[0].id === "myteams" ? 1 : 0, 0, recentHtml()); // right under your teams
+    g.innerHTML = `<div id="lvHome">${parts.join("")}${azHtml()}</div>`;
     if (keepScroll) { window.scrollTo(0, y); $$("#lvHome .lh-row", g).forEach((s) => { const x = left.get(s.dataset.row), el = $(".lh-strip", s); if (x && el) el.scrollLeft = x; }); }
     const d = $("#lvAZ", g);
     if (d) d.addEventListener("toggle", () => { if (view.azOpen !== d.open) { view.azOpen = d.open; drawHome(true); } });
     watchRows(g); wantFirst(g); wantHomeGuides();
-    $$("#lvChips .chip").forEach((b) => b.classList.toggle("on", !view.q && b.dataset.sec === view.sec));
+    paintChips();
   }
   function drawGrid(keepScroll) {
     const g = $("#lvGrid"), more = $("#lvMore"); if (!g) return;
@@ -1948,12 +2051,19 @@ const LV = (() => {
     g.innerHTML = idx.length ? `<div class="lv-list">${idx.slice(0, end).map((i) => row(i, f)).join("")}</div>`
       : `<p class="muted">${view.q ? "No channels match." : view.sec === "Favorites" ? "No favorite channels yet. Tap &#9734; next to a channel to add it, here or on the TV (&#9776; on the remote)." : view.sec === "Recent" ? "Channels you watch show up here." : "No channels here."}</p>`;
     if (keepScroll) window.scrollTo(0, y);
-    const cc = counts();
-    $$("#lvChips .chip").forEach((b) => { const n = b.querySelector("span+span"); if (n && b.dataset.sec in cc) n.textContent = (cc[b.dataset.sec] || 0).toLocaleString(); });
     more.classList.toggle("hidden", end >= idx.length);
     watchRows(g);
     wantFirst(g);
-    $$("#lvChips .chip").forEach((b) => b.classList.toggle("on", !view.q && b.dataset.sec === view.sec));
+    paintChips();
+  }
+  function paintChips() {
+    const c = counts();
+    $$("#lvChips .chip").forEach((b) => {
+      const s = b.dataset.sec, n = b.querySelector("span+span");
+      b.classList.toggle("on", !view.q && s === view.sec);
+      if (n && s in c) n.textContent = (c[s] || 0).toLocaleString();
+      if (s === "Recent") b.classList.toggle("hidden", !c.Recent);
+    });
   }
   function render(v) {
     if (st.status === "none") {
@@ -1968,7 +2078,7 @@ const LV = (() => {
     if (st.status === "error") {
       // The browser can't read the provider, but VLC can: hand it the whole playlist (your own link from the TV).
       const m3u = String((S.init && S.init.m3u_url) || "").trim();
-      const vlc = st.msg === LIVE_NO && /^https?:\/\//i.test(m3u);
+      const vlc = st.msg === LIVE_NO && navigator.onLine !== false && /^https?:\/\//i.test(m3u);
       const app = isMac ? "iina" : "vlc";
       v.innerHTML = `<div class="page"><h1>Live TV</h1><div class="panel"><h2>Live TV</h2><p>${vlc ? `Your provider blocks web browsers, so the channel list can't load here. ${EXT_NAME[app]} can open it: ${isMac ? "click" : "tap"} below, then pick a channel in its playlist${isMac ? " (the list button in IINA's player)" : ""}. A big list can take a minute to load the first time.${isMac ? ` Get IINA free at <a href="https://iina.io" target="_blank" rel="noopener">iina.io</a>.` : ""}` : esc(st.msg)}</p>
         <div class="rowf" style="margin-top:10px">${vlc ? `<a class="btn small primary" href="${esc(extUrl(app, m3u) + (app === "iina" ? "&mpv_user-agent=" + encodeURIComponent(LIVE_UA) : ""))}">Open channels in ${EXT_NAME[app]}</a><button class="btn small" data-act="copym3u">Copy playlist link</button>` : ""}<button class="btn small" data-act="liveretry">Try again</button></div>
@@ -1980,10 +2090,10 @@ const LV = (() => {
     if (view.sec && !["All", "Favorites", "Recent"].includes(view.sec) && !String(view.sec).startsWith("game:")) view.sec = "";
     if (isKids() && !view.kindSet) { view.kind = "kids"; view.azOpen = true; view.kindSet = true; }
     const stale = !RC.ready() && S.link && S.status === "offline";
-    v.innerHTML = `<div class="page"><h1>Live TV</h1>
+    v.innerHTML = `<div class="page"><h1>Live TV</h1><p class="muted${st.note ? "" : " hidden"}" id="lvNote" role="status">${esc(st.note || "")}</p>
       ${stale ? `<div class="panel" id="lvStale" style="margin-bottom:12px"><h2>Connect this phone to your house</h2><p class="muted">So favorites and lists come from every TV, not just one: on any TV go to Settings &gt; Network &gt; Connect a phone, then type its code in this app's Settings &gt; House and devices.</p></div>` : ""}
       <div class="lv-wrap">
-      <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].filter((s) => s === "Favorites" || c[s]).map((s) => `<button class="chip" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${L.emoji} ${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
+      <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].map((s) => `<button class="chip${s === "Favorites" || c[s] ? "" : " hidden"}" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${L.emoji} ${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
       <div><div class="lv-tools"><input id="lvQ" type="search" placeholder="Search channels" autocomplete="off" enterkeyhint="search" aria-label="Search channels" value="${esc(view.q)}"></div>
       <div id="lvGrid"></div><div class="more"><button class="btn hidden" id="lvMore" data-act="livemore">Show more</button></div></div></div></div>`;
     let t = 0;
@@ -2081,15 +2191,59 @@ const LV = (() => {
   }
   const UPFRONT = { froze_before: "Playing 1080p. This channel froze in 4K here before.", slow_network: "Playing 1080p. Your connection is slower than this 4K stream." };
   const feedName = (c) => String(c.raw || c.name).replace(/^\s*[|[(]?\s*(?:US|USA)\s*[|:\])]\s*/i, "").trim();
-  /** Plays channel [i]. [feeds]: every feed of its network (best first), listed in the player to switch to. */
-  async function play(i, feeds) {
+  let handed = { url: "", at: 0 }; // the last channel given to the player app
+  // Channel up and down: the channels of the list the player was opened from, and where it is in that list. Quick
+  // presses only change the name shown; the stream opens once they stop (the TV's player does the same).
+  let seq = { list: [], at: 0, timer: 0 };
+  function flip(d) {
+    const n = seq.list.length, box = $("#lvPlayer"); if (!box || n < 2) return;
+    seq.at = (seq.at + d + n) % n;
+    const i = seq.list[seq.at], ch = st.list && st.list[i]; if (!ch) return;
+    $(".pl-title b", box).textContent = ch.name;
+    seq.now = i; paintNow(); paintStar(); want(ch.sid);
+    clearTimeout(seq.timer);
+    seq.timer = setTimeout(() => { if ($("#lvPlayer")) play(i, feedsOf(i)); }, 450);
+  }
+  /** Every feed of channel [i]'s network, best first; null when it stands alone or is a family of different stations. */
+  const feedsOf = (i) => { const g = st.idx && st.idx.list.find((x) => !x.family && x.feeds.length > 1 && x.feeds.includes(i)); return g ? g.feeds : null; };
+  /** The player's second line: what is on this channel now. */
+  function paintNow() {
+    const e = $("#lvNowT"); if (!e || !st.list || !st.list[seq.now]) return;
+    const p = nowOn(seq.now) || fallback(st.list[seq.now], Date.now());
+    e.textContent = p && p.title ? p.title + (p.end && !p.untimed ? " \u00b7 until " + clock(p.end) : "") : "";
+  }
+  function paintStar() {
+    const b = $("#lvFavB"), ch = st.list && st.list[seq.now]; if (!b || !ch) return;
+    const on = favs().has(favKey(ch.url));
+    b.textContent = on ? "\u2605" : "\u2606"; b.classList.toggle("on", on); b.setAttribute("aria-label", on ? "Remove from favorites" : "Add to favorites");
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!$("#lvPlayer") || e.altKey || e.ctrlKey || e.metaKey || (e.target && e.target.tagName === "SELECT")) return;
+    const d = { ArrowUp: -1, PageUp: -1, ChannelUp: -1, ArrowDown: 1, PageDown: 1, ChannelDown: 1 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); flip(d); } else if (e.key === "Escape") { e.preventDefault(); closePlayer(); }
+  }, true);
+  // The phone's Back (or a swipe) closes the player and stays on the page: opening it adds one step to the history.
+  let leaving = false; // closePlayer took that step back itself: its event must not close a player opened since
+  window.addEventListener("popstate", () => {
+    if (leaving) { leaving = false; if ($("#lvPlayer")) history.pushState({ lv: 1 }, ""); return; }
+    if ($("#lvPlayer")) closePlayer();
+  });
+  const OFF_AIR = "This channel isn't playing right now. It may be off the air. Try again, or pick another channel.";
+  let everPlayed = false; // a channel played in this browser: later failures are the channel's, not the browser's
+  /**
+   * Plays channel [i]. [tried]: feeds of this network that did not open just now (skipped). [feeds]: every feed of its network (best first), listed in the player to switch to.
+   * An open player changes channel and keeps its video element, which the first tap unlocked on iPhone.
+   */
+  async function play(i, feeds, tried) {
     const picked = st.list && st.list[i]; if (!picked) return;
     feeds = Array.isArray(feeds) && feeds.length > 1 && feeds.includes(i) ? feeds.slice(0, 80) : null;
     let ch = picked;
-    noteRecent(ch);
+    noteRecent(ch); paintChips();
     // The browser can't play this channel (provider blocks browsers, or an http stream on this https page):
     // hand it to the player app, named the way the provider accepted for the channel list.
     if (st.ext || mixedBlocked(ch.url)) {
+      if (handed.url === ch.url && Date.now() - handed.at < 2000) return; // a double tap opens the player app once
+      handed = { url: ch.url, at: Date.now() };
       // Live channels always go to VLC on a phone (the provider accepts VLC); movies and shows go to Infuse.
       const app = isMac ? "iina" : "vlc";
       const link = extUrl(app, extLive(ch.url)) + (app === "iina" ? "&mpv_user-agent=" + encodeURIComponent(st.ua || LIVE_UA) : "");
@@ -2097,31 +2251,61 @@ const LV = (() => {
       location.href = link;
       return;
     }
-    closePlayer();
-    const box = document.createElement("div");
-    box.className = "lv-player"; box.id = "lvPlayer";
-    box.innerHTML = `<div class="pl-top"><button class="pl-back" type="button" id="lvBack">&#8249; Back</button>
-      <div class="pl-title"><b>${esc(ch.name)}</b><span class="muted" id="lvLine">Live TV</span>${feeds ? `<select class="pl-feed" id="lvFeed" aria-label="Feed">${feeds.map((j) => `<option value="${j}"${j === i ? " selected" : ""}>${esc(feedName(st.list[j]))}</option>`).join("")}</select>` : ""}</div></div>
-      <div class="pl-stage"><video id="lvVid" controls playsinline webkit-playsinline autoplay></video>
-      <button class="pl-tap hidden" id="lvTap" type="button" aria-label="Play"><i aria-hidden="true">&#9654;</i>Tap to play</button>
-      <div class="pl-msg hidden" id="lvMsg"><p id="lvMsgText"></p><button class="btn small primary" type="button" id="lvClose">Back to channels</button></div></div>`;
-    document.body.appendChild(box);
-    document.body.style.overflow = "hidden";
+    let box = $("#lvPlayer");
+    if (box) stopPlayer();
+    else {
+      box = document.createElement("div");
+      box.className = "lv-player"; box.id = "lvPlayer";
+      box.innerHTML = `<div class="pl-top"></div><div class="pl-stage"><video id="lvVid" controls playsinline webkit-playsinline autoplay></video></div>
+        <div class="lv-flip${seq.list.length > 1 ? "" : " hidden"}"><button class="btn small" type="button" id="lvPrev" aria-label="Previous channel">&#9650; Channel</button><button class="btn small" type="button" id="lvNext" aria-label="Next channel">&#9660; Channel</button></div>`;
+      document.body.appendChild(box);
+      document.body.style.overflow = "hidden";
+      $("#lvPrev", box).addEventListener("click", () => flip(-1));
+      $("#lvNext", box).addEventListener("click", () => flip(1));
+      if (!leaving && !(history.state && history.state.lv)) history.pushState({ lv: 1 }, "");
+    }
+    $(".pl-top", box).innerHTML = `<button class="pl-back" type="button" id="lvBack">&#8249; Back</button>
+      <div class="pl-title"><b>${esc(ch.name)}</b><span id="lvNowT"></span><span class="muted" id="lvLine">Live TV</span>${feeds ? `<select class="pl-feed" id="lvFeed" aria-label="Feed">${feeds.map((j) => `<option value="${j}"${j === i ? " selected" : ""}>${esc(feedName(st.list[j]))}</option>`).join("")}</select>` : ""}</div>
+      <button class="lv-star" type="button" id="lvFavB"></button>`;
+    $$(".pl-tap, .pl-msg, .lv-wait", box).forEach((e) => e.remove());
+    $(".pl-stage", box).insertAdjacentHTML("beforeend", `<button class="pl-tap hidden" id="lvTap" type="button" aria-label="Play"><i aria-hidden="true">&#9654;</i>Tap to play</button>
+      <div class="pl-msg hidden" id="lvMsg"><p id="lvMsgText"></p><div class="rowf" style="justify-content:center"><button class="btn small primary" type="button" id="lvAgain">Try again</button><button class="btn small" type="button" id="lvClose">Back to channels</button></div></div>
+      <div class="lv-wait hidden" id="lvWait" role="status">Reconnecting&#8230;</div>`);
+    seq.now = i; paintNow(); paintStar(); want(ch.sid);
+    $("#lvFavB", box).addEventListener("click", () => { toggleFav(seq.now); paintStar(); });
     const vid = $("#lvVid", box), msg = $("#lvMsg", box), tapBtn = $("#lvTap", box);
     let hls = null, done = false, timer = 0, started = false;
+    const ac = new AbortController(), on = (ev, f) => vid.addEventListener(ev, f, { signal: ac.signal }); // gone when this channel closes
+    const waitBox = $("#lvWait", box);
     const fail = (text) => {
-      if (done) return; done = true; clearTimeout(timer); tapBtn.classList.add("hidden");
+      if (done) return;
+      // Never opened: the network's next feed, before giving up (three at most).
+      const next = !started && feeds && (tried || []).length < 3 && feeds.find((j) => j !== i && !(tried || []).includes(j));
+      if (next != null && next !== false) { play(next, feeds, [...(tried || []), i]); playerNote($("#lvVid"), "That feed isn't answering. Trying another."); return; }
+      done = true; clearTimeout(timer); clearTimeout(again.t); tapBtn.classList.add("hidden"); waitBox.classList.add("hidden");
       try { if (hls) hls.destroy(); } catch {} hls = null;
       try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {}
-      $("#lvMsgText", box).textContent = text || LIVE_NO; msg.classList.remove("hidden");
+      $("#lvMsgText", box).textContent = navigator.onLine === false ? "No internet connection." : text || LIVE_NO; msg.classList.remove("hidden");
     };
-    PLAYER.stop = () => { done = true; clearTimeout(timer); try { if (hls) hls.destroy(); } catch {} try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {} };
-    $("#lvBack", box).addEventListener("click", closePlayer);
-    $("#lvClose", box).addEventListener("click", closePlayer);
+    PLAYER.stop = () => { done = true; ac.abort(); clearTimeout(timer); clearTimeout(swTimer); clearTimeout(again.t); try { if (hls) hls.destroy(); } catch {} try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {} };
+    $("#lvBack", box).addEventListener("click", () => closePlayer());
+    $("#lvClose", box).addEventListener("click", () => closePlayer());
+    $("#lvAgain", box).addEventListener("click", () => play(i, feeds));
     const feedSel = $("#lvFeed", box);
     if (feedSel) feedSel.addEventListener("change", () => play(+feedSel.value, feeds));
+    // A channel that was playing and broke (weak Wi-Fi, a provider hiccup) is opened again by itself: after 1, 2, 4,
+    // then every 8 seconds, about two minutes in all, and at once when the connection comes back.
+    const again = { n: 0, t: 0, at: 0 };
+    function reopen() {
+      if (done) return;
+      clearTimeout(again.t); clearTimeout(swTimer);
+      if (again.n >= 16) { fail(OFF_AIR); return; }
+      waitBox.classList.remove("hidden");
+      again.t = setTimeout(() => { again.at = Date.now(); attach(hlsUrl(ch.url)); }, Math.min(8000, 1000 * 2 ** again.n++));
+    }
+    window.addEventListener("online", () => { if (!waitBox.classList.contains("hidden")) { again.n = 0; reopen(); } else if (done && !msg.classList.contains("hidden")) play(i, feeds); }, { signal: ac.signal });
     let swTimer = 0; // the switch limit (armSwitch, below)
-    vid.addEventListener("playing", () => { started = true; clearTimeout(timer); clearTimeout(swTimer); tapBtn.classList.add("hidden"); });
+    on("playing", () => { started = everPlayed = true; again.n = 0; waitBox.classList.add("hidden"); clearTimeout(timer); clearTimeout(swTimer); tapBtn.classList.add("hidden"); });
     // The 25 s stall timer runs only while the video is really trying to play, not while it waits for a tap.
     // On time-out: back to the copy that was playing when this was a switch, else the failure message.
     // (failOrBack is defined below, before any timer can fire.)
@@ -2134,7 +2318,7 @@ const LV = (() => {
     const needTap = () => { if (done || started) return; clearTimeout(timer); tapBtn.classList.remove("hidden"); };
     tapBtn.addEventListener("click", () => { tapBtn.classList.add("hidden"); arm(); start(); });
     // Started another way (the video's own controls): the timer starts now too.
-    vid.addEventListener("play", () => { if (!tapBtn.classList.contains("hidden")) { tapBtn.classList.add("hidden"); arm(); } });
+    on("play", () => { if (!tapBtn.classList.contains("hidden")) { tapBtn.classList.add("hidden"); arm(); } });
     function start() {
       if (done) return;
       let p;
@@ -2169,9 +2353,9 @@ const LV = (() => {
     const mon = QF.monitor(Date.now()), bw = QF.estimator();
     let segBr = [], stepped = ch !== picked, locked = false, prevUrl = ch !== picked ? hlsUrl(picked.url) || "" : "", lastH = 0;
     const brNow = () => (segBr.length ? segBr.reduce((a, b) => a + b, 0) / segBr.length : 0) || ((hls && hls.levels && hls.levels[hls.currentLevel]) || {}).bitrate || 0;
-    vid.addEventListener("waiting", () => { if (started && !vid.paused && !vid.seeking) mon.stall(Date.now()); });
-    vid.addEventListener("playing", () => mon.resume(Date.now()));
-    vid.addEventListener("seeking", () => mon.cancel());
+    on("waiting", () => { if (started && !vid.paused && !vid.seeking) mon.stall(Date.now()); });
+    on("playing", () => mon.resume(Date.now()));
+    on("seeking", () => mon.cancel());
     /** Step down once: cap a multi-quality stream at 1080p, else open the playlist's 1080p or HD copy here. */
     function stepDown(why) {
       stepped = true;
@@ -2201,18 +2385,26 @@ const LV = (() => {
       if (why) stepDown(why);
     }
     // Stalls are checked every second (a long one has no other event); speed after each downloaded segment.
-    const qTimer = setInterval(() => { if (done || !document.body.contains(vid)) { clearInterval(qTimer); return; } if (started) watch(); }, 1000);
+    const qTimer = setInterval(() => { if (done || !document.body.contains(vid)) { clearInterval(qTimer); return; } paintNow(); if (started) { watch(); frozen(); } }, 1000);
+    /** No fatal error, but the picture stands still: say so after 8 s, open the stream again after 20 s. */
+    function frozen() {
+      if (vid.paused && !vid.error || vid.currentTime !== lastT) { lastT = vid.currentTime; moved = Date.now(); if (!vid.paused && !again.n) waitBox.classList.add("hidden"); return; }
+      const ms = Date.now() - moved;
+      if (ms > 8000) waitBox.classList.remove("hidden");
+      if (ms > 20000) { moved = Date.now(); reopen(); }
+    }
     /** If the lower copy won't play, go back to the channel that was playing. */
     const failOrBack = (text) => {
       if (done) return;
-      if (!prevUrl) { fail(text); return; }
+      if (!prevUrl) { if (started) reopen(); else fail(everPlayed ? OFF_AIR : text); return; }
       const u = prevUrl; prevUrl = ""; attach(u);
     };
     let Hls = null, native = false;
-    let attached = 0;
+    let attached = 0, moved = Date.now(), lastT = 0;
     async function attach(u) {
       if (done) return;
       if (attached++ > 0) armSwitch();
+      moved = Date.now();
       try { if (hls) hls.destroy(); } catch {}
       hls = null; segBr = []; lastH = 0; native = false;
       mon.restart(Date.now());
@@ -2228,7 +2420,12 @@ const LV = (() => {
       const m = qmem(), fresh = m.est > 0 && Date.now() - m.estAt <= QF.T.freshMs;
       const h = hls = new Hls({ debug: false, enableWorker: true, lowLatencyMode: false, abrBandWidthFactor: 0.8, abrBandWidthUpFactor: 0.6,
         ...(fresh ? { abrEwmaDefaultEstimate: m.est } : {}) });
-      h.on(Hls.Events.ERROR, (_e, d) => { if (d && d.fatal && h === hls) failOrBack(LIVE_NO); });
+      let mended = false;
+      h.on(Hls.Events.ERROR, (_e, d) => {
+        if (!d || !d.fatal || h !== hls) return;
+        if (d.type === "mediaError" && started && !mended) { mended = true; h.recoverMediaError(); return; } // a bad piece of video: the decoder starts again
+        failOrBack(d.response && d.response.code >= 400 ? OFF_AIR : LIVE_NO); // the provider answered: the browser is not the problem
+      });
       h.on(Hls.Events.MANIFEST_PARSED, () => {
         if (mode === "1080") { const cap = QF.capLevel(h.levels); if (cap >= 0) h.autoLevelCapping = cap; }
         start();
@@ -2256,33 +2453,68 @@ const LV = (() => {
       h.loadSource(u);
       h.attachMedia(vid);
     }
-    vid.addEventListener("error", () => { if (native) failOrBack(LIVE_NO); });
+    on("error", () => { if (native) failOrBack(LIVE_NO); });
     if (note) playerNote(vid, note);
     attach(url);
   }
   const PLAYER = { stop: null };
+  function stopPlayer() { if (PLAYER.stop) { const s = PLAYER.stop; PLAYER.stop = null; try { s(); } catch {} } }
   function closePlayer() {
     const b = $("#lvPlayer");
-    if (PLAYER.stop) { const s = PLAYER.stop; PLAYER.stop = null; try { s(); } catch {} }
+    stopPlayer(); clearTimeout(seq.timer);
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
-    if (b) b.remove();
+    if (b) { b.remove(); homeSoon(); if (!leaving && history.state && history.state.lv) { leaving = true; history.back(); } } // Recently watched has a new first tile
     document.body.style.overflow = "";
   }
+  async function until(f, ms) { const t = Date.now(); while (!f() && Date.now() - t < ms) await new Promise((r) => setTimeout(r, 100)); }
+  function openFrom(list, i, feeds) {
+    let l = [...new Set(list)];
+    if (l.length < 2 || !l.includes(i)) { // one search result: up and down go through every network
+      const own = feedsOf(i) || [i]; l = st.idx.list.map((g) => (g.feeds.some((j) => own.includes(j)) ? i : g.feeds[0])); l = [...new Set(l)];
+    }
+    seq = { list: l.includes(i) ? l : [i], at: Math.max(0, l.indexOf(i)), timer: 0, now: i };
+    play(i, feeds);
+  }
+  function reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; }
   return {
-    show, play, closePlayer, xtreamOf, gkey,
-    reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; },
+    show, closePlayer, xtreamOf, gkey,
+    reset,
     redraw,
     section(sec) { view.sec = sec; view.q = ""; view.shown = 0; const q = $("#lvQ"); if (q) q.value = ""; drawGrid(); },
     fav: toggleFav,
     game(id) { view.game = view.game === id ? "" : id; drawGrid(true); },
     more() { view.shown += PAGE; drawGrid(); },
-    /** A row tile: its first feed, with the rest in the player. */
-    tile(r, n) { const row = st.home && st.home.rows.find((x) => x.id === r); const t = row && row.tiles[n]; if (t && t.feeds.length) play(t.feeds[0], t.feeds); },
+    /** A row tile: its first feed, with the rest in the player. Channel up and down go through the row. */
+    tile(r, n) {
+      const row = st.home && st.home.rows.find((x) => x.id === r), t = row && row.tiles[n]; if (!t || !t.feeds.length) return;
+      const l = row.tiles.filter((x) => x.feeds.length).map((x) => x.feeds[0]);
+      openFrom(l, t.feeds[0], t.feeds);
+    },
     /** A channel from a list; [gid] is its network in A-Z, so the player lists the other feeds. */
-    playIn(i, gid) { const g = gid && st.gix && st.gix.get(gid); play(i, g ? g.feeds : null); },
+    playIn(i, gid) {
+      const g = gid && st.gix && st.gix.get(gid), home = !view.q && !view.sec;
+      const az = home && (view.kind && view.kind !== "all" ? st.idx.list.filter((x) => x.kind === view.kind) : st.idx.list).map((x) => (x === g ? i : x.feeds[0]));
+      const l = home ? (az.includes(i) ? az : byKeys(recents())) : filtered();
+      openFrom(l, i, g ? g.feeds : null);
+    },
     feeds(gid) { view.open = view.open === gid ? "" : gid; drawHome(true); },
     kind(k) { view.kind = k; view.azShown = 0; view.open = ""; drawHome(true); },
     azMore() { view.azShown += PAGE; drawHome(true); },
+    /** Home's Live TV row: favorite channels and what is on, in favorites order. [] when the list can't load. */
+    async favNow() {
+      const url = String((S.init && S.init.m3u_url) || "").trim(); if (!url) return [];
+      if (st.status !== "ok" || st.key !== url) {
+        if (!loading || loading.url !== url) { const job = { url, p: null }; job.p = load().finally(() => { if (loading === job) loading = null; }); loading = job; }
+        await loading.p;
+      }
+      if (st.status !== "ok") return [];
+      const ix = byKeys(lists().live.map(favKey)).slice(0, 20);
+      ix.forEach((i) => want(st.list[i].sid));
+      await until(() => ix.every((i) => !st.list[i].sid || EPG.get(st.list[i].sid)), 2500);
+      return ix.map((i) => { const p = nowOn(i); return { key: favKey(st.list[i].url), name: st.list[i].name, show: p ? p.title : "" }; });
+    },
+    /** A tap in that row: channel up and down go through the favorites. */
+    playFav(k) { const ix = byKeys(lists().live.map(favKey)), i = keyIdx().get(k); if (i != null) openFrom(ix, i, null); },
     /** For tests: the rows as built now. */
     homeNow() { return st.idx ? buildHome() : null; },
     /** Settings > Playback > Live TV guide changed. */

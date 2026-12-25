@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Lapses go to logcat (adb logcat -s JarvisAwake) and to Settings > About and help.
+        // Lapses go to logcat (adb logcat -s JarvisAwake) and to Settings > Help and about.
         ScreenAwake.log = { msg ->
             android.util.Log.i("JarvisAwake", msg)
             if (msg.contains("lapsed")) com.mcd.tv.data.RecentErrors.note(msg)
@@ -219,6 +219,7 @@ class MainActivity : ComponentActivity() {
             addAction(android.content.Intent.ACTION_SCREEN_ON)
         }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         com.mcd.tv.data.IptvVod.init(this)
+        com.mcd.tv.data.LiveListCache.file = java.io.File(filesDir, "live_list.txt")
         com.mcd.tv.ui.AppImages.install(this)
         val qaMode = intent?.getBooleanExtra("qa_mode", false) == true
         if (qaMode) { LocalWeb.qaMode = true; Prefs.qaMode = true }

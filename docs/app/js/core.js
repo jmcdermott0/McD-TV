@@ -128,9 +128,24 @@ function origin() {
 const usOnly = () => !S.init || S.init.us_only !== false;
 function lists() {
   const i = S.plists[S.profile || "p1"] || {};
-  return { watchlist: i.watchlist || [], favorites: i.favorites || [], cont: RC.mergeCont(i.continue || []), live: i.live_favorites || [] };
+  return { watchlist: i.watchlist || [], favorites: i.favorites || [], cont: CW.filter(RC.mergeCont(i.continue || [])), live: i.live_favorites || [] };
 }
+// Titles taken out of Continue Watching on this device, per profile: {"movie:11": "how far it was"}. Watching one again,
+// here or on a TV, moves how far it is and brings it back. The saved spot itself is not touched.
+const CW = {
+  key: () => "mcdtv_web_cont_hide@" + (S.profile || "p1"),
+  sig: (r) => [r.season || 0, r.episode || 0, r.progress || 0].join("."),
+  all() { const o = readJSON(CW.key()); return o && typeof o === "object" ? o : {}; },
+  filter(refs) { const h = CW.all(); return refs.filter((r) => h[r.type + ":" + r.id] !== CW.sig(r)); },
+  hide(type, id) {
+    const r = lists().cont.find((x) => x.type === type && +x.id === +id); if (!r) return;
+    LS.set(CW.key(), JSON.stringify(Object.fromEntries([...Object.entries(CW.all()).slice(-60), [type + ":" + id, CW.sig(r)]])));
+  },
+  show(type, id) { const h = CW.all(); delete h[type + ":" + id]; LS.set(CW.key(), JSON.stringify(h)); },
+};
 function savePlists() { LS.set(PLISTS_KEY, JSON.stringify(S.plists)); }
+// Another tab of this app changed the lists: use them here, so the next change made here keeps them.
+window.addEventListener("storage", (e) => { if (e.key === PLISTS_KEY && e.newValue) { S.plists = readJSON(PLISTS_KEY) || S.plists; onListsChanged(); } });
 function profiles() {
   const p = S.init && Array.isArray(S.init.profiles) ? S.init.profiles : [];
   return DEFAULT_PROFILES.map((d) => { const x = p.find((o) => o && o.id === d.id); return { id: d.id, name: String((x && x.name) || d.name).slice(0, 20) }; });
@@ -1172,9 +1187,12 @@ function unpair() {
 
 // ---------- toast ----------
 let toastTimer = 0;
-function toast(text, kind) {
+/** [undo]: a function; the message then has an Undo button. */
+function toast(text, kind, undo) {
   const t = $("#toast");
-  t.textContent = text; t.className = "on" + (kind ? " " + kind : "");
+  t.textContent = text;
+  if (undo) { const b = document.createElement("button"); b.type = "button"; b.className = "undo"; b.textContent = "Undo"; b.addEventListener("click", () => { t.className = ""; undo(); }); t.append(b); }
+  t.className = "on" + (kind ? " " + kind : "");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.className = ""; }, kind === "ok" || kind === "warn" ? 4200 : 3000);
 }
@@ -1196,6 +1214,27 @@ const SERVICES = [[8, "Netflix", "#b20710"], [9, "Prime Video", "#0f79af"], [337
 const thisYear = new Date().getFullYear();
 
 const tcache = new Map();
+// The answers Home and its lists are made of are kept on this device (IndexedDB), so Home opens on slow Wi-Fi and stays
+// when TMDB or the connection is down. A new answer is always asked for and used when it comes within KEEP.wait ms;
+// else the kept one shows, and the new one is there next time. The key is never in what is kept.
+const KEEP = (() => {
+  const MAX = 140, DAYS = 30, wait = 1200, DBKEY = "tmdb_kept";
+  const wanted = (path, params) => !(params && (params.append_to_response || params.query)) && /^\/(trending|discover|(movie|tv)\/(popular|now_playing|\d+)$)/.test(path);
+  let map = null, timer = 0;
+  const ready = Promise.race([IVkv().then((kv) => kv.get(DBKEY)), new Promise((r) => setTimeout(r, 800))])
+    .then((o) => { map = new Map(Array.isArray(o) ? o.filter((e) => Date.now() - e[1].at < DAYS * 864e5) : []); }, () => { map = new Map(); });
+  /** settings-start.js, which owns the database, loads after this file. */
+  function IVkv() { return new Promise((r) => { const go = () => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go, { once: true }) : r(IV.kv)); go(); }); }
+  return {
+    wait, wanted,
+    async get(k) { await ready; const e = map.get(k); return e ? e.data : null; },
+    async put(k, data) {
+      await ready; map.delete(k); map.set(k, { data, at: Date.now() });
+      while (map.size > MAX) map.delete(map.keys().next().value);
+      if (!timer) timer = setTimeout(() => { timer = 0; IV.kv.put(DBKEY, [...map]).catch(() => {}); }, 300);
+    },
+  };
+})();
 async function tmdb(path, params) {
   const k = keys().tmdb;
   if (!k) { const e = new Error("No TMDB key yet"); e.code = "NOKEY"; throw e; }
@@ -1206,14 +1245,26 @@ async function tmdb(path, params) {
   const url = TMDB + path + "?" + p.toString();
   const c = tcache.get(url);
   if (c && Date.now() - c.at < 600000) return c.data;
-  const r = await fetch(url, { headers });
-  if (!r.ok) throw new Error(r.status === 401 ? "The TMDB key was rejected." : "TMDB error " + r.status);
-  stampOk("tmdb");
-  const data = await r.json();
-  tcache.set(url, { data, at: Date.now() });
-  if (tcache.size > 400) tcache.delete(tcache.keys().next().value);
-  return data;
+  p.delete("api_key");
+  const kk = KEEP.wanted(path, params) ? path + "?" + p : "";
+  const fresh = (async () => {
+    let r;
+    try { r = await fetch(url, { headers }); } catch { throw new Error(NO_NET); }
+    if (!r.ok) { const e = new Error(r.status === 401 ? "The TMDB key was rejected." : "TMDB error " + r.status); e.refused = r.status === 401; throw e; }
+    stampOk("tmdb");
+    const data = await r.json();
+    tcache.set(url, { data, at: Date.now() });
+    if (tcache.size > 400) tcache.delete(tcache.keys().next().value);
+    if (kk) KEEP.put(kk, data);
+    return data;
+  })();
+  if (!kk) return fresh;
+  fresh.catch(() => {}); // it can fail while the kept answer is being read; whoever waits for it below still hears of it
+  const old = await KEEP.get(kk);
+  if (!old) return fresh;
+  return Promise.race([fresh.catch((e) => { if (e.refused) throw e; return old; }), new Promise((r) => setTimeout(() => r(old), KEEP.wait))]);
 }
+const NO_NET = "No internet connection.";
 function norm(o, forced) {
   if (!o || o.adult === true) return null; // adult titles are never shown
   const type = forced || o.media_type;
@@ -1358,7 +1409,8 @@ function contCard(t) {
   return `<div class="wcard"><a href="#/title/${t.type}/${t.id}" aria-label="${esc(t.name)}, ${esc(label)}">
     <div class="wimg">${imgTag(t.backdrop || t.poster, "w780", "")}<div class="prog"><i style="width:${pct}%"></i></div></div>
     <div class="cap">${esc(t.name)}</div><div class="sub">${esc(label)}${pct ? " · " + pct + "% watched" : ""}</div></a>
-    <button class="miniplay" ${playAttrs(t, r.season, r.episode)} aria-label="Resume ${esc(t.name)} on TV" title="Resume on TV">&#9654;</button></div>`;
+    <button class="miniplay" ${playAttrs(t, r.season, r.episode)} aria-label="Resume ${esc(t.name)} on TV" title="Resume on TV">&#9654;</button>
+    <button class="contx" data-act="contdel" data-type="${t.type}" data-id="${t.id}" data-name="${esc(t.name)}" aria-label="Remove ${esc(t.name)} from Continue Watching" title="Remove">&#215;</button></div>`;
 }
 function personCard(p) {
   const initials = String(p.name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
@@ -1386,17 +1438,24 @@ function rowShell(id, title, href, wide) {
   return `<section class="row" id="row-${id}"><div class="row-h"><h2>${esc(title)}</h2>${href ? `<a href="${href}">See all &#8250;</a>` : ""}</div>
     <button class="arr l" aria-label="Scroll left" tabindex="-1">&#8249;</button><div class="scroller">${sk}</div><button class="arr r" aria-label="Scroll right" tabindex="-1">&#8250;</button></section>`;
 }
-async function fillRow(id, promise, cardFn, tok, emptyText) {
+/** [what]: the row's titles as a promise, or a function that asks for them (then a failed row can be tried again). */
+async function fillRow(id, what, cardFn, tok, emptyText) {
   const row = document.getElementById("row-" + id); if (!row) return;
+  const again = typeof what === "function" ? what : null;
   try {
-    const items = await promise;
+    const items = await (again ? again() : what);
     if (tok !== routeTok || !row.isConnected) return;
-    if (!items || !items.length) { if (emptyText) row.querySelector(".scroller").outerHTML = `<div class="empty">${esc(emptyText)}</div>`; else row.classList.add("hidden"); return; }
-    row.querySelector(".scroller").innerHTML = items.map(cardFn).join("");
+    const sc = row.querySelector(".scroller, .empty");
+    if (!items || !items.length) { if (emptyText) sc.outerHTML = `<div class="empty">${esc(emptyText)}</div>`; else row.classList.add("hidden"); return; }
+    sc.outerHTML = `<div class="scroller">${items.map(cardFn).join("")}</div>`;
+    const x = (rowMem.get(curHash) || {})[row.id]; if (x) row.querySelector(".scroller").scrollLeft = x;
   } catch (e) {
+    // Home could not load at all: its banner says why, once.
+    if ((e.refused || e.message === NO_NET) && await homeDead) { row.classList.add("hidden"); return; }
     if (tok !== routeTok || !row.isConnected) return;
-    const sc = row.querySelector(".scroller");
-    if (sc) sc.outerHTML = `<div class="empty">${esc(e.message || "Couldn't load this row.")}</div>`;
+    const sc = row.querySelector(".scroller, .empty"); if (!sc) return;
+    sc.outerHTML = `<div class="empty" data-failed>${esc(e.message || "Couldn't load this row.")}${again ? ` <button class="btn small" type="button">Try again</button>` : ""}</div>`;
+    const b = row.querySelector(".empty button"); if (b) b.addEventListener("click", () => { b.disabled = true; fillRow(id, what, cardFn, tok, emptyText); });
   }
 }
 function gridSkeleton(n) { return `<div class="grid">${Array.from({ length: n }, () => `<div class="sk sk-poster"></div>`).join("")}</div>`; }
@@ -1412,6 +1471,22 @@ function noKeyHTML() {
 // ---------- router ----------
 let routeTok = 0, heroTimer = 0, curHash = "";
 const scrollMem = new Map();
+/** Back to where this page was scrolled. Rows fill in at their own pace, so it keeps trying for 5 s, until it gets there or
+ * the person scrolls. */
+function returnTo(y, tok) {
+  let stop = false;
+  const off = () => { stop = true; }, evs = ["touchstart", "wheel", "keydown", "pointerdown"];
+  evs.forEach((e) => window.addEventListener(e, off, { once: true, passive: true }));
+  const t0 = Date.now(), step = () => {
+    if (stop || tok !== routeTok) return;
+    window.scrollTo(0, y);
+    if (Date.now() - t0 < (window.scrollY >= y - 4 ? 2500 : 5000)) setTimeout(step, 100); else evs.forEach((e) => window.removeEventListener(e, off));
+  };
+  setTimeout(step, 60);
+}
+const rowMem = new Map(); // page -> {row id: how far it was scrolled sideways}
+// The connection is back: a Home that could not load, or has a row that could not, loads again.
+window.addEventListener("online", () => { if ((parseRoute().path[0] || "home") === "home" && $("#view [data-failed]")) route(); });
 function parseRoute() {
   const h = location.hash.replace(/^#/, "");
   if (!h.startsWith("/")) return { path: [], q: new URLSearchParams() };
@@ -1432,7 +1507,10 @@ async function route() {
     await pair(l);
     toast("Linked to your TV", "ok");
   }
-  if (curHash) scrollMem.set(curHash, window.scrollY);
+  if (curHash) {
+    scrollMem.set(curHash, window.scrollY);
+    rowMem.set(curHash, Object.fromEntries($$("#view .row").map((r) => [r.id, ($(".scroller", r) || {}).scrollLeft || 0]).filter((x) => x[1])));
+  }
   curHash = location.hash || "#/";
   clearInterval(heroTimer);
   const tok = ++routeTok;
@@ -1471,5 +1549,5 @@ async function route() {
     default: renderHome(v, tok);
   }
   const saved = scrollMem.get(curHash);
-  if (saved) { setTimeout(() => { if (tok === routeTok) window.scrollTo(0, saved); }, 60); setTimeout(() => { if (tok === routeTok && window.scrollY < saved - 4) window.scrollTo(0, saved); }, 900); }
+  if (saved) returnTo(saved, tok);
 }

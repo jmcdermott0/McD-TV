@@ -50,18 +50,54 @@ class LiveIndex internal constructor(
 
     fun channelsOf(items: IntArray): List<Channel> = items.map { channels[it] }
 
-    /** Channels whose clean or original name contains [query] (case-insensitive), at most [max]. */
-    fun search(query: String, max: Int = 200): IntArray {
-        val q = query.trim()
-        if (q.isEmpty()) return IntArray(0)
-        val out = ArrayList<Int>()
+    private val searchNames: Array<String> by lazy { Array(channels.size) { LiveSearch.plain(names[it]) } }
+    private val searchAll: Array<String> by lazy { Array(channels.size) { searchNames[it] + " " + LiveSearch.plain(channels[it].name) } }
+
+    /**
+     * Channels for [query], at most [max]. Every word must be in the name, in any order; punctuation, "&" and "and" and
+     * missing spaces don't matter ("foxnews"). Names that start with the query come first, channels showing it now
+     * ([onNow]: a channel's programme title) come last. The phone app has the same rules (docs/app/js/live.js, search).
+     */
+    fun search(query: String, max: Int = 200, onNow: ((Int) -> String?)? = null): IntArray {
+        val want = LiveSearch.plain(query)
+        val tight = want.replace(" ", "")
+        if (tight.isEmpty()) return IntArray(0)
+        val words = want.split(' ')
+        val first = ArrayList<Int>()
+        val rest = ArrayList<Int>()
+        val showing = ArrayList<Int>()
         for (i in channels.indices) {
-            if (names[i].contains(q, ignoreCase = true) || channels[i].name.contains(q, ignoreCase = true)) {
-                out.add(i)
-                if (out.size >= max) break
+            val all = searchAll[i]
+            when {
+                searchNames[i].startsWith(want) -> first.add(i)
+                words.all { it in all } || (tight.length > 2 && tight in all.replace(" ", "")) -> rest.add(i)
+                onNow != null && tight.length > 2 && onNow(i)?.let { t -> LiveSearch.plain(t).let { p -> words.all { it in p } } } == true -> showing.add(i)
             }
+            if (first.size >= max) break
         }
-        return out.toIntArray()
+        return (first + rest + showing).take(max).toIntArray()
+    }
+}
+
+/** Text as search compares it: lower case, no accents, "&" read as "and", every other sign a space. */
+internal object LiveSearch {
+    private val MARKS = Regex("\\p{M}+")
+    private val SIGNS = Regex("[^\\p{L}\\p{N}+]+")
+    fun plain(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKD).replace(MARKS, "").lowercase(java.util.Locale.ROOT)
+            .replace("&", " and ").replace(SIGNS, " ").trim()
+}
+
+/** Which feed of a network to open when one does not answer. */
+internal object LiveFeeds {
+    /** At most this many feeds are tried by themselves before the viewer is asked. */
+    const val MAX_TRIES = 3
+
+    /** The next feed after [playing] of [count] that was not in [tried] yet, or null: stop and say so. */
+    fun next(count: Int, playing: Int, tried: Set<Int>): Int? {
+        if (tried.size >= MAX_TRIES) return null
+        for (step in 1 until count) { val i = (playing + step) % count; if (i !in tried) return i }
+        return null
     }
 }
 
