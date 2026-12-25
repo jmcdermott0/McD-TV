@@ -115,6 +115,9 @@ private suspend fun loadBrowse(kids: Boolean, profile: String): BrowseData = cor
     val top = tp.await()
     val shows = sh.await()
     val trueCrime = tc.await()
+    // One failed list is fine. Nothing at all means TMDB can't be reached: show the error and Retry.
+    if (listOf(trending, fresh, top, shows, trueCrime).all { it.isEmpty() })
+        throw IllegalStateException("Couldn't load Browse. Check the network and try again.")
     // Candidates per tile, then one picture per tile with no repeats (BrowseHubs.assignArt), in tile order.
     val candidates = mapOf(
         HubKind.TRENDING to arts(trending),

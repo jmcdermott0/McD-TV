@@ -18,6 +18,9 @@ object ProgressMerge {
     /** A phone clock a little off from the TV's: saves this close together count as the same save. */
     const val SKEW_MS = 1_000L
 
+    /** A length this short is no video: it is the mark "Mark as Watched" leaves. */
+    private const val MARK_MS = 1_000L
+
     /** One saved spot. [season] and [episode] are 0 for a movie. */
     data class Rec(val season: Int, val episode: Int, val positionMs: Long, val durationMs: Long, val at: Long) {
         fun sameItem(o: Rec) = season == o.season && episode == o.episode
@@ -35,6 +38,9 @@ object ProgressMerge {
 
     /** [winner] with the longer length of the two when its own is a cut-off file's (same title or episode only). */
     private fun keepLength(winner: Rec, other: Rec): Rec =
-        if (winner.sameItem(other) && SourceHealth.shortSource(winner.durationMs, other.durationMs)) winner.copy(durationMs = other.durationMs)
+        if (winner.sameItem(other) && winner.durationMs in 1..MARK_MS && winner.positionMs >= winner.durationMs)
+            // "Mark as Watched" saves 1 of 1 ms: it stays watched at the real length.
+            winner.copy(positionMs = maxOf(winner.durationMs, other.durationMs), durationMs = maxOf(winner.durationMs, other.durationMs))
+        else if (winner.sameItem(other) && SourceHealth.shortSource(winner.durationMs, other.durationMs)) winner.copy(durationMs = other.durationMs)
         else winner
 }

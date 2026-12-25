@@ -1004,7 +1004,9 @@ document.addEventListener("click", (e) => {
 }, true);
 window.addEventListener("hashchange", closeTvPicker);
 /** No house link yet (no TV init, no code): take the one the Control page saved. A later TV init still wins. */
+const UNLINKED_KEY = "mcdtv_web_unlinked";
 function adoptHouse() {
+  if (LS.get(UNLINKED_KEY)) return false;
   if (S.init && S.init.house) return false;
   const a = tvsRead(), mine = S.link && a.find((t) => t.id === S.link.id);
   const pick = [mine, ...a].find((t) => t && HOUSE_RX.test(String(t.house || "")));
@@ -1150,6 +1152,7 @@ async function remote(cmd, sending) {
 }
 
 async function pair(l) {
+  LS.del(UNLINKED_KEY);
   const changed = !S.link || S.link.id !== l.id || S.link.key !== l.key;
   S.link = l;
   LS.set(LINK_KEY, l.id + "." + l.key);
@@ -1160,7 +1163,9 @@ async function pair(l) {
   if (S.init) { S.init.relay_id = l.id; saveInit(); }
   connect();
 }
+// Unlinked on purpose: the TV list saved here must not link this browser again at the next open.
 function unpair() {
+  LS.set(UNLINKED_KEY, "1");
   connGen++; // a connect() still in its history poll must not attach a stream afterwards
   if (S.es) S.es.close();
   S.es = null; S.link = null; S.key = null; S.init = null; S.plists = {};

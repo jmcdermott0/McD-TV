@@ -75,13 +75,15 @@ async function renderTitle(v, tok, type, id) {
     const start = cont && seasons.some((s) => s.season_number === cont.season) ? cont.season : seasons[0].season_number;
     const chips = $("#seasonChips", v);
     chips.addEventListener("click", (e) => { const b = e.target.closest("[data-season]"); if (b) loadSeason(+b.dataset.season); });
+    let seasonTok = 0;
     async function loadSeason(n) {
+      const my = ++seasonTok;
       $$("[data-season]", chips).forEach((b) => b.classList.toggle("on", +b.dataset.season === n));
       const eps = $("#eps", v);
       eps.innerHTML = Array.from({ length: 3 }, () => `<div class="sk" style="height:96px"></div>`).join("");
       try {
         const s = await api.season(id, n);
-        if (tok !== routeTok) return;
+        if (tok !== routeTok || my !== seasonTok) return; // another season was picked meanwhile
         const list = s.episodes || [];
         eps.innerHTML = list.length ? list.map((e) => {
           const isResume = cont && cont.season === n && cont.episode === e.episode_number;
@@ -92,7 +94,7 @@ async function renderTitle(v, tok, type, id) {
             <div class="btns"><button class="btn small primary" ${hereAttrs(t, n, e.episode_number)}>&#9654; Play here</button>
             <button class="btn small${isResume ? " blue" : ""}" ${playAttrs(t, n, e.episode_number)}>&#9654; ${isResume ? "Resume" : "Play"} on TV</button></div></div></div>`;
         }).join("") : `<p class="muted">No episodes listed yet.</p>`;
-      } catch (err) { if (tok === routeTok) eps.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
+      } catch (err) { if (tok === routeTok && my === seasonTok) eps.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
     }
     loadSeason(start);
   }
@@ -115,6 +117,7 @@ const SI = (() => {
   const qualityRx = /(2160p|4k|1080p|720p|480p)/i;
   const sizeRx = /([0-9]+(?:\.[0-9]+)?)\s?(GB|MB)/i;
   const seedRx = /\u{1F464}\s?([0-9]+)/u; // the person emoji some addons put before the seeder count
+  const pixels4k = /(2160p|\b4k\b)/i;
   const res4k = /(2160p|\b4k\b|\buhd\b)/i;
   const res1080 = /1080[pi]/i;
   const res720 = /720p/i;
@@ -183,13 +186,14 @@ const SI = (() => {
   function info(s) {
     const text = s.name + " " + s.title;
     let resolution = "";
-    if (res4k.test(text)) resolution = "4K";
+    // "1080p.UHD.BluRay" is a 1080p file made from a 4K disc: the pixel count wins over "UHD" (StreamInfo.kt).
+    if (res4k.test(text) && !(res1080.test(text) && !pixels4k.test(text))) resolution = "4K";
     else if (res1080.test(text)) resolution = "1080p";
     else if (res720.test(text)) resolution = "720p";
     else if (resSd.test(text)) resolution = "SD";
     else if (s.quality === "4K" || s.quality === "1080p" || s.quality === "720p") resolution = s.quality;
     else if (s.quality === "480p") resolution = "SD";
-    const cam = camRx.test(text);
+    const cam = camRx.test(text.replace(/\.ts(?=\s|$)/g, " "));
     let source = "";
     if (remux.test(text)) source = "REMUX";
     else if (webrip.test(text)) source = "WEBRip";

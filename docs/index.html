@@ -321,9 +321,11 @@ function normAddon(u) {
   if (!u.endsWith("manifest.json")) u = u.replace(/\/+$/, "") + "/manifest.json";
   return u;
 }
-async function addAddon() {
-  const u = normAddon($("addonIn").value); const m = $("addonMsg");
-  if (addons.some((a) => a.url === u)) { m.className = "err"; m.textContent = "Already added"; return; }
+async function addAddon(saving) {
+  const raw = $("addonIn").value.trim(), m = $("addonMsg");
+  if (!raw) { m.className = "err"; m.textContent = "Paste an addon link first."; return; }
+  const u = normAddon(raw);
+  if (addons.some((a) => a.url === u)) { m.className = "good"; m.textContent = "That addon is already in the list."; $("addonIn").value = ""; if (saving) save(); return; }
   let name = "";
   try { const j = await (await fetch(u)).json(); name = j.name || ""; m.className = "good"; m.textContent = "Added " + (name || "addon") + ". Tap Save to TV."; }
   catch { m.className = "msg"; m.textContent = "Added. (This browser couldn't preview it; the TV will check it.) Tap Save to TV."; }
@@ -361,10 +363,20 @@ function drawNow(np) {
 }
 function fmtTime(ms) { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); }
 /** Open the Wall photo page (add/remove photos) in a new tab. Uses the wall address above when set. */
-function wallPhotos() {
+async function wallPhotos() {
   let raw = $("wallUrl").value.trim().replace(/\/+$/, "");
   const url = !raw ? "https://jarvis-wall.jmcdermott0.workers.dev/" : (/^https?:\/\//.test(raw) ? raw : "https://" + raw) + "/";
-  window.open(url, "_blank", "noopener");
+  // The page asks for an upload key. It comes from the house key, as in the web app (wallKey in core.js) and on the TV (WallAuth.kt).
+  const w = window.open("", "_blank"); if (w) w.opener = null;
+  let k = "";
+  const h = LINK_RX.exec(knownHouse());
+  if (h) try {
+    const mac = await crypto.subtle.importKey("raw", b64u.dec(h[2]), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = new Uint8Array(await crypto.subtle.sign("HMAC", mac, new TextEncoder().encode("jarvis-wall|upload")));
+    k = b64u.enc(sig).slice(0, 32);
+  } catch {}
+  const to = url + (k ? "#k=" + k : "");
+  if (w) w.location.href = to; else location.href = to;
 }
 /** Start, stop or set the mode of the Wall on this TV (or on another TV: pass its entry from the list). */
 async function wallCmd(action, t) {
@@ -383,7 +395,7 @@ async function wallCmd(action, t) {
 }
 
 async function save() {
-  if ($("addonIn").value.trim()) { addAddon(); return; }
+  if ($("addonIn").value.trim()) { addAddon(true); return; }
   if (!state) { $("saveMsg").className = "err"; $("saveMsg").textContent = "Waiting for the TV first. Open Jarvis on the TV."; return; }
   const data = {
     addon_urls: addons.map((a) => a.url),

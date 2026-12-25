@@ -100,8 +100,8 @@ object Relay {
     @Synchronized
     fun start() {
         if (started) return
+        ensureLink() // before started: newLink() opens its own listener once started, and two would run every command twice
         started = true
-        ensureLink()
         scope.launch { listen(generation) }
         scope.launch { runCatching { publishState("TV started") } }
         HouseSync.start()
@@ -352,10 +352,12 @@ object Relay {
                 var episode = cmd.optInt("episode", 0)
                 if (type == "tv" && (season <= 0 || episode <= 0)) {
                     // No episode picked: resume the last one watched, else start at the beginning.
-                    val last = Library.history().firstOrNull { it.meta.historyKey == "tv:$id" }?.meta
-                    if (last != null && last.season > 0 && last.episode > 0) {
-                        season = last.season
-                        episode = last.episode
+                    val last = Library.history().firstOrNull { it.meta.historyKey == "tv:$id" }
+                    if (last != null && last.meta.season > 0 && last.meta.episode > 0) {
+                        // A finished episode: the next one, like Continue Watching on the TV.
+                        val (s, e) = ContinueRules.playEpisode(last.meta.season, last.meta.episode, last.progress)
+                        season = s
+                        episode = e
                     } else {
                         season = d.seasons.firstOrNull()?.number ?: 1
                         episode = 1
@@ -445,10 +447,12 @@ object Relay {
         var watch = Library.watchlist(pid).take(60).map { ref(it.type, it.id) }
         var favs = Library.favorites(pid).take(60).map { ref(it.type, it.id) }
         var cont = Library.continueWatching(pid).take(60).map {
-            ref(it.meta.type, it.meta.tmdbId)
-                .put("season", it.meta.season)
-                .put("episode", it.meta.episode)
-                .put("progress", Math.round(it.progress * 100) / 100.0)
+            // Same rule as HouseCloud.listsOf: a finished episode shows as the next one.
+            val upNext = it.meta.type == "tv" && it.finished
+            val (s, e) = if (upNext) ContinueRules.playEpisode(it.meta.season, it.meta.episode, it.progress) else it.meta.season to it.meta.episode
+            ref(it.meta.type, it.meta.tmdbId).put("season", s).put("episode", e)
+                .put("progress", if (upNext) 0.0 else Math.round(it.progress * 100) / 100.0)
+                .apply { if (upNext) put("next", true) }
         }
         // Real-Debrid access for "Play here" in the browser: the access token only (refreshed first if near expiry).
         val addons = Prefs.addonUrls

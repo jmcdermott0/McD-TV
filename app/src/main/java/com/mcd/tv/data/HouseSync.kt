@@ -370,6 +370,7 @@ object HouseSync {
         Prefs.putJson("house_once", "")
         synchronized(lock) {
             newHouse()
+            Prefs.wallCfState = "" // the Wall keys come from the house key: the new ones must be registered too
             lastText = snapshot()
         }
         ProfileSync.onHouseChanged()

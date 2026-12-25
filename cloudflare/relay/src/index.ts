@@ -71,6 +71,7 @@ const RD_ALLOWED: Array<[string, RegExp]> = [
   ["POST", /^rest\/1\.0\/torrents\/selectFiles\/[A-Za-z0-9]+$/],
   ["DELETE", /^rest\/1\.0\/torrents\/delete\/[A-Za-z0-9]+$/],
   ["POST", /^rest\/1\.0\/unrestrict\/link$/],
+  ["GET", /^rest\/1\.0\/streaming\/mediaInfos\/[A-Za-z0-9]+$/],
   ["GET", /^rest\/1\.0\/streaming\/transcode\/[A-Za-z0-9]+$/],
 ]
 
@@ -126,13 +127,43 @@ async function iptv(req: Request, url: URL): Promise<Response> {
   }
 
   let lastStatus = 502
+  // 35 s in all to START an answer: the phone gives both relays 60 s, so the second one still gets its turn.
+  const until = Date.now() + 35_000
   for (const ua of USER_AGENTS) {
     let r: Response
+    const left = until - Date.now()
+    if (left < 1_000) break
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), Math.min(left, 25_000))
     try {
-      r = await fetch(target.toString(), { headers: { "User-Agent": ua, Accept: "*/*" }, redirect: "follow", signal: AbortSignal.timeout(50_000) })
+      r = await fetch(target.toString(), { headers: { "User-Agent": ua, Accept: "*/*" }, redirect: "follow", signal: ctl.signal })
     } catch {
       lastStatus = 502
       continue
+    } finally {
+      clearTimeout(timer) // the body may take longer
+    }
+    // A web page is a block or error page, not an answer: try the next name, then the caller tries the next relay.
+    // Panels often label JSON as text/html, so only the first bytes decide.
+    if (r.ok && r.body && !/json/i.test(r.headers.get("content-type") || "")) {
+      const reader = r.body.getReader()
+      const first = await reader.read().catch(() => ({ done: true as const, value: undefined }))
+      if (first.value && /^\s*</.test(new TextDecoder().decode(first.value.slice(0, 64)))) {
+        await reader.cancel().catch(() => {})
+        lastStatus = 502
+        continue
+      }
+      reader.releaseLock()
+      const { readable, writable } = new IdentityTransformStream()
+      const w = writable.getWriter()
+      const rest = r.body
+      // Not awaited: the bytes move as the caller reads them.
+      void (async () => {
+        if (first.value) await w.write(first.value)
+        w.releaseLock()
+        await rest.pipeTo(writable)
+      })().catch(() => {})
+      r = new Response(readable, { status: r.status, headers: r.headers })
     }
     if (!r.ok) { lastStatus = r.status; continue }
     // "&window=1" on a guide request: only what's on from now to six hours ahead (a full channel guide is ~150 KB).
@@ -197,12 +228,13 @@ async function house(req: Request, url: URL, env: Env): Promise<Response> {
       const v = String(b.v || "")
       const ttl = b.ttl == null ? 0 : Number(b.ttl)
       if (!isFinite(t) || t <= 0 || !v || v.length > HOUSE_MAX_V || !isFinite(ttl) || ttl < 0 || ttl > HOUSE_MAX_TTL) return json(h, { error: "bad value" }, 400)
+      // A TV with a clock far ahead must not lock everyone else out: t is capped at five minutes from now.
       // Newer t wins; a short-lived value is always replaced. One statement, so no lost update.
       const res = await env.DB.prepare(
         `INSERT INTO house (h, k, t, v, exp) VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT (h, k) DO UPDATE SET t = excluded.t, v = excluded.v, exp = excluded.exp
          WHERE house.exp IS NOT NULL OR house.t < excluded.t`,
-      ).bind(hh, k, Math.round(t), v, ttl ? Date.now() + ttl : null).run()
+      ).bind(hh, k, Math.min(Math.round(t), Date.now() + 5 * 60_000), v, ttl ? Date.now() + ttl : null).run()
       return res.meta.changes > 0 ? json(h, { ok: true }) : json(h, { ok: true, kept: "newer" })
     }
   } catch {

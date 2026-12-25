@@ -3,6 +3,7 @@ package com.mcd.tv.data
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -188,5 +189,16 @@ class LiveHomeTest {
         assertTrue(f.chs[t.feeds[0]].name, f.chs[t.feeds[0]].name.contains("WTXF Philadelphia"))
         val leagues = rows.first { it.id == "games" }.tiles.map { it.league }.toSet()
         assertTrue(leagues.toString(), leagues.all { it in setOf("NFL", "NCAAF", "MLB", "NHL", "NBA") })
+    }
+
+    @Test
+    fun aCollegeTeamIsNotAnotherSchoolWithItsNameInside() {
+        val bama = HomeTeam("NCAAF", "Alabama")
+        assertTrue(LiveHome.isMine(bama, "NCAAF", "Alabama", "Auburn"))
+        assertTrue(LiveHome.isMine(bama, "NCAAF", "#5 Alabama Crimson Tide", "Auburn"))
+        for (o in listOf("Alabama St", "Alabama A&M", "South Alabama")) assertFalse(o, LiveHome.isMine(bama, "NCAAF", o, "Troy"))
+        assertTrue(LiveHome.isMine(HomeTeam("NCAAF", "Texas A&M"), "NCAAF", "Texas A&M", "LSU"))
+        assertTrue(LiveHome.isMine(HomeTeam("NCAAF", "South Alabama"), "NCAAF", "South Alabama", "Troy"))
+        assertTrue(LiveHome.isMine(HomeTeam("NFL", "Eagles"), "NFL", "Philadelphia Eagles", "Giants"))
     }
 }

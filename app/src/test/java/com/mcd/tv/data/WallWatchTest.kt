@@ -104,4 +104,11 @@ class WallWatchTest {
         assertEquals("froze (not responding) and was closed", WallWatch.exitReason(6))
         assertEquals("ended for an unknown reason", WallWatch.exitReason(99))
     }
+
+    /** The numbers of Android's ApplicationExitInfo: 13 OTHER, 14 FREEZER, 15 PACKAGE_STATE_CHANGE, 16 PACKAGE_UPDATED. */
+    @Test fun lateExitReasons() {
+        assertTrue(WallWatch.exitReason(14).contains("frozen"))
+        assertTrue(WallWatch.exitReason(15).contains("turned off"))
+        assertTrue(WallWatch.exitReason(16).contains("updated"))
+    }
 }

@@ -33,6 +33,8 @@ object LiveTuning {
 
     /** A live stream stuck buffering this long is reconnected at the live edge. */
     const val STALL_MS = 12_000L
+    /** Before the first picture: longer than the 12 s connect and 20 s read waits, so a slow server is never cut off. */
+    const val FIRST_OPEN_MS = 35_000L
 
     /** Reconnects in a row (no picture in between) before the player shows an error. */
     const val MAX_RECOVERIES = 4

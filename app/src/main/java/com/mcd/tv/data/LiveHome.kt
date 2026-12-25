@@ -796,10 +796,19 @@ fanduel|FanDuel TV|sports||FANDUEL
         val n = team.name.uppercase(Locale.ROOT)
         val names = listOf(n) + TEAM_ALIAS[n].orEmpty()
         return listOf(a, b).any { t ->
-            val w = " " + words(t).joinToString(" ") + " "
-            names.any { x -> w.contains(" " + words(x).joinToString(" ") + " ") }
+            val w = words(t)
+            names.any { x -> mentionsTeam(w, words(x), college = league == "NCAAF") }
         }
     }
+
+    /** College names nest: "Alabama" is not "Alabama St", "South Alabama" or "Texas A&M". */
+    private val OTHER_SCHOOL_AFTER = setOf("ST", "STATE", "TECH", "A&M", "SOUTHERN", "OH", "OHIO", "MONROE", "MARTIN")
+    private val OTHER_SCHOOL_BEFORE = setOf("SOUTH", "NORTH", "EAST", "WEST", "EASTERN", "WESTERN", "NORTHERN", "SOUTHERN", "CENTRAL", "MIDDLE", "COASTAL")
+    private fun mentionsTeam(w: List<String>, name: List<String>, college: Boolean): Boolean = name.isNotEmpty() &&
+        (0..w.size - name.size).any { i ->
+            w.subList(i, i + name.size) == name &&
+                !(college && (w.getOrNull(i + name.size) in OTHER_SCHOOL_AFTER || w.getOrNull(i - 1) in OTHER_SCHOOL_BEFORE))
+        }
 
     private class Feed(val i: Int, val live: Boolean, val net: LiveGroup, val event: Boolean = false, val cast: Boolean = false)
 

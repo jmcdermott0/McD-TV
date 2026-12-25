@@ -106,8 +106,10 @@ object HolidayHub {
         val marquee = async { marqueeTitles() }
         val christmasIds = HistoryHub.keywordIds(listOf("christmas", "santa claus")).joinToString("|")
         val thanksgivingIds = HistoryHub.keywordIds(listOf("thanksgiving")).joinToString("|")
-        val candidates = (marquee.await() + HistoryHub.discoverAll(queries(christmasIds, thanksgivingIds))).distinctBy(::keyOf)
-        if (candidates.isEmpty()) throw IllegalStateException("Couldn't load Holiday Movies. Check the network and try again.")
+        // discoverAll gives an empty list when TMDB can't be reached. The saved marquee titles alone must not replace a full shelf.
+        val found = HistoryHub.discoverAll(queries(christmasIds, thanksgivingIds))
+        val candidates = (marquee.await() + found).distinctBy(::keyOf)
+        if (found.isEmpty()) throw IllegalStateException("Couldn't load Holiday Movies. Check the network and try again.")
         val kws = HistoryHub.keywordsOf(candidates)
         val catalog = candidates.map { t ->
             CatalogTitle(

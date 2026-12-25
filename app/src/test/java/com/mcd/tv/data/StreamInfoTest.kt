@@ -146,4 +146,20 @@ class StreamInfoTest {
             StreamInfo.parse(src("Movie", url = "http://a/2")).dedupeKey,
         )
     }
+
+    @Test
+    fun a1080pFileFromA4kDiscIsNot4k() {
+        fun res(n: String) = StreamInfo.parse(StreamSource(addon = "A", name = n, title = n, url = "http://h/1", infoHash = null, fileIdx = null, quality = "", sizeText = "", sizeGb = 0.0, seeders = null, cached = true)).resolution
+        assertEquals("1080p", res("Movie.2019.1080p.UHD.BluRay.DDP7.1.HDR.x265-GRP"))
+        assertEquals("4K", res("Movie.2019.2160p.UHD.BluRay.x265-GRP"))
+        assertEquals("4K", res("Movie.2019.UHD.BluRay.x265-GRP"))
+    }
+
+    @Test
+    fun aTsFileIsNotACamRelease() {
+        fun cam(n: String) = StreamInfo.parse(StreamSource(addon = "A", name = n, title = n, url = "http://h/1", infoHash = null, fileIdx = null, quality = "", sizeText = "", sizeGb = 0.0, seeders = null, cached = true)).cam
+        assertFalse(cam("Show.S01E01.1080p.HDTV.ts"))
+        assertTrue(cam("Movie.2026.TS.x264-GRP"))
+        assertTrue(cam("Movie.2026.HDTS.x264.ts"))
+    }
 }
