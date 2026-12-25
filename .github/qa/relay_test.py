@@ -1,27 +1,9 @@
 """End-to-end test of the internet setup link: encrypt a command like the Control page does,
 send it through ntfy, and check the TV applied it and answered."""
-import base64, json, os, sys, time, urllib.request, zlib
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import json, sys, time, urllib.request
+from setup_link import open_link, post
 
-link = sys.argv[1].strip()
-rid, k = link.split("#", 1)[1].split(".", 1)
-key = AESGCM(base64.urlsafe_b64decode(k + "=" * (-len(k) % 4)))
-
-def enc(obj):
-    c = zlib.compressobj(9, zlib.DEFLATED, -15)
-    z = c.compress(json.dumps(obj).encode()) + c.flush()
-    iv = os.urandom(12)
-    return "v1:" + base64.urlsafe_b64encode(iv + key.encrypt(iv, z, None)).decode().rstrip("=")
-
-def dec(m):
-    try:
-        raw = base64.urlsafe_b64decode(m[3:] + "=" * (-len(m[3:]) % 4))
-        return json.loads(zlib.decompress(key.decrypt(raw[:12], raw[12:], None), -15))
-    except Exception:
-        return None
-
-def post(topic, body):
-    urllib.request.urlopen(urllib.request.Request("https://ntfy.sh/" + topic, data=body.encode(), method="POST"), timeout=20).read()
+rid, enc, dec = open_link(sys.argv[1])
 
 out = []
 def result(ok, name):

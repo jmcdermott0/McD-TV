@@ -37,7 +37,6 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
         run: |
-          chmod +x gradlew
           ./gradlew testReleaseUnitTest
 
       - name: Build APK
@@ -45,7 +44,6 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
         run: |
-          chmod +x gradlew
           ./gradlew assembleRelease
 
       - name: Enable KVM (hardware acceleration for the emulator)

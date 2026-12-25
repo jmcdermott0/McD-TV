@@ -31,18 +31,9 @@ object TvIdentity {
         }
     }
 
-    /** True when the exact model is in [KNOWN_MODELS]. The UI shows the raw model for the others. */
-    fun modelKnown(model: String): Boolean = model.trim().uppercase() in KNOWN_MODELS
-
     /** The label as stored: one line, trimmed, at most [LABEL_MAX] characters. */
     fun cleanLabel(label: String): String = label.replace(Regex("\\s+"), " ").trim().take(LABEL_MAX).trim()
 
     /** What people see: the label when there is one, else the platform. */
     fun displayName(label: String, platform: String): String = cleanLabel(label).ifEmpty { platform.ifBlank { "TV" } }
-
-    /** "Office TV (Fire TV)" for lists; just the platform when no label is set. */
-    fun listName(label: String, platform: String): String {
-        val l = cleanLabel(label)
-        return if (l.isEmpty()) platform.ifBlank { "TV" } else "$l ($platform)"
-    }
 }

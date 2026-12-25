@@ -33,18 +33,12 @@ object TrueCrimeHub {
     private const val STORED_VERSION = 1 // bump when TrueCrime's rules change, so an old shelf is rebuilt
     private const val RETRY_MS = 3_000L
 
-    private fun keyOf(t: Title) = "${t.type}:${t.id}"
-
     /** Home and Browse show the category to every profile except Kids. */
     fun showFor(profile: String = Prefs.activeProfile): Boolean = profile != Prefs.KIDS_PROFILE
-
-    // ---------------------------------------------------------------- shelf cache (memory)
 
     private class Cached(val titles: List<Title>, val at: Long)
     private val shelves = HashMap<String, Cached>()
     private val buildLock = Mutex() // Home and Browse may ask at once: build once
-
-    // ---------------------------------------------------------------- marquee titles kept on the TV
 
     @Volatile private var marqueeMem: List<Title>? = null
     private val marqueeLock = Mutex()
@@ -82,8 +76,6 @@ object TrueCrimeHub {
         got.mapNotNull { it.second }
     }
 
-    // ---------------------------------------------------------------- the shelf
-
     /**
      * The TMDB discover queries, the same ones the web app's TC module sends (and the ones the test
      * fixture was read with): (type, page, params).
@@ -113,7 +105,7 @@ object TrueCrimeHub {
         val catalog = candidates.map { t ->
             CatalogTitle(
                 keyOf(t), t.name, t.year.toIntOrNull() ?: 0, t.genreIds.toSet(), kws[keyOf(t)].orEmpty(),
-                t.language, t.votes, t.rating, HistoryHub.american(t),
+                t.language, t.votes, t.rating, t.allowedByOrigin(OriginFilter.US),
             )
         }
         val byKey = candidates.associateBy(::keyOf)

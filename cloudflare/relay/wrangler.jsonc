@@ -1,4 +1,4 @@
-// Jarvis relay on Cloudflare (replaces Netlify site jarvis-rd, code in rd-proxy/). See cloudflare/README.md.
+// Jarvis relay on Cloudflare. See cloudflare/README.md.
 // Free plan, no card. The D1 database is created on the first deploy (no id needed here), and the Worker
 // creates its tables itself (src/index.ts, ensureSchema).
 {

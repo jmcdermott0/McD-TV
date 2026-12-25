@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Base64
 import kotlinx.coroutines.delay
 import org.json.JSONObject
-import java.security.SecureRandom
 
 /**
  * "Join my other TVs" with an 8-digit code. A new TV shows the code; on a phone already set up, Jarvis >
@@ -17,10 +16,6 @@ import java.security.SecureRandom
  * The code is only good while this screen waits (15 minutes), and only for messages sent after it was shown.
  */
 object HouseJoin {
-    private val rng = SecureRandom()
-
-    fun newCode(): String = (0 until 8).map { rng.nextInt(10) }.joinToString("")
-
     private fun keyB64(code: String): String =
         Base64.encodeToString(HouseJoinRules.keyBytes(code), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 

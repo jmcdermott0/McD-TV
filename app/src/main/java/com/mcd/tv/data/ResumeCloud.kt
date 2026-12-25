@@ -15,7 +15,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.Mac
@@ -52,8 +51,6 @@ object ResumeCloud {
     var version by mutableIntStateOf(0)
         private set
 
-    // ---------------------------------------------------------------- crypto
-
     internal fun houseKey(): ByteArray? = runCatching {
         Base64.decode(Prefs.houseKey, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
     }.getOrNull()?.takeIf { it.size >= 16 }
@@ -78,10 +75,6 @@ object ResumeCloud {
         c.init(Cipher.DECRYPT_MODE, SecretKeySpec(hmac(key, "jarvis-resume|enc"), "AES"), GCMParameterSpec(128, all, 0, 12))
         String(c.doFinal(all, 12, all.size - 12), Charsets.UTF_8)
     }.getOrNull()
-
-    internal fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
-
-    // ---------------------------------------------------------------- saving
 
     /**
      * A position was saved on this TV (Library.record). Goes to the cloud at most every 2 minutes per
@@ -115,7 +108,7 @@ object ResumeCloud {
             .put("t", e.updatedAt)
             .put("v", seal(key, body.toString()))
             .toString()
-        val c = URL("$ENDPOINT?h=${enc(tag(key, "house"))}&p=${enc(tag(key, "profile|$profile"))}").openConnection() as HttpURLConnection
+        val c = URL("$ENDPOINT?h=${Http.enc(tag(key, "house"))}&p=${Http.enc(tag(key, "profile|$profile"))}").openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"
             c.connectTimeout = 15_000
@@ -128,8 +121,6 @@ object ResumeCloud {
             c.disconnect()
         }
     }
-
-    // ---------------------------------------------------------------- Live TV favorites
 
     private val favJobs = HashMap<String, Job>()
 
@@ -153,7 +144,7 @@ object ResumeCloud {
 
     /** The shared favorites of [profile] as stream numbers: empty when none are saved yet, null when unreadable. */
     internal fun fetchLiveFavs(key: ByteArray, profile: String): Set<String>? = runCatching<Set<String>?> {
-        val c = URL("$ENDPOINT?h=${enc(tag(key, "house"))}&p=${enc(tag(key, "livefav|$profile"))}").openConnection() as HttpURLConnection
+        val c = URL("$ENDPOINT?h=${Http.enc(tag(key, "house"))}&p=${Http.enc(tag(key, "livefav|$profile"))}").openConnection() as HttpURLConnection
         val text = try {
             c.connectTimeout = 15_000
             c.readTimeout = 20_000
@@ -177,7 +168,7 @@ object ResumeCloud {
             .put("t", now)
             .put("v", seal(key, JSONObject().put("ids", JSONArray(list)).put("at", now).toString()))
             .toString()
-        val c = URL("$ENDPOINT?h=${enc(tag(key, "house"))}&p=${enc(tag(key, "livefav|$profile"))}").openConnection() as HttpURLConnection
+        val c = URL("$ENDPOINT?h=${Http.enc(tag(key, "house"))}&p=${Http.enc(tag(key, "livefav|$profile"))}").openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"
             c.connectTimeout = 15_000
@@ -191,14 +182,12 @@ object ResumeCloud {
         }
     }.getOrDefault(false)
 
-    // ---------------------------------------------------------------- reading
-
     /** One position from the cloud, decrypted. [at] = when it was saved (or reported by a player app). */
     data class Remote(val meta: PlayMeta, val positionMs: Long, val durationMs: Long, val at: Long)
 
     private fun fetch(profile: String): List<Remote> {
         val key = houseKey() ?: return emptyList()
-        val c = URL("$ENDPOINT?h=${enc(tag(key, "house"))}&p=${enc(tag(key, "profile|$profile"))}").openConnection() as HttpURLConnection
+        val c = URL("$ENDPOINT?h=${Http.enc(tag(key, "house"))}&p=${Http.enc(tag(key, "profile|$profile"))}").openConnection() as HttpURLConnection
         val text = try {
             c.connectTimeout = 15_000
             c.readTimeout = 20_000

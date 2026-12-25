@@ -32,12 +32,8 @@ import java.net.URL
  * > Install unknown apps > Jarvis).
  */
 object Updater {
-    private const val LATEST = Endpoints.LATEST_RELEASE
-
-    data class Release(val code: Long, val name: String, val apkUrl: String, val bytes: Long)
-
     /** A newer release than the installed app, or null. */
-    var available by mutableStateOf<Release?>(null)
+    var available by mutableStateOf<UpdateRules.Found?>(null)
         private set
 
     /** Progress or error text for the update screen. Blank when idle. */
@@ -46,9 +42,6 @@ object Updater {
 
     var busy by mutableStateOf(false)
         private set
-
-    /** The update screen opens by itself once per app launch. */
-    var promptShown = false
 
     /** The version code the update screen last opened by itself for (each new version is offered once). */
     var promptedFor = 0L
@@ -87,7 +80,7 @@ object Updater {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
 
     /** Looks for a newer release (at most every 6 hours unless [force]). Errors leave [available] as it was. */
-    suspend fun check(ctx: Context, force: Boolean = false): Release? {
+    suspend fun check(ctx: Context, force: Boolean = false): UpdateRules.Found? {
         val now = System.currentTimeMillis()
         if (!UpdateRules.checkDue(now, lastCheck, checksRunning, force)) return available
         lastCheck = now
@@ -95,9 +88,9 @@ object Updater {
         checking = true
         return try {
             // A release with no version, no Jarvis.apk, or a download from outside this repo is ignored (UpdateRules).
-            val found = UpdateRules.parse(Http.get(LATEST, mapOf("Accept" to "application/vnd.github+json"), timeoutMs = 15_000))
+            val found = UpdateRules.parse(Http.get(Endpoints.LATEST_RELEASE, mapOf("Accept" to "application/vnd.github+json"), timeoutMs = 15_000))
                 ?: return available
-            available = if (UpdateRules.newer(found, installedCode(ctx))) Release(found.code, found.name, found.apkUrl, found.bytes) else null
+            available = if (UpdateRules.newer(found, installedCode(ctx))) found else null
             latestName = found.name
             checkedAt = System.currentTimeMillis()
             checkError = ""
@@ -175,7 +168,7 @@ object Updater {
     }
 
     /** Downloads [r] (progress in [status]) and installs it (see the class notes). */
-    suspend fun downloadAndInstall(ctx: Context, r: Release) {
+    suspend fun downloadAndInstall(ctx: Context, r: UpdateRules.Found) {
         if (busy) return
         busy = true
         try {

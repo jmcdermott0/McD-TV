@@ -43,11 +43,10 @@ object Library {
     internal fun <T> withLock(block: () -> T): T = synchronized(lock) { block() }
 
     /** The profile a call with [profile] reads and writes: [profile] when it is a known id, else the active one. */
-    private fun resolve(profile: String?): String = if (profile != null && profile in Prefs.PROFILE_IDS) profile else Prefs.activeProfile
+    private fun resolve(profile: String?): String = validProfile(profile) ?: Prefs.activeProfile
 
     /** The storage key for [key] in [profile], or in the active profile when [profile] is null or unknown. */
-    private fun keyFor(key: String, profile: String?): String =
-        if (profile != null && profile in Prefs.PROFILE_IDS) "$key@$profile" else Prefs.profileKey(key)
+    private fun keyFor(key: String, profile: String?): String = "$key@${resolve(profile)}"
 
     /** [p] if it is a known profile id, else null (the active profile). */
     fun validProfile(p: String?): String? = p?.takeIf { it in Prefs.PROFILE_IDS }
@@ -112,7 +111,6 @@ object Library {
     fun isLiked(t: Title) = contains("lib_likes", t)
     fun toggleLike(t: Title) = toggle("lib_likes", t)
 
-    // ---- History ----
     private fun PlayMeta.toJson() = JSONObject().put("type", type).put("tmdbId", tmdbId).put("name", name)
         .put("poster", poster ?: "").put("backdrop", backdrop ?: "").put("season", season).put("episode", episode)
 
@@ -168,8 +166,6 @@ object Library {
             ContinueRules.keep(it.meta.type, it.meta.season, it.meta.episode, it.positionMs, it.progress, it.updatedAt, now)
         }
     }
-
-    fun resumePosition(meta: PlayMeta): Long = resumeEntry(meta)?.positionMs ?: 0L
 
     /** The saved spot for this exact title or episode (from any device), unless it was finished. */
     fun resumeEntry(meta: PlayMeta): HistoryEntry? =
@@ -239,18 +235,6 @@ object Library {
         }
         Prefs.putJson(keyFor(EPISODES_KEY, profile), o.toString())
         ProfileSync.onEpisode(resolve(profile), k, value)
-    }
-
-    /** Watched fraction (0..1) of one episode, or null if it was never played. */
-    fun progressFor(type: String, id: Int, season: Int, episode: Int): Float? {
-        if (type != "tv") {
-            return history().firstOrNull { it.meta.historyKey == "$type:$id" }?.progress
-        }
-        val o = loadEpisodes()
-        val k = "$id:$season:$episode"
-        if (o.has(k)) return o.optDouble(k, 0.0).toFloat()
-        // Older installs: only the latest episode per show is in history.
-        return history().firstOrNull { it.meta.historyKey == "tv:$id" && it.meta.season == season && it.meta.episode == episode }?.progress
     }
 
     /** Watched fraction for every played episode of one season, keyed by episode number. */

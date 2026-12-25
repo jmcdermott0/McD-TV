@@ -20,7 +20,7 @@ object RealDebrid {
     private const val OAUTH = "https://api.real-debrid.com/oauth/v2"
     private const val API = "https://api.real-debrid.com/rest/1.0"
 
-    data class DeviceCode(val deviceCode: String, val userCode: String, val verifyUrl: String, val intervalSec: Int, val expiresSec: Int)
+    data class DeviceCode(val deviceCode: String, val userCode: String, val intervalSec: Int, val expiresSec: Int)
 
     val connected: Boolean get() = Prefs.rdRefreshToken.isNotBlank()
 
@@ -29,7 +29,6 @@ object RealDebrid {
         return DeviceCode(
             deviceCode = o.getString("device_code"),
             userCode = o.getString("user_code"),
-            verifyUrl = o.s("direct_verification_url") ?: o.s("verification_url") ?: "https://real-debrid.com/device",
             intervalSec = o.optInt("interval", 5).coerceIn(1, 60), // never poll in a tight loop
             expiresSec = o.optInt("expires_in", 600),
         )
@@ -88,16 +87,11 @@ object RealDebrid {
      * POST /torrents/addMagnet through [addGate]. Returns RD's torrent id.
      * A 451 / error 35 on an add sent a full gap after the last one is RD refusing the file, and callers
      * remember it (RdFilter.markRefused). An add after a shorter gap must never be remembered as refused:
-     * that 35 is RD's add throttle. The gate makes that case impossible; if it happens anyway, the code is dropped.
+     * that 35 is RD's add throttle. The gate makes that case impossible.
      */
     internal suspend fun postAdd(magnet: String): String {
-        val ticket = addGate.acquireAdd()
-        try {
-            return JSONObject(apiPost("/torrents/addMagnet", mapOf("magnet" to magnet))).getString("id")
-        } catch (e: RdRefused) {
-            if (e.code == 35 && !ticket.fullGap) throw RdRefused(null, e.message.orEmpty(), e)
-            throw e
-        }
+        addGate.acquireAdd()
+        return JSONObject(apiPost("/torrents/addMagnet", mapOf("magnet" to magnet))).getString("id")
     }
 
     /** First page of the torrent list, kept 60 s so each attempt does not list the account again. */
@@ -194,12 +188,9 @@ object RealDebrid {
     }
 
     /** Hoster / RD link -> direct streamable URL. */
-    suspend fun unrestrict(link: String): String {
-        val o = JSONObject(apiPost("/unrestrict/link", mapOf("link" to link)))
-        return o.getString("download")
-    }
+    suspend fun unrestrict(link: String): String = unrestrictInfo(link).getString("download")
 
-    internal val videoExt = Regex("\\.(mkv|mp4|avi|m4v|mov|webm|ts)$", RegexOption.IGNORE_CASE)
+    private val videoExt = Regex("\\.(mkv|mp4|avi|m4v|mov|webm|ts)$", RegexOption.IGNORE_CASE)
     private val failedStatuses = setOf("magnet_error", "error", "virus", "dead")
     private val busyStatuses = setOf("queued", "downloading", "compressing", "uploading")
 
@@ -228,12 +219,12 @@ object RealDebrid {
         return info
     }
 
-    private fun filesOf(info: JSONObject): List<JSONObject> {
+    internal fun filesOf(info: JSONObject): List<JSONObject> {
         val files: JSONArray = info.optJSONArray("files") ?: JSONArray()
         return (0 until files.length()).map { files.getJSONObject(it) }
     }
 
-    private fun isVideo(f: JSONObject) = videoExt.containsMatchIn(f.optString("path"))
+    internal fun isVideo(f: JSONObject) = videoExt.containsMatchIn(f.optString("path"))
 
     /**
      * Picks the file to play:
@@ -301,10 +292,8 @@ object RealDebrid {
             throw e
         } catch (e: RdBusy) {
             throw e
-        } catch (e: IllegalStateException) {
-            if (e.message?.startsWith("Real-Debrid needs reconnecting") == true) throw e
-            emptySet()
         } catch (e: Exception) {
+            if (e.message?.startsWith("Real-Debrid needs reconnecting") == true) throw e
             emptySet()
         }
     }
@@ -492,8 +481,6 @@ data class RdItem(val id: String, val name: String, val sizeGb: Double, val stat
 data class RdFile(val name: String, val link: String, val sizeGb: Double)
 
 object RdCloud {
-    private val videoExt = RealDebrid.videoExt
-
     /** Everything in your RD cloud, newest first. */
     suspend fun list(): List<RdItem> {
         val body = RealDebrid.apiGet("/torrents?limit=200")
@@ -516,13 +503,11 @@ object RdCloud {
     suspend fun files(id: String): List<RdFile> {
         val info = RealDebrid.torrentInfo(id)
         val links = info.optJSONArray("links") ?: JSONArray()
-        val files = info.optJSONArray("files") ?: JSONArray()
         // RD returns one link per selected file, in file order.
-        val selected = (0 until files.length()).map { files.getJSONObject(it) }.filter { it.optInt("selected") == 1 }
+        val selected = RealDebrid.filesOf(info).filter { it.optInt("selected") == 1 }
         return selected.mapIndexedNotNull { i, f ->
-            val path = f.optString("path")
-            if (!videoExt.containsMatchIn(path) || i >= links.length()) null
-            else RdFile(path.substringAfterLast('/'), links.getString(i), f.optLong("bytes") / 1_073_741_824.0)
+            if (!RealDebrid.isVideo(f) || i >= links.length()) null
+            else RdFile(f.optString("path").substringAfterLast('/'), links.getString(i), f.optLong("bytes") / 1_073_741_824.0)
         }.sortedBy { it.name }
     }
 
@@ -532,9 +517,7 @@ object RdCloud {
         RealDebrid.torrents.clear() // the list changed; the next lookup reads it again
         val info = RealDebrid.waitForFiles(id)
         if (info.optString("status") == "waiting_files_selection") {
-            val files = info.optJSONArray("files") ?: JSONArray()
-            val ids = (0 until files.length()).map { files.getJSONObject(it) }
-                .filter { videoExt.containsMatchIn(it.optString("path")) }.map { it.optInt("id") }
+            val ids = RealDebrid.filesOf(info).filter { RealDebrid.isVideo(it) }.map { it.optInt("id") }
             RealDebrid.apiPost("/torrents/selectFiles/$id", mapOf("files" to if (ids.isEmpty()) "all" else ids.joinToString(",")))
         }
         return info.optString("filename", "Added")

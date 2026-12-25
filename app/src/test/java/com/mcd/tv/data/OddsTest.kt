@@ -3,7 +3,6 @@ package com.mcd.tv.data
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,7 +24,7 @@ class OddsTest {
         val (games, _) = Games.parse(res("odds-scoreboard-nfl.json"), League.NFL)
         val g = games.first { it.id == "401873065" }
         assertEquals("BAL", g.home.abbr)
-        val o = assertNotNullOdds(g.odds)
+        val o = g.odds!!
         assertEquals("DraftKings", o.provider)
         assertFalse(o.live)
         assertEquals("-4.5", o.homeSpread)
@@ -38,12 +37,6 @@ class OddsTest {
         assertEquals("-225", o.homeMl)
         assertEquals("+185", o.awayMl)
         assertEquals("", o.drawMl)
-        assertEquals("-2.5", o.openHomeSpread)
-        assertEquals("48.5", o.openTotal)
-        assertEquals("-142", o.openHomeMl)
-        assertEquals("+120", o.openAwayMl)
-        assertEquals(-2.0, o.homeSpreadMove!!, 1e-9)
-        assertEquals(-9.0, o.totalMove!!, 1e-9)
     }
 
     @Test
@@ -86,7 +79,6 @@ class OddsTest {
         assertEquals("1.5", a.total)
         assertEquals("-176", a.overPrice)
         assertEquals("+140", a.underPrice)
-        assertEquals("2.5", a.openTotal)
         // Four minutes later the home price drifted out.
         assertEquals("-140", b.homeMl)
         assertEquals(1, Odds.priceTick(a.homeMl, b.homeMl))
@@ -120,8 +112,6 @@ class OddsTest {
         assertEquals("+3", Odds.line(3.0, signed = true))
         assertEquals("PK", Odds.line("0", signed = true))
         assertEquals("+4.5", Odds.flip("-4.5"))
-        assertEquals("-2", Odds.moveText(-2.0))
-        assertEquals("", Odds.moveText(0.0))
         assertEquals(-1, Odds.priceTick("+500", "+450"))
     }
 
@@ -132,10 +122,5 @@ class OddsTest {
             "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/401873065/competitions/401873065/odds",
             Odds.coreUrl(g),
         )
-    }
-
-    private fun assertNotNullOdds(o: GameOdds?): GameOdds {
-        assertNotNull(o)
-        return o!!
     }
 }

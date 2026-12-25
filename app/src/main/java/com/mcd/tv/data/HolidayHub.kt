@@ -36,13 +36,8 @@ object HolidayHub {
 
     fun today(): Int = qaDay.takeIf { it > 0 } ?: DailyPicks.dayOf(System.currentTimeMillis())
 
-    /** Holiday mode is on: the switch in Settings is on and today is in the season (Nov 1 to Jan 6). */
+    /** Holiday mode is on (every profile sees the shelf): the switch in Settings is on and today is in the season (Nov 1 to Jan 6). */
     fun active(): Boolean = Holiday.active(Prefs.holidayMode, today())
-
-    /** Home and Browse show the shelf to every profile while Holiday mode is on. */
-    fun showFor(): Boolean = active()
-
-    private fun keyOf(t: Title) = "${t.type}:${t.id}"
 
     /** Up to Thanksgiving the shelf leads with Thanksgiving; after it, with Christmas. One cached shelf per order. */
     private fun orderOf(day: Int) = if (day <= Holiday.THANKSGIVING) "thanksgiving" else "christmas"
@@ -50,8 +45,6 @@ object HolidayHub {
     private class Cached(val titles: List<Title>, val at: Long)
     private val shelves = HashMap<String, Cached>()
     private val buildLock = Mutex()
-
-    // ---------------------------------------------------------------- marquee titles kept on the TV
 
     @Volatile private var marqueeMem: List<Title>? = null
     private val marqueeLock = Mutex()
@@ -89,8 +82,6 @@ object HolidayHub {
         got.mapNotNull { it.second }
     }
 
-    // ---------------------------------------------------------------- the shelf
-
     /** The TMDB discover queries: (type, page, params). Movies rated G or PG in the US only. */
     private fun queries(christmasIds: String, thanksgivingIds: String): List<Triple<String, Int, Map<String, String>>> = buildList {
         val family = mapOf("certification_country" to "US", "certification" to "G|PG")
@@ -114,7 +105,7 @@ object HolidayHub {
         val catalog = candidates.map { t ->
             CatalogTitle(
                 keyOf(t), t.name, t.year.toIntOrNull() ?: 0, t.genreIds.toSet(), kws[keyOf(t)].orEmpty(),
-                t.language, t.votes, t.rating, HistoryHub.american(t),
+                t.language, t.votes, t.rating, t.allowedByOrigin(OriginFilter.US),
             )
         }
         val byKey = candidates.associateBy(::keyOf)
@@ -123,7 +114,7 @@ object HolidayHub {
 
     /** The whole shelf (60 titles at most) for one profile: "Not for me" and "Topics to skip" taken out. */
     suspend fun shelf(profile: String = Prefs.activeProfile, max: Int = MAX): List<Title> {
-        if (!showFor()) return emptyList()
+        if (!active()) return emptyList()
         val day = today()
         val order = orderOf(day)
         val all = buildLock.withLock {
@@ -145,7 +136,7 @@ object HolidayHub {
 
     /** Home's Holiday Movies row: the first 20 titles of the shelf Browse shows. A failed load is tried once more. */
     suspend fun homeRow(profile: String = Prefs.activeProfile): Pair<String, List<Title>>? {
-        if (!showFor()) return null
+        if (!active()) return null
         for (attempt in 0..1) {
             if (attempt > 0) delay(RETRY_MS)
             val row = runCatching { shelf(profile, 20) }.getOrNull()?.takeIf { it.isNotEmpty() }

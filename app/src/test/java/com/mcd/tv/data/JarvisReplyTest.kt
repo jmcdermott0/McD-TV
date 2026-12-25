@@ -25,8 +25,6 @@ class JarvisReplyTest {
     private val good = """{"guesses":[{"title":"There Will Be Blood","year":2007,"type":"movie","confidence":90,"why":"His Oscar turn, sir."},""" +
         """{"title":"Lincoln","year":2012,"type":"movie","confidence":85,"why":"The president himself."}],"clarify":"A man of few roles, sir."}"""
 
-    // ---------------- content() ----------------
-
     @Test fun contentReadsTextBlocks() {
         val r = JarvisReplyParser.content(api("hello"))
         assertEquals("hello", r.text)
@@ -49,8 +47,6 @@ class JarvisReplyTest {
         ).toString()
         assertEquals("{\"guesses\":[]}", JarvisReplyParser.content(body).text)
     }
-
-    // ---------------- parse() ----------------
 
     @Test fun strictJson() {
         val r = JarvisReplyParser.parse(good)
@@ -147,12 +143,10 @@ class JarvisReplyTest {
         assertEquals(6, JarvisReplyParser.parse("""{"guesses":[$arr]}""").guesses.size)
     }
 
-    // ---------------- name helpers ----------------
-
     @Test fun nameVariantsHyphenateTheSurname() {
         assertEquals(listOf("Daniel day Lewis", "Daniel day-Lewis"), JarvisReplyParser.nameVariants("  Daniel  day Lewis "))
         assertEquals(listOf("Tom Hanks"), JarvisReplyParser.nameVariants("Tom Hanks"))
-        assertEquals(JarvisReplyParser.nameKey("Daniel Day-Lewis"), JarvisReplyParser.nameKey("Daniel day Lewis"))
+        assertEquals(HistoryEras.normName("Daniel Day-Lewis"), HistoryEras.normName("Daniel day Lewis"))
     }
 
     @Test fun pickPerson() {
@@ -174,8 +168,6 @@ class JarvisReplyTest {
         assertFalse(JarvisReplyParser.looksLikeName("Ocean's 11"))
     }
 
-    // ---------------- the whole flow: an actor's name always gets their films ----------------
-
     private val filmography = listOf("There Will Be Blood", "Lincoln", "Gangs of New York", "Phantom Thread", "The Last of the Mohicans")
 
     /** Runs the flow with [ai] as the AI reply; the plain search knows Daniel Day-Lewis under either spelling. */
@@ -188,8 +180,8 @@ class JarvisReplyTest {
                 plain = { hint ->
                     hints += hint
                     val who = hint.ifBlank { q }
-                    val known = JarvisReplyParser.nameKey("Daniel Day-Lewis")
-                    if (JarvisReplyParser.nameVariants(who).any { JarvisReplyParser.nameKey(it) == known }) filmography else emptyList()
+                    val known = HistoryEras.normName("Daniel Day-Lewis")
+                    if (JarvisReplyParser.nameVariants(who).any { HistoryEras.normName(it) == known }) filmography else emptyList()
                 },
                 note = { notes += it },
             )
@@ -212,15 +204,6 @@ class JarvisReplyTest {
         assertEquals(filmography, out.matches)
         assertTrue(out.fallback)
         assertEquals("empty reply body", out.problem)
-    }
-
-    @Test fun emptyTextFallsBackToFilmography() {
-        assertEquals(filmography, flow(q, { JarvisReplyParser.content(api("")) }).matches)
-        assertEquals(filmography, flow(q, { JarvisReplyParser.content(api("{\"guesses\":[]}")) }).matches)
-    }
-
-    @Test fun truncatedAnswerWithNoTitleFallsBack() {
-        assertEquals(filmography, flow(q, { JarvisReplyParser.content(api("{\"guesses\":[{\"ti", "max_tokens")) }).matches)
     }
 
     @Test fun missingAnswerFallsBackAndKeepsTheError() {

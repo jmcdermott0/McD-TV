@@ -46,7 +46,6 @@ object M3u {
         val extinf: Int = 0,
         val header: Boolean = false,
         val html: Boolean = false,
-        val lines: Int = 0,
         val chars: Long = 0,
     )
 
@@ -67,11 +66,9 @@ object M3u {
         var extinf = 0
         var header = false
         var html = false
-        var lineCount = 0
         var charCount = 0L
         var sawContent = false
         for (raw in lines) {
-            lineCount++
             charCount += raw.length
             val line = raw.trim()
             if (!sawContent && line.isNotEmpty()) {
@@ -105,7 +102,7 @@ object M3u {
                 }
             }
         }
-        onStats?.invoke(ParseStats(entries, vodSkipped, extinf, header, html, lineCount, charCount))
+        onStats?.invoke(ParseStats(entries, vodSkipped, extinf, header, html, charCount))
         return out
     }
 

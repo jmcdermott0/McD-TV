@@ -24,7 +24,4 @@ object VodBuffer {
     fun plan(totalRamBytes: Long): Plan? =
         if (totalRamBytes in 1..SMALL_RAM_BYTES) Plan(minMs = 15_000, maxMs = 30_000, startMs = 2_500, afterStallMs = 5_000, bytes = 48 * MB)
         else null
-
-    /** "48 MB" or "default". */
-    fun label(totalRamBytes: Long): String = plan(totalRamBytes)?.let { "${it.bytes / MB} MB" } ?: "default"
 }

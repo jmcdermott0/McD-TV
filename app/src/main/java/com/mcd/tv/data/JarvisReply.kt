@@ -58,13 +58,13 @@ internal object JarvisReplyParser {
         val t = text.orEmpty().trim()
         if (t.isEmpty()) return JarvisReply(emptyList(), "", problem = "empty answer")
         val cut = if (stopReason == "max_tokens") " (cut off at the token limit)" else ""
-        val json = firstJsonObject(t)
+        val json = firstBalanced(t, '{', '}')
         val strict = json?.let { runCatching { JSONObject(it) }.getOrNull() }
         if (strict != null) {
             val r = fromJson(strict)
             if (r.usable || r.clarify.isNotBlank()) return r
         }
-        val arr = if (strict == null) firstJsonArray(t)?.let { runCatching { JSONArray(it) }.getOrNull() } else null
+        val arr = if (strict == null) firstBalanced(t, '[', ']')?.let { runCatching { JSONArray(it) }.getOrNull() } else null
         if (arr != null) {
             val r = fromJson(JSONObject().put("guesses", arr))
             if (r.usable) return r
@@ -127,7 +127,7 @@ internal object JarvisReplyParser {
         (PROSE_LIST_RX.findAll(t) + PROSE_EM_RX.findAll(t)).mapNotNull { m ->
             val title = m.groupValues[1].trim().trim('*', '_', '"', ' ').trim()
             if (title.length < 2) null else JarvisGuess(title, year(m.groupValues[2]), null, 50, "")
-        }.distinctBy { nameKey(it.title) }.take(MAX_GUESSES).toList()
+        }.distinctBy { HistoryEras.normName(it.title) }.take(MAX_GUESSES).toList()
 
     private fun year(s: String?): Int? = s?.trim()?.take(4)?.toIntOrNull()?.takeIf { it in 1870..2100 }
 
@@ -157,11 +157,7 @@ internal object JarvisReplyParser {
     private val PROSE_LIST_RX = Regex("(?m)^[ \\t]*(?:[-*•]|\\d{1,2}[.)])[ \\t]+\\**([^\\n(*]{2,80}?)\\**[ \\t]*\\((\\d{4})")
     private val PROSE_EM_RX = Regex("(?:\\*{1,2}|_|\"|“)([^*_\"“”\\n]{2,80}?)(?:\\*{1,2}|_|\"|”)[ \\t]*\\((\\d{4})")
 
-    /** The first balanced {...} block in [s] (braces inside JSON strings are skipped), or null. */
-    fun firstJsonObject(s: String): String? = firstBalanced(s, '{', '}')
-
-    private fun firstJsonArray(s: String): String? = firstBalanced(s, '[', ']')
-
+    /** The first balanced [open]...[close] block in [s] (braces inside JSON strings are skipped), or null. */
     private fun firstBalanced(s: String, open: Char, close: Char): String? {
         val start = s.indexOf(open)
         if (start < 0) return null
@@ -190,11 +186,6 @@ internal object JarvisReplyParser {
         return null
     }
 
-    // ---------------- Plain search helpers ----------------
-
-    /** Letters and digits only, lower case: "Daniel day Lewis" and "Daniel Day-Lewis" both read "danieldaylewis". */
-    fun nameKey(s: String): String = s.lowercase(Locale.US).filter { it.isLetterOrDigit() }
-
     /**
      * Spellings to try for a person search: the question as typed, then with hyphens between the last words
      * ("Daniel day Lewis" -> "Daniel Day-Lewis"), since TMDB matches hyphenated names only loosely.
@@ -215,13 +206,13 @@ internal object JarvisReplyParser {
      * word of [q] (so "day lewis" finds Daniel Day-Lewis).
      */
     fun pickPerson(q: String, names: List<String>): Int {
-        val want = nameKey(q)
+        val want = HistoryEras.normName(q)
         if (want.isEmpty()) return -1
-        names.indexOfFirst { nameKey(it) == want }.let { if (it >= 0) return it }
+        names.indexOfFirst { HistoryEras.normName(it) == want }.let { if (it >= 0) return it }
         if (!looksLikeName(q)) return -1
-        val words = q.trim().split(Regex("[\\s-]+")).map(::nameKey).filter { it.isNotEmpty() }
+        val words = q.trim().split(Regex("[\\s-]+")).map(HistoryEras::normName).filter { it.isNotEmpty() }
         return names.indexOfFirst { n ->
-            val parts = n.split(Regex("[\\s-]+")).map(::nameKey)
+            val parts = n.split(Regex("[\\s-]+")).map(HistoryEras::normName)
             words.all { it in parts }
         }
     }

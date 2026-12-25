@@ -263,8 +263,6 @@ object Recommender {
 
     // ---------------------------------------------------------------- More Like This
 
-    private fun keyOf(t: Title) = "${t.type}:${t.id}"
-
     private fun excluded(profile: String): Set<String> = Library.hidden(profile).map(::keyOf).toSet()
 
     private fun watchedKeys(profile: String): Set<String> =

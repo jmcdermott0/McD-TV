@@ -2,35 +2,14 @@
 "profile_photo" pieces the phone's Settings > Profile > Profile photos sends, and wait for the TV to confirm it.
 The photo is drawn here at run time (Pillow); no image file is kept in the repo.
 Usage: photo_test.py <setup link> p1 [p2 ...]"""
-import base64, hashlib, io, json, os, sys, time, urllib.request, zlib
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import base64, hashlib, io, json, os, sys, time, urllib.request
 from PIL import Image, ImageDraw
+from setup_link import open_link, post
 
-link = sys.argv[1].strip()
 profiles = sys.argv[2:]
-rid, k = link.split("#", 1)[1].split(".", 1)
-key = AESGCM(base64.urlsafe_b64decode(k + "=" * (-len(k) % 4)))
+rid, enc, dec = open_link(sys.argv[1])
 COLORS = {"p1": (200, 60, 40), "p2": (40, 120, 200), "p3": (230, 180, 30)}
 CHUNK = 1600  # PhotoCodec.CHUNK
-
-
-def enc(obj):
-    c = zlib.compressobj(9, zlib.DEFLATED, -15)
-    z = c.compress(json.dumps(obj).encode()) + c.flush()
-    iv = os.urandom(12)
-    return "v1:" + base64.urlsafe_b64encode(iv + key.encrypt(iv, z, None)).decode().rstrip("=")
-
-
-def dec(m):
-    try:
-        raw = base64.urlsafe_b64decode(m[3:] + "=" * (-len(m[3:]) % 4))
-        return json.loads(zlib.decompress(key.decrypt(raw[:12], raw[12:], None), -15))
-    except Exception:
-        return None
-
-
-def post(topic, body):
-    urllib.request.urlopen(urllib.request.Request("https://ntfy.sh/" + topic, data=body.encode(), method="POST"), timeout=20).read()
 
 
 def photo(pid):

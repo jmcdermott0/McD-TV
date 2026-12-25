@@ -4,12 +4,10 @@
 // they were a single <script>. Top-level code here may only use what an earlier file or this file defines.
 // const BUILD lives in index.html. Change it with: node tools/webtest/bump-build.mjs
 
-// =====================================================================================
 // Jarvis web app. Talks to the TV through the same encrypted ntfy.sh relay as the
 // Control page (docs/index.html): link "#<relayId>.<base64urlKey>", topics
 // mcdtv-<id>-in / mcdtv-<id>-out, messages "v1:" + base64url(iv(12) || AES-256-GCM(deflate-raw(JSON))).
 // The key never leaves this browser.
-// =====================================================================================
 const RELAY = "https://ntfy.sh/";
 const TMDB = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
@@ -108,7 +106,7 @@ const S = {
   manualTmdb: LS.get("mcdtv_web_tmdb"),
   manualMdb: LS.get("mcdtv_web_mdb"),
   originPref: LS.get("mcdtv_web_origin"), // "" = same as the TV
-  status: "none", lastInitAsk: 0, initTimer: 0,
+  status: "none", initTimer: 0,
   addonParts: null, listParts: {}, streamCache: new Map(), playing: null, cleanup: null,
   profile: PIDS.includes(LS.get(PROFILE_KEY)) ? LS.get(PROFILE_KEY) : "",
   plists: readJSON(PLISTS_KEY) || {},
@@ -584,7 +582,7 @@ function resumeAt(m, durMs) {
  * stopped (Infuse x-callback-url "position"; the page saves it for the house). Plain link if that can't be set up.
  */
 async function infuseLink(m, direct, startMs, durMs) {
-  let link = "infuse://x-callback-url/play?url=" + encodeURIComponent(direct);
+  let link = extUrl("infuse", direct);
   if (startMs > 30000) link += "&position=" + Math.floor(startMs / 1000);
   try {
     if (!RC.ready()) return link;
@@ -927,10 +925,9 @@ function nowText(id) {
   const n = e.now, ep = n.media === "tv" && n.season > 0 ? ` S${n.season} E${n.episode}` : "";
   // The position is as of the last play or pause event; while playing, count forward from it.
   const posMs = n.playing && n.ts ? Math.min(n.position_ms + Math.max(0, Date.now() - n.ts), n.duration_ms || Infinity) : n.position_ms;
-  const pos = n.duration_ms > 0 ? ` · ${fmtClock(posMs)} / ${fmtClock(n.duration_ms)}` : "";
+  const pos = n.duration_ms > 0 ? ` · ${fmtTime(Math.round(posMs / 1000))} / ${fmtTime(Math.round(n.duration_ms / 1000))}` : "";
   return (n.playing ? "Playing " : "Paused ") + n.name + ep + (n.media === "live" ? " (Live TV)" : "") + pos;
 }
-function fmtClock(ms) { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); }
 /**
  * What every TV plays: TVs post "tv_status" on the house topic on play, pause and stop (at most once per 10 s).
  * One read of the topic, cached 60 s, newest per TV. No polling loop. The linked TV's "state" is heard live too.
@@ -1101,10 +1098,9 @@ function tvFoundHTML(r) {
 }
 async function askInit() {
   if (!S.link) return;
-  S.lastInitAsk = Date.now();
   clearTimeout(S.initTimer);
   // Offline unless the TV answered this ask (a session that saw the TV earlier must not stay "online").
-  const asked = S.lastInitAsk;
+  const asked = Date.now();
   S.initTimer = setTimeout(() => { if (!(S.lastLive >= asked)) setStatus("offline"); }, 8000);
   const cmd = { cmd: "web_init", req: newReq(), ts: Date.now() };
   if (S.profile) cmd.profile = S.profile; // that profile's lists; the TV's own profile is not changed
@@ -1470,7 +1466,7 @@ async function route() {
     case "play": renderPlayer(v, tok, path[1] === "tv" ? "tv" : "movie", +path[2] || 0, q); break;
     case "list": renderList(v, tok, q.get("tab") || "watchlist"); break;
     case "settings": renderSettings(v); break;
-    case "live": renderLive(v, tok, q); break;
+    case "live": LV.show(v, tok); break;
     case "pair": renderPair(v); break;
     default: renderHome(v, tok);
   }

@@ -23,8 +23,6 @@ import com.mcd.tv.Screen
 import com.mcd.tv.data.Prefs
 import kotlinx.coroutines.delay
 
-// ============================== Websites ==============================
-
 /**
  * Websites you added (Jarvis Control page or the home setup page), opened in the built-in browser.
  * Reached from Home > More and Browse > More. (The route is still called Sports for the QA hook "--es screen sports".)

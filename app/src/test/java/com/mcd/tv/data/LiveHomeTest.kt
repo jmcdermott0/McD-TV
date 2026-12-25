@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.util.zip.GZIPInputStream
 
 /**
@@ -16,19 +15,9 @@ import java.util.zip.GZIPInputStream
  */
 class LiveHomeTest {
 
-    private fun find(rel: String): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null) {
-            val f = File(dir, rel)
-            if (f.exists()) return f
-            dir = dir.parentFile
-        }
-        throw AssertionError("$rel not found above " + System.getProperty("user.dir"))
-    }
+    private fun gz(rel: String): String = GZIPInputStream(repoFile(rel).inputStream()).bufferedReader().readText()
 
-    private fun gz(rel: String): String = GZIPInputStream(find(rel).inputStream()).bufferedReader().readText()
-
-    private val expected: JSONObject by lazy { JSONObject(find("tools/livehome/expected.json").readText()) }
+    private val expected: JSONObject by lazy { JSONObject(repoFile("tools/livehome/expected.json").readText()) }
 
     private fun strings(a: JSONArray): List<String> = List(a.length()) { a.getString(it) }
 
@@ -136,12 +125,12 @@ class LiveHomeTest {
     }
 
     private fun games(snap: String): Pair<Long, List<HomeGame>> {
-        val o = JSONObject(find("tools/livehome/fixture/games.json").readText()).getJSONObject(snap)
+        val o = JSONObject(repoFile("tools/livehome/fixture/games.json").readText()).getJSONObject(snap)
         val a = o.getJSONArray("games")
         fun side(s: JSONObject) = HomeSide(s.getString("name"), s.getString("short"), s.getString("nick"))
         return o.getLong("now") to List(a.length()) { k ->
             val g = a.getJSONObject(k)
-            HomeGame(g.getString("league"), g.getString("id"), g.getString("state"), g.getLong("start"), g.optString("detail", ""),
+            HomeGame(g.getString("league"), g.getString("state"), g.getLong("start"), g.optString("detail", ""),
                 side(g.getJSONObject("away")), side(g.getJSONObject("home")), strings(g.getJSONArray("casts")))
         }
     }
@@ -187,8 +176,6 @@ class LiveHomeTest {
         val t = rows.first { it.id == "myteams" }.tiles.first()
         assertTrue(t.live && t.mine && t.title.contains("Eagles") && t.badge.startsWith("LIVE · ★ MY TEAM"))
         assertTrue(f.chs[t.feeds[0]].name, f.chs[t.feeds[0]].name.contains("WTXF Philadelphia"))
-        val leagues = rows.first { it.id == "games" }.tiles.map { it.league }.toSet()
-        assertTrue(leagues.toString(), leagues.all { it in setOf("NFL", "NCAAF", "MLB", "NHL", "NBA") })
     }
 
     @Test

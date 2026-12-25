@@ -28,8 +28,6 @@ object CreditsChapter {
     const val SHORT_TAIL_MS = 20_000L
     /** Shortest episode or movie that gets an early card. */
     const val MIN_DURATION_MS = 60_000L
-    /** The credits never start in the first half of the file. */
-    const val MIN_FRACTION = 0.5
     /** Credits shorter than this are not worth a card; longer than [MAX_REMAIN_MS] or 35% are not credits. */
     const val MIN_REMAIN_MS = 10_000L
     const val MAX_REMAIN_MS = 12 * 60_000L
@@ -56,7 +54,7 @@ object CreditsChapter {
         val i = list.indices.firstOrNull { i ->
             val c = list[i]
             val remain = durationMs - c.startMs
-            isCredits(c.title) && c.startMs >= durationMs * MIN_FRACTION &&
+            isCredits(c.title) &&
                 remain >= MIN_REMAIN_MS && remain <= MAX_REMAIN_MS && remain <= durationMs * MAX_REMAIN_FRACTION
         } ?: return null
         // Anything after the credits that is not more credits, a preview or a short logo is story: no early card.

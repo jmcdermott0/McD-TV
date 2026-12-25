@@ -1,11 +1,8 @@
 package com.mcd.tv.data
 
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,17 +12,14 @@ class TvLinkTest {
     private val relayKey = "Qm9vX2hhc2hfa2V5X2Zvcl90ZXN0c19vbmx5XzEyMzQ" // 43 chars, base64url
     private val ts = 1_792_180_800_000L // Oct 16 2026
 
-    private fun msg(link: String = "$relayId.$relayKey", from: String = device, name: String = "Fire TV", t: Long = ts) =
-        JSONObject().put("type", "tv_link").put("from", from).put("name", name).put("link", link).put("ts", t)
-
     @Test
-    fun buildsAndParsesRoundTrip() {
+    fun carriesTheLink() {
         val m = TvLink.message(device, "Fire TV", relayId, relayKey, ts)
         assertEquals("tv_link", m.getString("type"))
         assertEquals("$relayId.$relayKey", m.getString("link"))
-        val info = TvLink.parse(JSONObject(m.toString()))
-        assertNotNull(info)
-        assertEquals(TvLink.Info(device, "Fire TV", relayId, relayKey, ts), info)
+        assertEquals(device, m.getString("from"))
+        assertEquals("Fire TV", m.getString("name"))
+        assertEquals(ts, m.getLong("ts"))
     }
 
     @Test
@@ -35,10 +29,8 @@ class TvLinkTest {
         assertEquals("Office TV", m.getString("label"))
         assertEquals("AFTHY7ABBA", m.getString("model"))
         assertEquals("0.2.192", m.getString("version"))
-        val info = TvLink.parse(JSONObject(m.toString()))!!
-        assertEquals(who.copy(label = "Office TV"), info.who)
-        // A TV from before October 18, 2026 sends none of it.
-        assertEquals(TvLink.Who(), TvLink.parse(msg())!!.who)
+        assertEquals("Fire TV", m.getString("platform"))
+        assertEquals("Amazon", m.getString("maker"))
     }
 
     @Test
@@ -51,36 +43,9 @@ class TvLinkTest {
     }
 
     @Test
-    fun rejectsBadId() {
-        assertNull(TvLink.parse(msg(link = "K7MQ2WZR9XDP4NBVH3CT8E.$relayKey"))) // upper case
-        assertNull(TvLink.parse(msg(link = "k7mq01.$relayKey"))) // 0 and 1 are not in the alphabet, too short
-        assertNull(TvLink.parse(msg(link = ".$relayKey")))
-        assertNull(TvLink.parse(msg(from = "")))
-    }
-
-    @Test
-    fun rejectsBadKey() {
-        assertNull(TvLink.parse(msg(link = relayId)))
-        assertNull(TvLink.parse(msg(link = "$relayId.short")))
-        assertNull(TvLink.parse(msg(link = "$relayId.${relayKey.dropLast(1)}+")))
-        assertNull(TvLink.parse(msg(link = "$relayId.$relayKey$relayKey")))
-    }
-
-    @Test
-    fun rejectsOtherTypesAndBadTime() {
-        assertNull(TvLink.parse(msg().put("type", "tv_who")))
-        assertNull(TvLink.parse(msg(t = 0L)))
-        assertNull(TvLink.parse(JSONObject().put("type", "tv_link").put("from", device).put("link", "$relayId.$relayKey")))
-    }
-
-    @Test
     fun trimsLongName() {
         val long = "  Living Room Fire TV Stick 4K Max (2nd gen) upstairs  "
-        val info = TvLink.parse(msg(name = long))!!
-        assertTrue(info.name.length <= 40)
-        assertEquals("Living Room Fire TV Stick 4K Max (2nd ge", info.name)
-        assertEquals(40, TvLink.message(device, long, relayId, relayKey, ts).getString("name").length)
-        assertEquals("TV", TvLink.parse(msg(name = "   "))!!.name)
+        assertEquals("Living Room Fire TV Stick 4K Max (2nd ge", TvLink.message(device, long, relayId, relayKey, ts).getString("name"))
     }
 
     @Test

@@ -20,30 +20,6 @@ class WallFireplaceTest {
         assertEquals("", WallFireplace.cleanMode("  "))
     }
 
-    @Test fun labels() {
-        assertEquals("Photos and calendar", WallFireplace.label(""))
-        assertEquals("Photos only", WallFireplace.label("photos"))
-        assertEquals("Fireplace", WallFireplace.label("fireplace"))
-        assertEquals("Photos and calendar", WallFireplace.label("junk"))
-    }
-
-    @Test fun fireplaceDetection() {
-        assertTrue(WallFireplace.isFireplace("fireplace"))
-        assertFalse(WallFireplace.isFireplace("photos"))
-        assertFalse(WallFireplace.isFireplace(""))
-        assertFalse(WallFireplace.isFireplace(null))
-    }
-
-    @Test fun embedIsOfficialAutoplayWithSoundNoControls() {
-        val url = WallFireplace.embedUrl()
-        assertTrue(url.startsWith("https://www.youtube.com/embed/${WallFireplace.YOUTUBE_ID}?"))
-        assertTrue("autoplay=1" in url)
-        assertTrue("mute=0" in url) // crackle audio on by default (John, 2026-12-15)
-        assertTrue("controls=0" in url)
-        assertTrue("playsinline=1" in url)
-        assertTrue(WallFireplace.AUDIO_ON)
-    }
-
     @Test fun embedHtmlUnmutesPlaysAndReportsBack() {
         val html = WallFireplace.embedHtml()
         assertTrue(WallFireplace.YOUTUBE_ID in html)
@@ -71,7 +47,6 @@ class WallFireplaceTest {
             ),
             targets.map { it.packageName to it.uri },
         )
-        assertTrue(targets.all { it.packageName in WallFireplace.YOUTUBE_PACKAGES })
     }
 
     @Test fun storeTargetsStayInTheAppstore() {

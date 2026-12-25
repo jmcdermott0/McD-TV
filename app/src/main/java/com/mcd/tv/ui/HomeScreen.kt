@@ -71,9 +71,7 @@ private data class HomeData(
 )
 
 /**
- * Home: at most 8 rows. Continue Watching, My List (the profile's watchlist, when it has titles), Live TV favorites (when a playlist is set), Suggested for You, History (profiles that like
- * history; its See all opens Browse > History), True Crime (every profile but Kids; its See all opens Browse > True Crime), Trending This Week, Popular on <service>, Top Rated, New Releases, then a small
- * "More" row (Ask Jarvis, Browse, Live TV, Websites, Background Noise).
+ * Home. The rows and their order are the LazyColumn items in HomeContent.
  * Everything else lives under Browse. Each catalog row ends in a "See all" tile that opens its full grid.
  * Everything personal (history, lists, Live TV favorites) belongs to the active profile, so the page is
  * keyed on it: switching profiles rebuilds Home. The Kids profile gets family, animation and kids rows instead.
@@ -111,7 +109,6 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
     // Positions saved on the phones or the other TVs (resume sync) are merged in, then the rows re-read.
     LaunchedEffect(Unit) { com.mcd.tv.data.ResumeCloud.pull() }
     val cloud = com.mcd.tv.data.ResumeCloud.version
-    val history = remember(cloud) { Library.history().sortedByDescending { it.updatedAt } }
     val continueWatching = remember(cloud) { Library.continueWatching().sortedByDescending { it.updatedAt } }
     val firstFocus = remember { FocusRequester() }
     val heroFocus = remember { FocusRequester() }
@@ -119,7 +116,6 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
     // back on the tile it was opened from instead of the top of the page.
     val focus = rememberSaveable(saver = FocusMemory.Saver) { FocusMemory() }
     val restoring = remember { focus.pending }
-    val favorites = remember { Library.favorites() }
     // My List: the active profile's own watchlist (synced between TVs by ProfileSync). No titles, no row.
     val myList = remember(libVersion, hidden) { WatchListRow.items(Library.watchlist(), { "${it.type}-${it.id}" }, hidden) }
     val listed = remember(libVersion) { Library.watchlist().map { "${it.type}-${it.id}" }.toSet() }
@@ -392,7 +388,6 @@ private val HeroHeight = 350.dp
 @Composable
 private fun Hero(items: List<Title>, nav: Nav, playFocus: FocusRequester, takeFocus: Boolean = true, underNav: Boolean = false) {
     var index by remember { mutableIntStateOf(0) }
-    var paused by remember { mutableStateOf(false) }
     // Holds still while Play or More Info has focus, so the title does not change under the viewer.
     var focused by remember { mutableStateOf(false) }
     val t = items[index % items.size]
@@ -402,8 +397,8 @@ private fun Hero(items: List<Title>, nav: Nav, playFocus: FocusRequester, takeFo
         withFrameNanos { }
         runCatching { playFocus.requestFocus() }
     }
-    LaunchedEffect(paused, focused) {
-        while (!paused && !focused) {
+    LaunchedEffect(focused) {
+        while (!focused) {
             kotlinx.coroutines.delay(8000)
             index = (index + 1) % items.size
         }
@@ -470,8 +465,8 @@ private fun Hero(items: List<Title>, nav: Nav, playFocus: FocusRequester, takeFo
             Text(t.overview, color = McdColors.White.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionButton("▶  Play", { paused = true; nav.push(Screen.Detail(t.type, t.id)) }, Modifier.focusRequester(playFocus), primary = true)
-                ActionButton("More Info", { paused = true; nav.push(Screen.Detail(t.type, t.id)) })
+                ActionButton("▶  Play", { nav.push(Screen.Detail(t.type, t.id)) }, Modifier.focusRequester(playFocus), primary = true)
+                ActionButton("More Info", { nav.push(Screen.Detail(t.type, t.id)) })
             }
         }
         Row(Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 30.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -485,18 +480,17 @@ private fun Hero(items: List<Title>, nav: Nav, playFocus: FocusRequester, takeFo
     }
 }
 
-/** A row of landscape cards from watch history (resume points or recently watched). */
+/** A row of landscape cards from watch history (resume points). */
 @Composable
 private fun HistoryRow(
     label: String,
     list: List<com.mcd.tv.data.HistoryEntry>,
     nav: Nav,
-    focus: FocusRequester?,
-    memory: FocusMemory? = null,
-    memoryKey: String = "continue",
+    focus: FocusRequester,
+    memory: FocusMemory,
 ) {
     val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val restoreAt = memory.restoreTarget(memoryKey, list.size, rowState)
+    val restoreAt = memory.restoreTarget("continue", list.size, rowState)
     Column(Modifier.padding(top = 12.dp)) {
         RailHeader(label, Modifier.padding(start = 48.dp))
         LazyRow(
@@ -508,17 +502,16 @@ private fun HistoryRow(
                 WideCard(
                     title = h.meta.name,
                     subtitle = when {
-                        h.finished && h.meta.type == "tv" && h.meta.season > 0 ->
+                        h.finished ->
                             ContinueRules.playEpisode(h.meta.season, h.meta.episode, h.progress).let { (s, e) -> "Up next: S$s E$e" }
-                        h.finished -> "Watched"
                         h.meta.type == "tv" -> "S${h.meta.season} E${h.meta.episode}  •  ${(h.progress * 100).toInt()}%"
                         else -> "${(h.progress * 100).toInt()}% watched"
                     },
                     image = Tmdb.img(h.meta.backdrop, "w780"),
                     progress = if (h.finished) null else h.progress,
                     onClick = { nav.push(Screen.Detail(h.meta.type, h.meta.tmdbId)) },
-                    modifier = (if (i == 0 && focus != null) Modifier.focusRequester(focus) else Modifier)
-                        .then(memory.tileModifier(memoryKey, i, restoreAt)),
+                    modifier = (if (i == 0) Modifier.focusRequester(focus) else Modifier)
+                        .then(memory.tileModifier("continue", i, restoreAt)),
                 )
             }
         }

@@ -249,8 +249,8 @@ private fun CardChoice(text: String, selected: Boolean) {
         color = if (selected) Color.Black else McdColors.White,
         fontSize = 17.sp,
         modifier = Modifier
-            .background(if (selected) McdColors.Cyan else Color.Transparent, HudShape)
-            .border(1.dp, if (selected) McdColors.Cyan else McdColors.Line, HudShape)
+            .background(if (selected) McdColors.Accent else Color.Transparent, HudShape)
+            .border(1.dp, if (selected) McdColors.Accent else McdColors.Line, HudShape)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     )
 }
@@ -385,7 +385,7 @@ private class CreditsSession(private val meta: PlayMeta, private val title: Stri
         val start = chain.from(fromMs, android.os.SystemClock.elapsedRealtime())
         // A jump from the credits to the very end is a skip to the next episode: one sample for this series.
         if (episode && durationMs > 0 && toMs >= durationMs - PlayNextTrigger.END_SLACK_MS &&
-            start >= durationMs * CreditsChapter.MIN_FRACTION && CreditsLearn.sampleOk(durationMs - start, durationMs)
+            CreditsLearn.sampleOk(durationMs - start, durationMs)
         ) {
             PlayNextStore.addSample(series, durationMs - start)
             android.util.Log.i(TAG, "$series learned ${durationMs - start} ms before the end (seek)")
@@ -412,7 +412,7 @@ private class CreditsSession(private val meta: PlayMeta, private val title: Stri
     fun leave(posMs: Long, durationMs: Long, ended: Boolean) {
         if (!episode || ended || leftByCard || durationMs <= 0) return
         val remain = durationMs - posMs
-        if (posMs >= durationMs * CreditsChapter.MIN_FRACTION && CreditsLearn.sampleOk(remain, durationMs)) {
+        if (CreditsLearn.sampleOk(remain, durationMs)) {
             PlayNextStore.pending = CreditsLearn.Pending(series, meta.season, meta.episode, remain, System.currentTimeMillis())
         }
     }

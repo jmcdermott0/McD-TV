@@ -1,12 +1,10 @@
-// Jarvis relay on Cloudflare Workers (replaces the Netlify site jarvis-rd, code in rd-proxy/).
-// Same paths, same request and answer shapes:
+// Jarvis relay on Cloudflare Workers. Paths:
 //   /rd/*     Real-Debrid pass-through for the web app (CORS for the web app's origin only). Stores nothing.
 //   /iptv     Xtream player_api.php pass-through for the web app and the TVs. Stores nothing.
 //   /house    encrypted house values (setup snapshot, Live TV favorites, 8-digit phone codes).   D1 table house
 //   /invite   encrypted short invite links, 7 days.                                               D1 table invites
 //   /resume   encrypted resume positions, Live TV favorites lists, bad-source flags.             D1 table resume
-// Netlify Blobs did read-modify-write with etags. D1 does the same in one SQL statement (upsert with a WHERE),
-// so two devices writing at once can't overwrite a newer value.
+// Each D1 write is one SQL statement (upsert with a WHERE), so two devices at once can't lose an update.
 // Logs are off (wrangler.jsonc): request logs would hold IPTV links, which carry the provider login.
 
 interface Env {

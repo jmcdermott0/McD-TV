@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -752,10 +754,9 @@ fun PlayerScreen(
         // prepare() ran before this listener existed, so its first BUFFERING event was never heard. Without this the
         // stall watchdogs miss a stream that hangs on its first open.
         buffering = player.playbackState == Player.STATE_BUFFERING
-        val st = stats
         val analytics = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
             override fun onDroppedVideoFrames(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
-                if (st != null) st.dropped += droppedFrames
+                if (stats != null) stats.dropped += droppedFrames
             }
 
             override fun onVideoInputFormatChanged(
@@ -788,10 +789,10 @@ fun PlayerScreen(
                     videoNow.height = h
                 }
                 videoNow.bitrate = format.bitrate // Format.NO_VALUE (-1) when the stream does not say
-                if (st != null) {
+                if (stats != null) {
                     val fps = if (format.frameRate > 0) " ${"%.0f".format(format.frameRate)} fps" else ""
                     val codec = format.sampleMimeType?.substringAfter('/').orEmpty()
-                    st.video = "${format.width}x${format.height}$fps $codec".trim()
+                    stats.video = "${format.width}x${format.height}$fps $codec".trim()
                 }
             }
 
@@ -801,7 +802,7 @@ fun PlayerScreen(
                 initializedTimestampMs: Long,
                 initializationDurationMs: Long,
             ) {
-                st?.decoder = decoderName
+                stats?.decoder = decoderName
             }
 
             override fun onBandwidthEstimate(
@@ -810,7 +811,7 @@ fun PlayerScreen(
                 totalBytesLoaded: Long,
                 bitrateEstimate: Long,
             ) {
-                st?.kbps = (bitrateEstimate / 1000).toInt()
+                stats?.kbps = (bitrateEstimate / 1000).toInt()
             }
 
             // One finished media segment: throughput (same estimator as the web app) against the stream's
@@ -834,7 +835,7 @@ fun PlayerScreen(
                 tele.meter.add(h, bytes, end - start)
                 val measured = tele.meter.bps()
                 if (measured > 0) tele.bpsByHeight[h] = measured
-                if (st != null && measured > 0) st.bitrateKbps = (measured / 1000).toInt()
+                if (stats != null && measured > 0) stats.bitrateKbps = (measured / 1000).toInt()
                 val est = tele.estimator.estimate()
                 QualityMemory.noteEstimate(est, System.currentTimeMillis())
                 val now = SystemClock.elapsedRealtime()
@@ -857,7 +858,7 @@ fun PlayerScreen(
             retryJob?.cancel()
             rescueJob?.cancel()
             progress.save(player, force = true)
-            report.clear()
+            NowPlaying.clear()
             if (!live) runCatching { hook?.onLeave?.invoke(player.currentPosition, player.duration, player.playbackState == Player.STATE_ENDED) }
             player.removeListener(listener)
             if (live) LiveTuning.left(player)
@@ -945,7 +946,6 @@ fun PlayerScreen(
         }
     }
 
-    // "Switched to 1080p for smoother playback" stays up for 5 s.
     LaunchedEffect(qualityNote) {
         if (qualityNote != null) {
             delay(5_000)
@@ -1045,7 +1045,6 @@ fun PlayerScreen(
         }
     }
 
-    // Hide the "Sleep timer: ..." note 2.5 s after the last MENU press.
     LaunchedEffect(sleepToastTick) {
         if (sleepToast != null) {
             delay(if (sleepToast == com.mcd.tv.data.VoiceLines.SLEEP_WARNING) 8_000 else 2_500)
@@ -1096,7 +1095,6 @@ fun PlayerScreen(
                             if (v != View.VISIBLE) keepFocus() // the hidden buttons can't take remote keys
                         },
                     )
-                    this.keepScreenOn = true
                     seekPreview = { label -> seekLabel = label }
                     isFocusable = true
                     isFocusableInTouchMode = true
@@ -1111,94 +1109,31 @@ fun PlayerScreen(
 
         // No English captions: say so for a few seconds when the video opens, not only with the controls.
         if (error == null && !live && !controlsVisible) captionToast?.let { note ->
-            Text(
-                text = note,
-                color = McdColors.White,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(top = 80.dp, start = 40.dp, end = 40.dp)
-                    .background(McdColors.Card.copy(alpha = 0.9f))
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            NoteChip(note, 16.sp, Modifier.align(Alignment.TopStart).padding(top = 80.dp, start = 40.dp, end = 40.dp), 16.dp, 8.dp)
         }
 
         if (error == null) audioNote?.let { note ->
-            Text(
-                text = note,
-                color = McdColors.White,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 96.dp)
-                    .background(McdColors.Card.copy(alpha = 0.9f))
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-            )
+            NoteChip(note, 16.sp, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp), 20.dp, 12.dp)
         }
 
         if (error == null && live) liveNote?.let { note ->
-            Text(
-                text = note,
-                color = McdColors.White,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(top = 28.dp, start = 40.dp)
-                    .background(McdColors.Card.copy(alpha = 0.9f))
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            NoteChip(note, 16.sp, Modifier.align(Alignment.TopStart).padding(top = 28.dp, start = 40.dp), 16.dp, 8.dp)
         }
 
         if (error == null && !live) rescueNote?.let { note ->
-            Text(
-                text = note,
-                color = McdColors.White,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(top = 28.dp, start = 40.dp, end = 40.dp)
-                    .background(McdColors.Card.copy(alpha = 0.9f))
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            NoteChip(note, 16.sp, Modifier.align(Alignment.TopStart).padding(top = 28.dp, start = 40.dp, end = 40.dp), 16.dp, 8.dp)
         }
 
         if (error == null) seekLabel?.let { label ->
-            Text(
-                text = label,
-                color = McdColors.White,
-                fontSize = 26.sp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 48.dp)
-                    .background(McdColors.Card.copy(alpha = 0.9f))
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-            )
+            NoteChip(label, 26.sp, Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp), 24.dp, 12.dp)
         }
 
         if (error == null) qualityNote?.let { note ->
-            Text(
-                text = note,
-                color = McdColors.White,
-                fontSize = 18.sp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 150.dp)
-                    .background(McdColors.Card.copy(alpha = 0.9f))
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-            )
+            NoteChip(note, 18.sp, Modifier.align(Alignment.BottomCenter).padding(bottom = 150.dp), 20.dp, 12.dp)
         }
 
         sleepToast?.let { msg ->
-            Text(
-                text = msg,
-                color = McdColors.White,
-                fontSize = 18.sp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 32.dp, end = 40.dp)
-                    .background(McdColors.Card.copy(alpha = 0.9f))
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-            )
+            NoteChip(msg, 18.sp, Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 40.dp), 20.dp, 12.dp)
         }
 
         if (error == null) overlay?.invoke(this)
@@ -1207,16 +1142,7 @@ fun PlayerScreen(
         if (failed != null && nextSource != null) {
             NextSourcePanel(failed, nextSource, onBack, Modifier.align(Alignment.Center))
         } else if (failed != null) {
-            val msg = failed
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .background(McdColors.Card.copy(alpha = 0.95f))
-                    .padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(text = "CAN'T PLAY THIS STREAM", style = broadcastStyle(28.sp, McdColors.Red))
-                Text(text = msg, color = McdColors.White, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
+            ErrorPanel(failed, Modifier.align(Alignment.Center)) {
                 Text(
                     text = "Press BACK to return",
                     color = McdColors.Muted,
@@ -1281,8 +1207,6 @@ private class NowReporter(private val title: String, private val meta: PlayMeta?
             ),
         )
     }
-
-    fun clear() = NowPlaying.clear()
 }
 
 /**
@@ -1331,14 +1255,7 @@ private fun NextSourcePanel(detail: String, next: NextSource, onBack: (() -> Uni
         withFrameNanos { }
         runCatching { if (more) nextFocus.requestFocus() else backFocus.requestFocus() }
     }
-    Column(
-        modifier = modifier
-            .background(McdColors.Card.copy(alpha = 0.95f))
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = "CAN'T PLAY THIS STREAM", style = broadcastStyle(28.sp, McdColors.Red))
-        Text(text = detail, color = McdColors.White, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
+    ErrorPanel(detail, modifier) {
         val line = when {
             busy -> "Getting the next source…"
             note != null -> note
@@ -1377,4 +1294,28 @@ private fun NextSourcePanel(detail: String, next: NextSource, onBack: (() -> Uni
             ActionButton("Back", { leave() }, Modifier.focusRequester(backFocus))
         }
     }
+}
+
+/** The error panel's frame, title and message, with [content] below them. */
+@Composable
+private fun ErrorPanel(message: String, modifier: Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier = modifier
+            .background(McdColors.Card.copy(alpha = 0.95f))
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text = "CAN'T PLAY THIS STREAM", style = broadcastStyle(28.sp, McdColors.Accent))
+        Text(text = message, color = McdColors.White, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
+        content()
+    }
+}
+
+/** A short note over the picture. */
+@Composable
+private fun NoteChip(text: String, size: TextUnit, modifier: Modifier, padX: Dp, padY: Dp) {
+    Text(
+        text = text, color = McdColors.White, fontSize = size,
+        modifier = modifier.background(McdColors.Card.copy(alpha = 0.9f)).padding(horizontal = padX, vertical = padY),
+    )
 }

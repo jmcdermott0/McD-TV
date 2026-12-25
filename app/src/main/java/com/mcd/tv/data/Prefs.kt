@@ -19,7 +19,6 @@ object Prefs {
      * [json] and [putJson] send the keys in [HistoryStore.PREFIXES] to this file; nothing else changes for callers.
      */
     private lateinit var hist: SharedPreferences
-    private fun hot(key: String) = HistoryStore.hot(key)
 
     fun init(context: Context) {
         sp = context.applicationContext.getSharedPreferences("mcdtv_settings", Context.MODE_PRIVATE)
@@ -206,7 +205,7 @@ object Prefs {
         get() = str("jarvis_key")
         set(v) = put("jarvis_key", v)
 
-    /** Model id for Ask Jarvis. Blank = the default in [Jarvis]. */
+    /** Model id for Ask Jarvis. Blank = the default below. */
     var jarvisModel: String
         get() = str("jarvis_model").ifBlank { "claude-sonnet-5-5" }
         set(v) = put("jarvis_model", v)
@@ -510,26 +509,6 @@ object Prefs {
             .remove("rd_refresh").remove("rd_expires").apply()
     }
 
-    // ---- McD TV account server (optional) ----
-    var serverUrl: String
-        get() = str("server_url")
-        set(v) = put("server_url", v.trimEnd('/'))
-    var accountToken: String
-        get() = str("account_token")
-        set(v) = put("account_token", v)
-    var accountName: String
-        get() = str("account_name")
-        set(v) = put("account_name", v)
-    var lastSyncAt: Long
-        get() = sp.getLong("last_sync_at", 0L)
-        set(v) = sp.edit().putLong("last_sync_at", v).apply()
-
-    /** Keys that belong to this TV only and never sync to the account. */
-    private val localOnly = setOf("server_url", "account_token", "account_name", "last_sync_at", "relay_id", "relay_key", "relay_since", "qa_mode", "jarvis_key",
-        "house_id", "house_key", "house_since", "house_stamp", "device_id", "active_profile", "sync_peers", "sync_budget", "sync_pause",
-        "tv_link_sig", "tv_link_at", "rd_last_add", "tv_label", "wall_mode", "wall_cycle", "wall_start", "wall_cache",
-        "update_check", "recent_errors", "voice_key", "voice_on", "voice_uses_off", "voice_volume", "voice_brief_at", "voice_wall_said")
-
     // ---- Internet setup link (ntfy relay) ----
     var relayId: String
         get() = str("relay_id")
@@ -599,46 +578,12 @@ object Prefs {
         e.apply()
     }
 
-    /** Every synced setting and list, as JSON, for the account server. */
-    fun exportAll(): org.json.JSONObject {
-        val o = org.json.JSONObject()
-        sp.all.forEach { (k, v) ->
-            if (k in localOnly || v == null) return@forEach
-            val t = when (v) { is Boolean -> "b"; is Long -> "l"; is Int -> "i"; is Float -> "f"; else -> "s" }
-            o.put(k, org.json.JSONObject().put("t", t).put("v", v.toString()))
-        }
-        return o
-    }
-
-    /** Replaces this TV's synced settings and lists with the account's copy. */
-    fun importAll(o: org.json.JSONObject) = synchronized(listLock) {
-        val e = sp.edit()
-        sp.all.keys.filter { it !in localOnly }.forEach { e.remove(it) }
-        o.keys().forEach { k ->
-            if (k in localOnly) return@forEach
-            val item = o.getJSONObject(k)
-            val v = item.optString("v")
-            when (item.optString("t")) {
-                "b" -> e.putBoolean(k, v.toBoolean())
-                "l" -> e.putLong(k, v.toLongOrNull() ?: 0L)
-                "i" -> e.putInt(k, v.toIntOrNull() ?: 0)
-                "f" -> e.putFloat(k, v.toFloatOrNull() ?: 0f)
-                else -> e.putString(k, v)
-            }
-        }
-        e.apply()
-        // A copy saved by an older version has data without a profile: it goes to the first profile.
-        migrateToProfiles()
-        // Profile data from the copy is added to the house's (never deletes): see ProfileSync.onBulkImport.
-        ProfileSync.onBulkImport()
-    }
-
     /** Calls [l] after any setting changes (on the main thread). Keep a strong reference: Android holds it weakly. */
     fun addChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener) = sp.registerOnSharedPreferenceChangeListener(l)
 
     // ---- Raw JSON blobs used by Library ----
     /** The file that holds [key]: the history file for watch history and episode progress, else the main one. */
-    private fun fileFor(key: String): SharedPreferences = if (hot(key)) hist else sp
+    private fun fileFor(key: String): SharedPreferences = if (HistoryStore.hot(key)) hist else sp
 
     fun json(key: String): String =
         if (::sp.isInitialized) fileFor(key).getString(key, "") ?: "" else synchronized(mem) { mem[key] ?: "" }

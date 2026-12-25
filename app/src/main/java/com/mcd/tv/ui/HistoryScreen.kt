@@ -62,18 +62,14 @@ private fun HistoryContent(nav: Nav, profile: String) {
 private fun HistoryShelf(nav: Nav, profile: String, id: String, label: String, focus: FocusMemory) {
     val load by rememberLoad(profile, id) { HistoryHub.shelf(id, profile) }
     when (val l = load) {
-        is Load.Loading -> Column(Modifier.padding(start = 48.dp, top = 20.dp)) {
-            RailHeader(label)
-            StatusText("Loading…")
-        }
-        is Load.Err -> Column(Modifier.padding(start = 48.dp, top = 20.dp)) {
-            RailHeader(label)
-            StatusText(l.message)
-        }
         is Load.Ok -> TitleRail(
             label, l.value.take(30), { nav.push(Screen.BrowseGrid("history", id, label)) },
             { nav.push(Screen.Detail(it.type, it.id)) }, focus, id,
         )
+        else -> Column(Modifier.padding(start = 48.dp, top = 20.dp)) {
+            RailHeader(label)
+            StatusText(if (l is Load.Err) l.message else "Loading…")
+        }
     }
 }
 

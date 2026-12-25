@@ -13,8 +13,6 @@ object HistoryFixtureCatalog {
         votes: Int = 1000, rating: Double = 7.5, kenBurns: Boolean = false,
     ) = CatalogTitle(key, name, year, genres, keywords, "en", votes, rating, true, kenBurns)
 
-    // ---------------------------------------------------------------- Ken Burns (on his crew credits)
-
     val KEN_BURNS = listOf(
         t("tv:civilwar", "The Civil War", 1990, setOf(99, 10768), listOf("american civil war", "abraham lincoln", "19th century", "miniseries"), 310, 8.7, true),
         t("tv:baseball", "Baseball", 1994, setOf(99), listOf("baseball", "sports history", "american history"), 120, 8.4, true),
@@ -86,8 +84,6 @@ object HistoryFixtureCatalog {
         t("movie:vampirehunter", "Abraham Lincoln: Vampire Hunter", 2012, setOf(14, 27, 28), listOf("abraham lincoln", "vampire", "american civil war"), 4000, 5.7),
         t("movie:prideprejudice", "Pride & Prejudice", 2005, setOf(18, 10749), listOf("19th century", "regency england", "based on novel or book"), 8000, 7.9),
     )
-
-    // ---------------------------------------------------------------- history that belongs
 
     val HISTORY = listOf(
         // Documentaries

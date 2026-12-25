@@ -58,7 +58,6 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
         run: |
-          chmod +x gradlew
           ./gradlew testReleaseUnitTest --stacktrace
 
       - name: Upload unit test report
@@ -76,7 +75,6 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
         run: |
-          chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
 
       - name: Name the APK

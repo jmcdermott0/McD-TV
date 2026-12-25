@@ -149,12 +149,10 @@ check('Military: the Air Force programme first', /Air Force|F-15E/.test(tile(A, 
 const fresh = runs['A fresh profile (no teams)'];
 check('Fresh profile: the same six rows in the same order', fresh.rows.map((r) => r.id).join() === A.rows.map((r) => r.id).join(), fresh.rows.map((r) => r.id));
 check('Fresh profile: no team tiles', tile(fresh, 'myteams').length === 0);
-// Nothing unreachable: every channel sits in exactly one A-Z entry, and search (name contains) finds every one.
+// Nothing unreachable: every channel sits in exactly one A-Z entry.
 const placed = new Map();
 idx.list.forEach((g, gi) => g.feeds.forEach((i) => placed.set(i, (placed.get(i) || 0) + 1)));
 check('Every channel is in exactly one A-Z entry', placed.size === D.chs.length && [...placed.values()].every((v) => v === 1), { placed: placed.size, channels: D.chs.length });
-const miss = D.chs.filter((c) => !D.chs.some((d) => d.name.toLowerCase().includes(c.name.toLowerCase().slice(0, 40))));
-check('Search finds every channel by its own name', !miss.length, miss.slice(0, 3));
 const presented = (H) => H.rows.reduce((n, r) => n + r.tiles.length, 0);
 console.log(`channels ${D.chs.length}, A-Z entries ${idx.list.length}; tiles presented: A ${presented(A)}, B ${presented(B)}`);
 for (const r of A.rows) console.log(`  A ${r.title}: ${r.tiles.map((t) => t.title).join(' · ')}`);

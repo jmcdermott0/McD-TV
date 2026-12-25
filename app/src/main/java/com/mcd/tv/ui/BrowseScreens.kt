@@ -78,7 +78,6 @@ fun TabPage(nav: Nav, tab: NavTab, autoFocus: Boolean = true, content: @Composab
     }
 }
 
-/** Poster grid used by Search, Services and Library. */
 @Composable
 fun PosterGrid(items: List<Title>, state: LazyGridState = rememberLazyGridState(), onOpen: (Title) -> Unit) {
     LazyVerticalGrid(
@@ -287,8 +286,6 @@ fun SearchScreen(nav: Nav) {
     }
 }
 
-// ============================== Library ==============================
-
 @Composable
 fun LibraryScreen(nav: Nav) {
     val openTitle: (Title) -> Unit = { nav.push(Screen.Detail(it.type, it.id)) }
@@ -325,8 +322,6 @@ fun LibraryScreen(nav: Nav) {
         }
     }
 }
-
-// ============================== Services ==============================
 
 @Composable
 fun ServicesScreen(nav: Nav) {
@@ -424,8 +419,6 @@ fun ServiceGridScreen(nav: Nav, service: Service) {
     }
 }
 
-// ============================== Background Noise ==============================
-
 @Composable
 fun NoiseScreen(nav: Nav) {
     var shows by remember { mutableStateOf(Library.noiseShows()) }
@@ -517,8 +510,6 @@ fun NoiseRunScreen(nav: Nav) {
         }
     }
 }
-
-// ============================== Genres ==============================
 
 @Composable
 fun GenresScreen(nav: Nav) {

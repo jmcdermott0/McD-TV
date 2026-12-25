@@ -13,7 +13,6 @@ data class Ratings(
     val rtCritics: Int? = null,   // Rotten Tomatoes Tomatometer (critics), percent
     val rtAudience: Int? = null,  // Rotten Tomatoes Popcornmeter (audience), percent
     val metacritic: Int? = null,
-    val letterboxd: Double? = null,
 )
 
 /**
@@ -98,7 +97,6 @@ object RatingsSource {
             rtCritics = num("tomatoes")?.toInt(),
             rtAudience = num("popcorn")?.toInt() ?: num("tomatoesaudience")?.toInt(),
             metacritic = num("metacritic")?.toInt(),
-            letterboxd = num("letterboxd"),
         )
         cache[cacheKey] = result
         return result

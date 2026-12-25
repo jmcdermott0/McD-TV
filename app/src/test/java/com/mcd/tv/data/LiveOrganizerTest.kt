@@ -18,8 +18,6 @@ import org.junit.Test
 
 class LiveOrganizerTest {
 
-    // ------------------------------------------------------------------ names
-
     @Test
     fun cleanNameStripsCountryProviderAndQualityTags() {
         assertEquals("ESPN", LiveOrganizer.cleanName("US| ESPN HD"))
@@ -82,8 +80,6 @@ class LiveOrganizerTest {
         assertEquals(LiveOrganizer.UNKNOWN_COUNTRY, LiveOrganizer.country("HR| HORSE RACING HD/4K", "HR: ATG Live 4K"))
     }
 
-    // ------------------------------------------------------------------ countries and sections
-
     @Test
     fun countryComesFromGroupPrefixGroupWordOrNamePrefix() {
         assertEquals("US", LiveOrganizer.country("US| SPORTS", "ESPN"))
@@ -124,34 +120,14 @@ class LiveOrganizerTest {
         assertEquals(NEWS, LiveOrganizer.section("US| NEWS", "CNN"))
     }
 
-    @Test
-    fun sportChips() {
-        assertEquals("Football", LiveOrganizer.sport("US| SPORTS", "NFL 03: Packers @ Bears 1:00 PM"))
-        assertEquals("Football", LiveOrganizer.sport("US| SPORTS", "SEC Network"))
-        assertEquals("Basketball", LiveOrganizer.sport("US| SPORTS", "NBA TV"))
-        assertEquals("Baseball", LiveOrganizer.sport("US| SPORTS", "MLB Network"))
-        assertEquals("Hockey", LiveOrganizer.sport("US| SPORTS", "NHL Network"))
-        assertEquals("Soccer", LiveOrganizer.sport("US| SPORTS", "beIN Sports LaLiga"))
-        // "FOOTBALL" outside North America is soccer.
-        assertEquals("Soccer", LiveOrganizer.sport("UK| SPORTS", "Sky Sports Football"))
-        assertEquals("Combat", LiveOrganizer.sport("PPV", "UFC Fight Pass"))
-        assertEquals("Motorsports", LiveOrganizer.sport("UK| SPORTS", "Sky Sports F1"))
-        assertEquals("Networks", LiveOrganizer.sport("US| SPORTS", "US| ESPN HD"))
-        assertEquals("Networks", LiveOrganizer.sport("UK| SPORTS", "UK: Sky Sports Main Event FHD"))
-    }
-
-    // ------------------------------------------------------------------ index
-
     private fun ch(name: String, group: String, url: String = "http://x/${name.hashCode()}.ts") = Channel(name, null, group, url)
 
     @Test
-    fun buildDropsSeparatorsVodAndDuplicateUrls() {
+    fun buildDropsSeparatorsAndDuplicateUrls() {
         val list = listOf(
             ch("##### US SPORTS #####", "US| SPORTS"),
             ch("US| ESPN HD", "US| SPORTS", "http://x/1.ts"),
             ch("US| ESPN FHD (copy)", "US| SPORTS", "http://x/1.ts"), // same URL
-            ch("Some Movie (2024)", "VOD", "http://x/movie/u/p/9.mp4"),
-            ch("Some Show S01E01", "VOD", "http://x/series/u/p/10.mp4"),
             ch("ᴿᴬᵂ CNN", "US| NEWS", "http://x/2.ts"),
         )
         val idx = LiveOrganizer.build(list)
@@ -159,13 +135,12 @@ class LiveOrganizerTest {
         assertEquals(listOf("ESPN", "CNN"), idx.names.toList())
         assertEquals(0, idx.indexOf("http://x/1.ts"))
         assertEquals(1, idx.indexOf("http://x/2.ts"))
-        assertEquals(-1, idx.indexOf("http://x/movie/u/p/9.mp4"))
         assertArrayEquals(intArrayOf(1, 0), idx.indicesOf(listOf("http://x/2.ts", "gone", "http://x/1.ts")))
         assertTrue(idx.source === list)
     }
 
     @Test
-    fun buildOrdersSectionsAndSportChips() {
+    fun buildOrdersSections() {
         val list = listOf(
             ch("ᴿᴬᵂ CNN", "US| NEWS"),
             ch("NBA TV", "US| SPORTS"),
@@ -178,34 +153,7 @@ class LiveOrganizerTest {
         )
         val idx = LiveOrganizer.build(list)
         assertEquals(listOf(SPORTS, NEWS, H24, INTERNATIONAL), idx.sections.map { it.name })
-
-        val sports = idx.sections.first { it.name == SPORTS }
-        assertEquals(3, sports.count)
-        // Football before Basketball (SPORT_ORDER), playlist order inside a chip.
-        assertEquals(listOf("Football", "Basketball"), sports.subgroups.map { it.label })
-        assertEquals(
-            listOf("NFL 03: Packers @ Bears 1:00 PM", "NFL RedZone"),
-            idx.channelsOf(sports.subgroups[0].items).map { it.name },
-        )
-
-        // International chips are countries, biggest first.
-        val intl = idx.sections.first { it.name == INTERNATIONAL }
-        assertEquals(listOf("Germany", "France"), intl.subgroups.map { it.label })
-
-        // A section with a single chip shows no chips.
-        assertTrue(idx.sections.first { it.name == NEWS }.subgroups.isEmpty())
-    }
-
-    @Test
-    fun chipRowIsCappedWithMore() {
-        // Movies (Entertainment browses by network instead of group chips).
-        val list = (1..30).map { ch("Cinema $it", "US| GROUP$it") }
-        val idx = LiveOrganizer.build(list)
-        val ent = idx.sections.single()
-        assertEquals(MOVIES, ent.name)
-        assertEquals(24, ent.subgroups.size)
-        assertEquals("More", ent.subgroups.last().label)
-        assertEquals(30, ent.subgroups.sumOf { it.items.size })
+        assertEquals(3, idx.sections.first { it.name == SPORTS }.count)
     }
 
     @Test

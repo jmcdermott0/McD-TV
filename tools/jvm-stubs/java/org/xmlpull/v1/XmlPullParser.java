@@ -8,7 +8,6 @@ import java.io.InputStream;
  */
 public interface XmlPullParser {
     String FEATURE_PROCESS_NAMESPACES = "http://xmlpull.org/v1/doc/features.html#process-namespaces";
-    int START_DOCUMENT = 0;
     int END_DOCUMENT = 1;
     int START_TAG = 2;
     int END_TAG = 3;

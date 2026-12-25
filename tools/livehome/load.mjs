@@ -4,15 +4,14 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { appSource } from '../webtest/appsrc.mjs';
 
-/** [htmlPath]: one file to read instead of the app (index.html and its scripts, the default). */
-export function loadEngine(htmlPath) {
-  const html = htmlPath ? fs.readFileSync(htmlPath, 'utf8') : appSource();
+export function loadEngine() {
+  const html = appSource();
   const lo = /const LO = \(\(\) => \{[\s\S]*?\n\}\)\(\);/.exec(html);
   const lh = /\/\/ >>> LiveHome[^\n]*\n([\s\S]*?)\/\/ <<< LiveHome/.exec(html);
   const pure = /\/\/ ---- pure:[^\n]*\n([\s\S]*?)\/\/ ---- end pure ----/.exec(html);
   if (!lo || !lh || !pure) throw new Error('Live TV code blocks not found in index.html');
   // LV's pure helpers read SCHED-free inputs only; castNet and friends come along.
-  return new Function(lo[0] + '\n' + lh[1] + '\nconst P = (() => {\n' + pure[1] + '\nreturn { gkey, eventProg, homeRank, netOf, guideMatch, westTwin, callSign };\n})();\nreturn { LO, LH, P };')();
+  return new Function(lo[0] + '\n' + lh[1] + '\nconst P = (() => {\n' + pure[1] + '\nreturn { gkey, eventProg, guideMatch };\n})();\nreturn { LO, LH, P };')();
 }
 
 export function readText(path) {
@@ -77,13 +76,10 @@ export function prepare(E, raw, guide) {
   const shift = at.map((i) => gm.shift[i]);
   const country = chs.map((c) => E.LO.country(c.group, c.name));
   const section = chs.map((c) => E.LO.sectionTV(c.group, c.name));
-  // Like Epg.parse: live events stay at their real time on a West feed and replace the delayed shows they overlap.
   const progs = (i) => {
     const l = (gid[i] ? guide.get(gid[i]) : null) || [];
     if (!shift[i]) return l;
-    const live = l.filter((p) => p.live);
-    return l.filter((p) => p.live || !live.some((x) => p.start + shift[i] < x.end && x.start < p.end + shift[i]))
-      .map((p) => (p.live ? p : { ...p, start: p.start + shift[i], end: p.end + shift[i] })).sort((a, b) => a.start - b.start);
+    return l.map((p) => ({ ...p, start: p.start + shift[i], end: p.end + shift[i] }));
   };
   return { chs, gid, country, section, progs };
 }

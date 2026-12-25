@@ -33,9 +33,6 @@ object ProgressMerge {
         return keepLength(remote, local)
     }
 
-    /** True when [merge] changes what this device has. */
-    fun changes(local: Rec?, remote: Rec): Boolean = merge(local, remote) != local
-
     /** [winner] with the longer length of the two when its own is a cut-off file's (same title or episode only). */
     private fun keepLength(winner: Rec, other: Rec): Rec =
         if (winner.sameItem(other) && winner.durationMs in 1..MARK_MS && winner.positionMs >= winner.durationMs)

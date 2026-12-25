@@ -23,7 +23,7 @@ object XtreamVod {
     /** Server, username and password of an Xtream Codes link (.../get.php?username=..&password=..). */
     class Account(val base: String, val user: String, val pass: String) {
         /** Identifies the account in the cache file without storing the credentials. */
-        val key: String get() = sha256("$base|$user|$pass").take(24)
+        val key: String get() = WallAuth.sha256Hex("$base|$user|$pass").take(24)
 
         fun api(action: String? = null): String {
             val a = "$base/player_api.php?username=${enc(user)}&password=${enc(pass)}"
@@ -54,18 +54,13 @@ object XtreamVod {
         }
     }
 
-    private fun sha256(s: String): String =
-        java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
-
     // ------------------------------------------------------------------ index
 
     /** One movie (id = stream_id) or series (id = series_id) in the provider's library. */
     data class Item(val id: String, val name: String, val ext: String)
 
     /** TMDB id to the provider's copies of that title. */
-    class Index(val movies: Map<Int, List<Item>>, val series: Map<Int, List<Item>>) {
-        val size: Int get() = movies.size + series.size
-    }
+    class Index(val movies: Map<Int, List<Item>>, val series: Map<Int, List<Item>>)
 
     /** The tmdb field is a string or a number, and "" or "0" when missing. */
     fun tmdbOf(v: Any?): Int? {
@@ -326,7 +321,6 @@ object XtreamVod {
             quality = q,
             sizeText = "",
             sizeGb = 0.0,
-            seeders = null,
             cached = false,
             headers = if (ua.isNullOrBlank()) emptyMap() else mapOf("User-Agent" to ua),
             season = season,

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.mcd.tv.Nav
+import com.mcd.tv.data.HouseCloud
 import com.mcd.tv.data.HouseJoin
 import kotlinx.coroutines.delay
 
@@ -29,7 +30,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun JoinHouseScreen(nav: Nav) {
-    val code = remember { HouseJoin.newCode() }
+    val code = remember { HouseCloud.newCode() }
     val since = remember { System.currentTimeMillis() / 1000 - 5 }
     // 0 = waiting, 1 = joined, 2 = the code ran out
     var state by remember { mutableIntStateOf(0) }

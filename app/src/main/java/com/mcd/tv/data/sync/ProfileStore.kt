@@ -131,7 +131,6 @@ class CollectionState(val name: String, val policy: Policy = SyncSpec.policy(nam
     fun get(key: String): Entry? = map[key]
     fun entries(): List<Entry> = map.values.sortedWith(NEWEST_FIRST)
     fun live(): List<Entry> = map.values.filter { !it.deleted }.sortedWith(NEWEST_FIRST)
-    fun isEmpty(): Boolean = map.isEmpty() && floor == 0L
 
     private fun invalidate() {
         bucketCache = null
@@ -201,9 +200,6 @@ class CollectionState(val name: String, val policy: Policy = SyncSpec.policy(nam
         return offer(Entry.of(key, value, ts, false, origin))
     }
 
-    /** Entries changed after [since] (by ts). */
-    fun since(since: Long): List<Entry> = map.values.filter { it.ts > since }.sortedWith(NEWEST_FIRST)
-
     /** Applies [policy]: may raise the floor. Deterministic for a given state and [now]. Returns the removed keys. */
     fun compact(now: Long): Set<String> {
         var f = floor
@@ -223,8 +219,6 @@ class CollectionState(val name: String, val policy: Policy = SyncSpec.policy(nam
         }
         return raiseFloor(f) ?: emptySet()
     }
-
-    // ---------------- digests ----------------
 
     /** Hashes of the [SyncSpec.BUCKETS] buckets (8 hex chars each). Equal hashes mean equal entries in that bucket. */
     fun bucketHashes(): Array<String> {
@@ -290,9 +284,6 @@ class ProfileStore(val profile: String) {
         }
         return out
     }
-
-    /** Collection name -> digest. */
-    fun digests(): Map<String, String> = cols.mapValues { it.value.digest() }
 
     /** One hash for the whole profile. */
     fun digest(): String = CollectionState.sha256Hex(cols.entries.joinToString(";") { "${it.key}=${it.value.digest()}" }).take(16)
@@ -505,7 +496,6 @@ class FlushPolicy(
     private var progressFirst = 0L
     private var progressLast = 0L
 
-    val pending: Boolean get() = listFirst > 0L || progressFirst > 0L
     /** True when a list change is waiting (the send counts as urgent for the house budget). */
     val hasListChange: Boolean get() = listFirst > 0L
 

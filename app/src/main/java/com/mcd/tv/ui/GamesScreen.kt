@@ -44,11 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,9 +87,6 @@ import java.util.Date
 import java.util.Locale
 
 // ============================== Games: every game this week, and where to watch it ==============================
-
-/** The star and accent on a favorite team's game. */
-val MyTeamGold = androidx.compose.ui.graphics.Color(0xFFFFB020)
 
 /** A league's schedule as the screens see it. */
 sealed interface LeagueLoad {
@@ -272,13 +264,10 @@ fun rememberGamesUi(): GamesUi {
 /** "Sunday, Oct 11" ("Today, Thursday, Oct 8" for today). */
 private fun dayLabel(ms: Long): String {
     val text = SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date(ms))
-    val day = Calendar.getInstance().apply { timeInMillis = ms }
-    val today = Calendar.getInstance()
     val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-    fun same(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     return when {
-        same(day, today) -> "Today · $text"
-        same(day, tomorrow) -> "Tomorrow · $text"
+        dayKey(ms) == dayKey(System.currentTimeMillis()) -> "Today · $text"
+        dayKey(ms) == dayKey(tomorrow.timeInMillis) -> "Tomorrow · $text"
         else -> text
     }
 }
@@ -385,7 +374,6 @@ fun GamesScreen(nav: Nav, start: League) {
  * (channel up / down in the player moves through that game's channels); Menu lists them all.
  * [index] null = no playlist (games still show, with a setup hint).
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun GamesPane(
     league: League,
@@ -420,17 +408,13 @@ fun GamesPane(
 
     Column(Modifier.fillMaxSize()) {
         // Header first, so it shows before anything loads.
-        Row(Modifier.padding(start = 6.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text(gamesTitle(league, schedule), style = broadcastStyle(18.sp))
-            Spacer(Modifier.width(10.dp))
-            val live = schedule?.liveCount ?: 0
-            val sub = when {
-                schedule == null -> ""
-                live > 0 -> "$live live  ·  ${games.size} games this week"
-                else -> "${games.size} games this week"
-            }
-            Text(sub, color = if (live > 0) McdColors.LiveRed else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
+        val live = schedule?.liveCount ?: 0
+        val sub = when {
+            schedule == null -> ""
+            live > 0 -> "$live live  ·  ${games.size} games this week"
+            else -> "${games.size} games this week"
         }
+        PaneHeader(gamesTitle(league, schedule), sub, Modifier.padding(start = 6.dp), live = live > 0)
         val picked = ui.picker
         when {
             picked != null && picked.league == league -> GamePicker(
@@ -518,7 +502,6 @@ private fun GamesGrid(
         val m = matches?.get(g.key)
         if (m != null && m.size > 0) onPlay(m.items, 0) else ui.openPicker(g)
     }
-    val menu: (Game) -> Unit = { g -> ui.openPicker(g) }
 
     val gameCard: @Composable (Game, Boolean, Boolean) -> Unit = { g, compact, withDay ->
         val isTarget = target != null && g.key == target.key
@@ -542,7 +525,7 @@ private fun GamesGrid(
             withDay = withDay,
             mine = g.key in mineKeys,
             onClick = { openGame(g) },
-            onMenu = { menu(g) },
+            onMenu = { ui.openPicker(g) },
             modifier = m,
         )
     }
@@ -581,7 +564,7 @@ private fun GamesGrid(
             }
         }
         if (mine.isNotEmpty()) {
-            item(key = "\u0001mine", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("★ YOUR TEAMS", MyTeamGold) }
+            item(key = "\u0001mine", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("★ YOUR TEAMS", McdColors.Amber) }
             items(count = mine.size, key = { mine[it].key }) { i -> gameCard(mine[i], false, true) }
         }
         if (live.isNotEmpty()) {
@@ -622,8 +605,6 @@ private fun SectionLabel(text: String, color: androidx.compose.ui.graphics.Color
         Text(text, style = hudLabelStyle(12.sp, color))
     }
 }
-
-// ============================== Game card ==============================
 
 /**
  * Sportsbook-style game card. Header: status (LIVE + clock, start time or Final) and networks. Then away over home
@@ -688,17 +669,10 @@ fun GameCard(
                     else -> 112.dp
                 },
             )
-            .onPreviewKeyEvent { e ->
-                if (e.key == Key.Menu) {
-                    if (e.type == KeyEventType.KeyUp) onMenu()
-                    true
-                } else {
-                    false
-                }
-            },
+            .onMenuKey(onMenu),
     ) { _ ->
         if (g.live || mine) {
-            Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight().background(if (g.live) McdColors.LiveRed else MyTeamGold))
+            Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight().background(if (g.live) McdColors.LiveRed else McdColors.Amber))
         }
         if (odds == null) {
             Row(
@@ -864,7 +838,7 @@ private fun BookRow(
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = listOfNotNull(t.record.takeIf { it.isNotBlank() }, if (fav) "MY TEAM" else null).joinToString("  ·  ")
-            if (sub.isNotEmpty()) Text(sub, style = hudLabelStyle(8.sp, if (fav) MyTeamGold else McdColors.Muted), maxLines = 1)
+            if (sub.isNotEmpty()) Text(sub, style = hudLabelStyle(8.sp, if (fav) McdColors.Amber else McdColors.Muted), maxLines = 1)
         }
         if (showScore) {
             Text(t.score, style = hudDisplayStyle(20.sp, McdColors.White, 0.sp), maxLines = 1)
@@ -927,14 +901,12 @@ private fun TeamRow(t: TeamLine, showScore: Boolean, dim: Boolean, compact: Bool
         }
         if (fav) {
             Spacer(Modifier.width(6.dp))
-            Text("★ MY TEAM", style = hudLabelStyle(9.sp, MyTeamGold), maxLines = 1)
+            Text("★ MY TEAM", style = hudLabelStyle(9.sp, McdColors.Amber), maxLines = 1)
         }
         Spacer(Modifier.weight(1f))
         if (showScore) Text(t.score, style = broadcastStyle(if (compact) 15.sp else 19.sp, if (dim) McdColors.Muted else McdColors.White))
     }
 }
-
-// ============================== League channels row ==============================
 
 @Composable
 private fun LeagueChannelsRow(league: League, items: IntArray, index: LiveIndex, onPlay: (IntArray, Int) -> Unit) {
@@ -1042,8 +1014,6 @@ private fun GamePicker(
         }
     }
 }
-
-// ============================== Search: a team's games above the channel results ==============================
 
 /** "Games this week" row for a team search. [firstFocus] goes on the first card (DOWN from the search box). */
 @Composable

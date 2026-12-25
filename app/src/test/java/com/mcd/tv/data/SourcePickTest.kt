@@ -18,7 +18,6 @@ class SourcePickTest {
         p = SourcePick.fail(p, "Real-Debrid refused it. Pick one below.")
         assertFalse(p.busy)
         assertEquals("Real-Debrid refused it. Pick one below.", p.note)
-        // Retry clears the old message (it used to stay under the spinner).
         p = SourcePick.retry(p)
         assertEquals(SourcePick.Idle(), p)
     }

@@ -55,7 +55,7 @@ private fun sample(name: String): RankedStream {
     val gb = Regex("""([\d.]+) GB$""").find(name)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
     val src = StreamSource(
         addon = "QA Addon", name = "QA", title = name, url = "http://127.0.0.1/none", infoHash = null, fileIdx = null,
-        quality = "", sizeText = if (gb > 0) "$gb GB" else "", sizeGb = gb, seeders = null, cached = name.contains("WEB-DL") || name.contains("REMUX"),
+        quality = "", sizeText = if (gb > 0) "$gb GB" else "", sizeGb = gb, cached = name.contains("WEB-DL") || name.contains("REMUX"),
     )
     return RankedStream(src, StreamInfo.parse(src))
 }

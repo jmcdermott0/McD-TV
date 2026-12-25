@@ -12,7 +12,6 @@
 //   e_outside_window     programmes exist, none from now to 12 hours ahead (or their times did not parse)
 //   b_*                  no guide id and no copy of the same network carries one (split by kind): the guide feed does
 //                        not carry it. More guide sources are the only fix (hand these to the guide-sources work).
-import fs from 'node:fs';
 import { loadEngine, readText, parseM3u, parseXmltv } from '../livehome/load.mjs';
 
 const fx = (f) => new URL('../livehome/fixture/' + f, import.meta.url);

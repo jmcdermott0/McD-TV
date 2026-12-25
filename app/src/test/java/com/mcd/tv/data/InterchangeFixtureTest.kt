@@ -2,10 +2,8 @@ package com.mcd.tv.data
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * The TV side of the replay in tools/webtest/interchange.mjs. That run plays The Irishman on the web app with a
@@ -14,11 +12,7 @@ import java.io.File
  * takes those exact records: it must resume within 5 seconds of the web's spot, on a healthy file.
  */
 class InterchangeFixtureTest {
-    private val fx: JSONObject = run {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null && !File(dir, "tools/webtest/interchange-fixture.json").exists()) dir = dir.parentFile
-        JSONObject(File(dir ?: error("interchange-fixture.json not found"), "tools/webtest/interchange-fixture.json").readText())
-    }
+    private val fx = JSONObject(repoFile("tools/webtest/interchange-fixture.json").readText())
     private val runtimeMs = fx.getJSONObject("title").getInt("runtimeMin") * 60_000L
     private val cutAtMs = fx.getLong("cutAtMs")
     private val webRec = fx.getJSONObject("resume")
@@ -32,8 +26,8 @@ class InterchangeFixtureTest {
         return (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             val hash = o.getString("infoHash")
-            val s = if (asLinks) StreamSource("QA Addon", o.getString("name"), o.getString("title"), "https://addon.test/resolve/realdebrid/KEY/$hash/null/0/x.mp4", null, null, "", "", 0.0, null, true)
-            else StreamSource("QA Addon", o.getString("name"), o.getString("title"), null, hash, o.getInt("fileIdx"), "", "", 0.0, null, true)
+            val s = if (asLinks) StreamSource("QA Addon", o.getString("name"), o.getString("title"), "https://addon.test/resolve/realdebrid/KEY/$hash/null/0/x.mp4", null, null, "", "", 0.0, true)
+            else StreamSource("QA Addon", o.getString("name"), o.getString("title"), null, hash, o.getInt("fileIdx"), "", "", 0.0, true)
             Src(s, Regex("GRP(\\w)").find(o.getString("title"))!!.groupValues[1], o.getLong("rdLengthS") * 1000)
         }
     }
@@ -97,8 +91,8 @@ class InterchangeFixtureTest {
         assertEquals(runtimeMs, SourceHealth.progressDurationMs(a.lengthMs, runtimeMs))
         val reported = SourceHealth.report(emptyList(), SourceHealth.key(a.source), stop, 1L).associate { it.key to it.n }
         val next = SourceHealth.demote(sources(false), reported) { SourceHealth.key(it.source) }
-            .first { it.group != "A" && !SourceHealth.shortSource(it.lengthMs, runtimeMs) }
-        assertNotEquals("A", next.group)
+            .first { !SourceHealth.shortSource(it.lengthMs, runtimeMs) }
+        assertEquals("B", next.group)
         assertEquals(stop, PlaybackRescue.resumeTarget(stop, SourceHealth.expectedMs(next.lengthMs, runtimeMs, runtimeMs)))
     }
 }

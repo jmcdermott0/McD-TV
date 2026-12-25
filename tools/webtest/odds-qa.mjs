@@ -51,7 +51,6 @@ for (const [w, profile] of [[1280, 'p1'], [390, 'p1'], [1280, 'p3']]) {
     for (const want of ['-150', '+500', 'Live odds', 'Draw +235']) if (!liveTxt.toLowerCase().includes(want.toLowerCase())) fails.push(`${w} live board lacks ${want}: ${liveTxt}`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth);
     if (sw > w) fails.push(`${w} horizontal overflow ${sw}`);
-    await p.screenshot({ path: `/tmp/odds-web-${w}.png`, fullPage: false });
   }
   if (errs.length) fails.push(`${w} ${profile} page errors: ${errs.join(' | ')}`);
   await ctx.close();

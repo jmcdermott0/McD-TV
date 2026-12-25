@@ -80,8 +80,6 @@ object LiveLineup {
         Net(MORE, "Smithsonian Channel", "smithsonian(?: channel)?"),
     )
 
-    // ---------------------------------------------------------------- names
-
     private val FANCY = Regex("[\\u0250-\\u02FF\\u1D00-\\u1DBF\\u2070-\\u209F\\u2C7C\\u2C7D]+")
     private val LINEUP = Regex("^\\s*[A-Za-z0-9&+.' ]{1,12}[|:]\\s*")
     private val FEED_TAG = Regex("\\((?:[a-z]|\\d{1,2})\\)|\\[\\s*\\]")
@@ -111,8 +109,6 @@ object LiveLineup {
         val n = norm(ch.name)
         return NETWORKS.firstOrNull { it.re.matches(n) }
     }
-
-    // ---------------------------------------------------------------- picking one copy
 
     /**
      * How good one copy is for the guide: listings now or later first (the provider's guide or the Roku and Plex

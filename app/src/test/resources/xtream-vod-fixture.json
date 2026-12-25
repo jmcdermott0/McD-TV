@@ -293,9 +293,5 @@
     }
    ]
   }
- },
- "urls": {
-  "movie": "{base}/movie/{user}/{pass}/{stream_id}.{container_extension}",
-  "episode": "{base}/series/{user}/{pass}/{episode id}.{container_extension}"
  }
 }

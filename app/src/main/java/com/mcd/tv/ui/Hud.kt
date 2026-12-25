@@ -55,8 +55,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// ---------------- Shapes ----------------
-
 /** Chamfered card / panel shape: top-left and bottom-right corners cut. No round corners anywhere. */
 val HudShape: Shape = CutCornerShape(topStart = 7.dp, bottomEnd = 7.dp)
 
@@ -68,8 +66,6 @@ val HudShapeTiny: Shape = CutCornerShape(topStart = 3.dp, bottomEnd = 3.dp)
 
 /** Partly desaturates backdrops so the cyan tint on top reads as a duotone. */
 val HudDuotone: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.35f) })
-
-// ---------------- Focus decoration ----------------
 
 /**
  * Focus reticle: two heavy L-shaped brackets on the top-right and bottom-left corners (the chamfered ones are
@@ -122,17 +118,10 @@ fun Modifier.hudScanlines(spacing: Dp = 3.dp, color: Color = McdColors.AccentBri
     }
 }
 
-// ---------------- Cards and panels ----------------
-
 @Composable
-fun hudCardBorder() = CardDefaults.border(
+private fun hudCardBorder() = CardDefaults.border(
     border = Border(border = BorderStroke(1.dp, McdColors.Line), shape = HudShape),
     focusedBorder = Border(border = BorderStroke(2.dp, McdColors.Accent), shape = HudShape),
-)
-
-@Composable
-fun hudCardGlow() = CardDefaults.glow(
-    focusedGlow = Glow(elevationColor = McdColors.Accent.copy(alpha = 0.45f), elevation = 14.dp),
 )
 
 /** Border for clickable tv-material Surfaces (rows, list items). */
@@ -152,7 +141,6 @@ fun HudCard(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     focusedScale: Float = 1.05f,
-    containerColor: Color = McdColors.Card,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -161,9 +149,9 @@ fun HudCard(
         onLongClick = onLongClick,
         modifier = modifier.onFocusChanged { focused = it.isFocused },
         shape = CardDefaults.shape(shape = HudShape),
-        colors = CardDefaults.colors(containerColor = containerColor, focusedContainerColor = McdColors.Raised),
+        colors = CardDefaults.colors(containerColor = McdColors.Card, focusedContainerColor = McdColors.Raised),
         border = hudCardBorder(),
-        glow = hudCardGlow(),
+        glow = CardDefaults.glow(focusedGlow = Glow(elevationColor = McdColors.Accent.copy(alpha = 0.45f), elevation = 14.dp)),
         scale = CardDefaults.scale(focusedScale = focusedScale),
     ) {
         Box(Modifier.fillMaxSize().hudBrackets(focused)) {
@@ -198,8 +186,6 @@ fun LiveBadge(modifier: Modifier = Modifier, text: String = "LIVE") {
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
-
-// ---------------- Instruments ----------------
 
 /** Loading indicator: two thin arcs turning in opposite directions. */
 @Composable

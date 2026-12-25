@@ -137,9 +137,7 @@ object ProfileSync {
 
     private fun pc(p: String, c: String) = "$p/$c"
 
-    // =====================================================================================
     // Lifecycle
-    // =====================================================================================
 
     /** Called by Prefs.init. Only remembers where the files go; loading happens in [start] (off the main thread). */
     fun init(context: Context) {
@@ -194,17 +192,6 @@ object ProfileSync {
         }
     }
 
-    /** Prefs.importAll replaced the stored blobs (account copy): add anything new, then rebuild the blobs. */
-    fun onBulkImport() {
-        if (dir == null) return
-        scope.launch {
-            ensureLoaded()
-            val changed = synchronized(lock) { reconcileLocked() }
-            changed.forEach { scheduleSave(it, 0L) }
-            materializeAll()
-        }
-    }
-
     /** A message from another TV in the house (any type). */
     fun notePeer(id: String) {
         if (id.isBlank() || id == Prefs.deviceId) return
@@ -234,9 +221,7 @@ object ProfileSync {
         }
     }
 
-    // =====================================================================================
     // Hooks: local changes (called by Library and Prefs right after they save)
-    // =====================================================================================
 
     /** A title was added to (titleJson) or removed from (null) a Library list such as "lib_watchlist". */
     fun onTitleList(profile: String, libKey: String, titleKey: String, titleJson: String?) {
@@ -321,9 +306,7 @@ object ProfileSync {
         return maxOf(now, max + 1)
     }
 
-    // =====================================================================================
     // Loading, migration and saving
-    // =====================================================================================
 
     private fun ensureLoaded() {
         if (loaded) return
@@ -478,9 +461,7 @@ object ProfileSync {
         }
     }
 
-    // =====================================================================================
     // Rebuilding Library / Prefs blobs from the store (no hooks, so nothing is re-sent)
-    // =====================================================================================
 
     private fun materializeAll() {
         Prefs.PROFILE_IDS.forEach { p -> SyncSpec.COLLECTIONS.forEach { c -> runCatching { materialize(p, c) } } }
@@ -555,9 +536,7 @@ object ProfileSync {
         }
     }
 
-    // =====================================================================================
     // Wire format
-    // =====================================================================================
 
     /** [key, value or null, ts, deleted 0/1, origin] */
     private fun encodeEntry(e: Entry): JSONArray =
@@ -635,12 +614,10 @@ object ProfileSync {
         return (1..12).map { alphabet[Random.nextInt(alphabet.length)] }.joinToString("")
     }
 
-    /** Packs [items] (newest first) into encrypted messages under the budget. Empty when nothing fits. */
-    private fun seal(
-        type: String, items: List<Item>, floors: Map<String, Long>, headers: Map<String, GroupMeta>, rqs: Set<String> = emptySet(),
-    ): List<String> = sealParts(type, items, floors, headers, rqs).first
-
-    /** [seal], plus the items that went into the messages (a long transfer can leave a tail that did not fit). */
+    /**
+     * Packs [items] (newest first) into encrypted messages under the budget, plus the items that went into them (a long
+     * transfer can leave a tail that did not fit). Empty when nothing fits.
+     */
     private fun sealParts(
         type: String, items: List<Item>, floors: Map<String, Long>, headers: Map<String, GroupMeta>, rqs: Set<String> = emptySet(),
     ): Pair<List<String>, List<Item>> {
@@ -675,8 +652,7 @@ object ProfileSync {
 
     /** Per-TV and house budgets for [n] messages; takes the tokens when allowed. */
     private fun allowSend(n: Int, urgent: Boolean, now: Long): Boolean = synchronized(lock) {
-        if (!house.allows(n, urgent, now) || !bucket.canTake(n, now)) return false
-        bucket.tryTake(n, now)
+        house.allows(n, urgent, now) && bucket.tryTake(n, now)
     }
 
     private fun loadBudgetLocked() {
@@ -706,9 +682,7 @@ object ProfileSync {
         }
     }
 
-    // =====================================================================================
     // Incoming messages (HouseSync listener thread)
-    // =====================================================================================
 
     fun onMessage(m: JSONObject) {
         ensureLoaded()
@@ -725,16 +699,12 @@ object ProfileSync {
     private fun mergeGroups(groups: List<Group>) {
         if (groups.isEmpty()) return
         val changed = LinkedHashSet<Pair<String, String>>()
-        val now = System.currentTimeMillis()
         synchronized(lock) {
             groups.forEach { g ->
                 val col = stores[g.p]?.collection(g.c) ?: return@forEach
                 if (col.merge(g.entries, g.floor).changed) {
                     changed.add(g.p to g.c)
-                    val pcKey = pc(g.p, g.c)
-                    val at = now + if (SyncSpec.isProgress(g.c)) PROGRESS_SAVE_DELAY_MS else REMOTE_SAVE_DELAY_MS
-                    val cur = saveDue[pcKey]
-                    if (cur == null || at < cur) saveDue[pcKey] = at
+                    scheduleSave(pc(g.p, g.c), if (SyncSpec.isProgress(g.c)) PROGRESS_SAVE_DELAY_MS else REMOTE_SAVE_DELAY_MS)
                 }
             }
         }
@@ -813,9 +783,7 @@ object ProfileSync {
         if (rq == null) r.rq = null // also needed for our own reasons: another TV's answer must not cancel it
     }
 
-    // =====================================================================================
     // Timer: saves, deltas, answers, digests, pruning
-    // =====================================================================================
 
     private suspend fun tick() {
         val now = System.currentTimeMillis()
@@ -953,7 +921,7 @@ object ProfileSync {
             HouseSync.sealForHouse(buildMessage("pstate", items, floors, headers, "abcdefghijkm", 99, 99, true, rqs)).length <= PACK_LIMIT
         }
         val (items, floors, headers) = build(chosen)
-        val messages = runCatching { seal("pstate", items, floors, headers, rqs) }.getOrDefault(emptyList())
+        val messages = runCatching { sealParts("pstate", items, floors, headers, rqs).first }.getOrDefault(emptyList())
         if (messages.isEmpty()) return
         if (!allowSend(messages.size, false, now)) {
             synchronized(lock) { nextRoundAt = now + RETRY_MS }

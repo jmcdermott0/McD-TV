@@ -21,14 +21,6 @@ class HouseJoinRulesTest {
         assertTrue(HouseJoinRules.topic("12345679") != HouseJoinRules.topic("12345678"))
     }
 
-    @Test fun aCodeIsEightDigits() {
-        assertTrue(HouseJoinRules.validCode("00000000"))
-        assertFalse(HouseJoinRules.validCode("1234567"))
-        assertFalse(HouseJoinRules.validCode("123456789"))
-        assertFalse(HouseJoinRules.validCode("1234567a"))
-        assertFalse(HouseJoinRules.validCode(""))
-    }
-
     @Test fun readsAnInvite() {
         assertEquals("houseid" to "key.with.dots", HouseJoinRules.invite("house_invite", "houseid.key.with.dots"))
     }

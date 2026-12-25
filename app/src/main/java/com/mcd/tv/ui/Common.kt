@@ -67,8 +67,6 @@ import com.mcd.tv.data.Title
 import com.mcd.tv.data.Tmdb
 import kotlinx.coroutines.CancellationException
 
-// ---------------- Async loading ----------------
-
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
     data class Ok<T>(val value: T) : Load<T>
@@ -110,8 +108,6 @@ fun StatusText(text: String, modifier: Modifier = Modifier) {
         )
     }
 }
-
-// ---------------- Cards ----------------
 
 private val ImdbYellow = Color(0xFFF5C518)
 
@@ -579,10 +575,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPersonIcon(c: C
 fun TopNav(
     current: NavTab,
     onSelect: (NavTab) -> Unit,
-    modifier: Modifier = Modifier,
     autoFocus: Boolean = false,
-    profileName: String? = null,
-    onProfile: (() -> Unit)? = null,
+    profileName: String,
+    onProfile: () -> Unit,
 ) {
     val currentFocus = remember { FocusRequester() }
     if (autoFocus) {
@@ -596,7 +591,7 @@ fun TopNav(
     val active = Prefs.activeProfile
     val photo = remember(photoRev, active) { ProfilePhotos.bitmap(active) }
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -608,10 +603,8 @@ fun TopNav(
         Spacer(Modifier.weight(1f))
         HudClock()
         Spacer(Modifier.width(14.dp))
-        if (profileName != null && onProfile != null) {
-            NavItem("◉ $profileName", false, onProfile)
-            Spacer(Modifier.width(6.dp))
-        }
+        NavItem("◉ $profileName", false, onProfile)
+        Spacer(Modifier.width(6.dp))
         ProfileCircle(
             current == NavTab.Settings, { onSelect(NavTab.Settings) },
             if (current == NavTab.Settings) Modifier.focusRequester(currentFocus) else Modifier,

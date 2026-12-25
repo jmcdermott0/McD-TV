@@ -51,7 +51,6 @@ class HolidayTest {
         assertTrue(Holiday.inSeason(20270106))
         assertFalse(Holiday.inSeason(20270107))
         assertFalse(Holiday.inSeason(20271201)) // scope is the 2026 season only
-        assertEquals(20261126, Holiday.dayOf(2026, 11, 26))
     }
 
     @Test fun switchOffOrOutOfSeasonMeansOff() {
@@ -129,7 +128,7 @@ class HolidayTest {
         assertTrue("holiday track only in Holiday mode", intro.contains("if (!holiday) null else"))
         assertTrue("the video's volume comes from the one sound state", intro.contains("volume = HolidayIntro.videoVolume(sound)"))
         assertTrue("the sound starts from HolidayIntro.start", intro.contains("HolidayIntro.start(holiday, track != null)"))
-        assertTrue("the holiday track replaces the old layered jingle", intro.contains("R.raw.holiday_intro") && !intro.contains("holiday_jingle"))
+        assertTrue("the holiday track plays", intro.contains("R.raw.holiday_intro"))
         assertTrue("skin only in Holiday mode", intro.contains("if (holiday) HolidaySkin("))
         val picker = src("com/mcd/tv/ui/ProfilesScreen.kt")
         assertTrue("hat only in Holiday mode", picker.contains("if (hat) SantaHat("))

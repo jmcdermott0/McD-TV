@@ -39,12 +39,10 @@ class RdLimiterTest {
         val l = limiter(budget = 120)
         val start = now
         repeat(120) { l.acquire() }
-        assertEquals(120, l.inWindow())
         // 120 calls 250 ms apart took 29.75 s; the 121st waits until the first leaves the 60 s window.
         assertEquals(start + 119 * 250, now)
         l.acquire()
         assertEquals(start + 60_000, now)
-        assertEquals(120, l.inWindow())
     }
 
     @Test
@@ -78,9 +76,7 @@ class RdLimiterTest {
     fun retryAfterWins() = runBlocking {
         val l = limiter()
         assertEquals(42_000L, l.onBusy("42"))
-        assertEquals(42_000L, l.pausedForMs())
         now += 42_000
-        assertEquals(0L, l.pausedForMs())
         l.acquire()
     }
 
@@ -108,9 +104,7 @@ class RdLimiterTest {
 
     @Test
     fun busyMessageIsPlain() {
-        val m = RdBusy().message.orEmpty()
-        assertEquals("Real-Debrid is busy. Wait a moment and try again.", m)
-        assertFalse(m.contains('—'))
+        assertEquals("Real-Debrid is busy. Wait a moment and try again.", RdBusy().message)
     }
 
     @Test
@@ -140,7 +134,7 @@ class RdLimiterTest {
     fun firstAddGoesAtOnceWithFullGap() = runBlocking {
         val g = gate()
         assertEquals(0L, g.waitMs())
-        assertTrue(g.acquireAdd().fullGap)
+        g.acquireAdd()
         assertTrue(slept.isEmpty())
         assertEquals(now, saved)
     }
@@ -152,8 +146,7 @@ class RdLimiterTest {
         g.acquireAdd()
         now += 4_000 // a fast second add: RD would refuse it with error 35
         assertEquals(21_000L, g.waitMs())
-        val t = g.acquireAdd()
-        assertTrue(t.fullGap)
+        g.acquireAdd()
         assertEquals(t0 + RdAddGate.ADD_GAP_MS, now)
         assertEquals(listOf(21_000L), slept)
         g.acquireAdd()
@@ -176,7 +169,7 @@ class RdLimiterTest {
         val g = gate()
         assertEquals(RdAddGate.ADD_GAP_MS, g.waitMs())
         val start = now
-        assertTrue(g.acquireAdd().fullGap)
+        g.acquireAdd()
         assertEquals(start + RdAddGate.ADD_GAP_MS, now)
     }
 

@@ -5,8 +5,7 @@
   "description": "Jarvis Wall on Cloudflare Workers + the feed builder for McD-Server.",
   "scripts": {
     "deploy": "wrangler deploy",
-    "dev": "wrangler dev",
-    "build-feed": "node builder/build-feed.mjs"
+    "dev": "wrangler dev"
   },
   "dependencies": {
     "ical.js": "2.2.1"

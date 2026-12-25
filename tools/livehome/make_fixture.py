@@ -197,7 +197,6 @@ EVENTS = [("US| NFL SUNDAY TICKET", "NFL {:02d}", 16), ("US| NCAAF", "NCAAF {:02
           ("US| FLOSPORTS", "FloSports {:02d}", 40), ("US| B1G+", "B1G+ {:02d}", 60), ("US| SEC+", "SEC+ {:02d}", 50),
           ("US| ACC EXTRA", "ACCNX {:02d}", 40), ("US| MLS SEASON PASS", "MLS {:02d}", 30), ("US| WNBA", "WNBA {:02d}", 12),
           ("US| NCAAB", "NCAAB {:02d}", 60), ("US| VICTORY+", "Victory+ {:02d}", 20), ("US| ESPN EVENTS", "ESPN Events {:02d}", 20)]
-EVENT_NAMES = {}  # url index -> name with the game in it (snapshot A)
 for group, fmt, count in EVENTS:
     sep(group)
     for k in range(1, count + 1):

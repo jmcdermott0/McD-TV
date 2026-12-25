@@ -1,8 +1,7 @@
 package com.mcd.tv.data
 
 /**
- * The Sources screen's pick phase (STATE-MACHINES.md, "Sources"): one value in place of a `busy` flag and a
- * free `status` string that had to agree. Pure, tests in SourcePickTest.
+ * The Sources screen's pick phase (STATE-MACHINES.md, "Sources"). Pure, tests in SourcePickTest.
  *
  *   Idle(note) --begin--> Working(note) --progress--> Working(note')
  *   Working --fail(msg)--> Idle(msg)        (the message stays until the next action)

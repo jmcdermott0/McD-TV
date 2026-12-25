@@ -18,7 +18,6 @@ data class StreamSource(
     val quality: String,
     val sizeText: String,
     val sizeGb: Double,
-    val seeders: Int?,
     val cached: Boolean,
     /** HTTP headers the addon says the stream needs (behaviorHints.proxyHeaders.request). */
     val headers: Map<String, String> = emptyMap(),
@@ -37,7 +36,7 @@ data class LiveCatalog(val addonUrl: String, val addonName: String, val type: St
 /** One channel or event in a live catalog. */
 data class LiveItem(val addonUrl: String, val type: String, val id: String, val name: String, val poster: String?, val info: String)
 
-data class AddonInfo(val manifestUrl: String, val name: String, val description: String, val streams: Boolean)
+data class AddonInfo(val name: String)
 
 /**
  * Client for the open Stremio addon protocol (manifest.json + /stream/{type}/{id}.json).
@@ -67,16 +66,9 @@ object Addons {
 
     suspend fun manifest(url: String): AddonInfo {
         val o = JSONObject(Http.get(url, timeoutMs = ADDON_TIMEOUT_MS))
-        val res = o.optJSONArray("resources")
-        var streams = false
-        if (res != null) for (i in 0 until res.length()) {
-            val r = res.get(i)
-            val name = if (r is JSONObject) r.optString("name") else r.toString()
-            if (name == "stream") streams = true
-        }
         val name = o.s("name") ?: "Addon"
         names[url] = name
-        return AddonInfo(url, name, o.s("description") ?: "", streams)
+        return AddonInfo(name)
     }
 
     private val liveTypes = setOf("tv", "channel", "events")
@@ -146,17 +138,14 @@ object Addons {
 
     private val qualityRx = Regex("(2160p|4k|1080p|720p|480p)", RegexOption.IGNORE_CASE)
     private val sizeRx = Regex("([0-9]+(?:\\.[0-9]+)?)\\s?(GB|MB)", RegexOption.IGNORE_CASE)
-    private val seedRx = Regex("👤\\s?([0-9]+)")
 
-    /**
-     * Asks every installed addon for streams. id is an IMDb id for movies,
-     * or "tt123:season:episode" for TV. Slow addons are skipped after 20 s.
-     */
     /** Names of the addons that did not answer (error or timeout) on the last [streams] call. */
     @Volatile var lastFailed: List<String> = emptyList()
         private set
 
     /**
+     * Asks every installed addon for streams. id is an IMDb id for movies,
+     * or "tt123:season:episode" for TV. Slow addons are skipped after 20 s.
      * [tmdbId] (optional) also asks your IPTV provider's on-demand library (IptvVod) for the same title.
      * Those sources are direct links that need no Real-Debrid; they sort first.
      */
@@ -209,7 +198,6 @@ object Addons {
             quality = q,
             sizeText = sizeMatch?.value ?: "",
             sizeGb = sizeGb,
-            seeders = seedRx.find(title)?.groupValues?.get(1)?.toIntOrNull(),
             cached = cached,
             headers = headersOf(s),
             subtitles = Captions.parseAddonSubs(s.optJSONArray("subtitles")),

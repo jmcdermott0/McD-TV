@@ -2,7 +2,6 @@ package com.mcd.tv.data
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
 
 /**
  * Sources that stop far short of the title's length (a cut-off file, or a copy that dies at one spot).
@@ -37,8 +36,8 @@ object SourceHealth {
         val h = infoHash?.lowercase()?.takeIf { HASH40.matches(it) } ?: url?.let { hashInLink(it) }
         return when {
             h != null -> "h:$h"
-            !url.isNullOrBlank() -> "u:" + sha256(url).take(16)
-            else -> "n:" + sha256("$addon|$name|$title").take(16)
+            !url.isNullOrBlank() -> "u:" + WallAuth.sha256Hex(url).take(16)
+            else -> "n:" + WallAuth.sha256Hex("$addon|$name|$title").take(16)
         }
     }
 
@@ -99,10 +98,6 @@ object SourceHealth {
         return merge(listOf(Flag(key, stoppedMs, now, n)), existing, now)
     }
 
-    /** [list] with flagged files moved to the end, in their order. */
-    fun <T> demote(list: List<T>, flagged: Set<String>, keyOf: (T) -> String): List<T> =
-        demote(list, flagged.associateWith { 1 }, keyOf)
-
     /** [list] with flagged files moved to the end, lowest score first, otherwise in their order. */
     fun <T> demote(list: List<T>, scores: Map<String, Int>, keyOf: (T) -> String): List<T> {
         if (scores.isEmpty()) return list
@@ -124,7 +119,4 @@ object SourceHealth {
             if (k.isBlank() || k.length > 80) null else Flag(k, o.optLong("s"), o.optLong("at"), o.optInt("n", 1).coerceAtLeast(1))
         }
     }.getOrDefault(emptyList())
-
-    private fun sha256(s: String): String =
-        MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 }

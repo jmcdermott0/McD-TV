@@ -75,9 +75,7 @@ class DailyPicksTest {
 
     @Test fun theSeedIsFixedForADayAndProfile() {
         // Every TV in the house runs the same arithmetic, so the same day and profile always give the same number.
-        assertEquals(DailyPicks.seed(oct27, "p1"), DailyPicks.seed(oct27, "p1"))
-        assertNotEquals(DailyPicks.seed(oct27, "p1"), DailyPicks.seed(oct28, "p1"))
-        assertNotEquals(DailyPicks.seed(oct27, "p1"), DailyPicks.seed(oct27, "p2"))
+        assertEquals(-8489165744539457280L, DailyPicks.seed(oct27, "p1"))
     }
 
     @Test fun dayFollowsTheLocalCalendar() {

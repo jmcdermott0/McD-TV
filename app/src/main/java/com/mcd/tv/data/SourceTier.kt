@@ -1,9 +1,8 @@
 package com.mcd.tv.data
 
 /**
- * A source's quality as one letter, shown at the left of each row on the Sources screen (design board
- * "Title and Sources", November 2026). It replaces the row of five stars and comes from the same facts
- * ([StreamInfo.stars], resolution, HDR), so the order of the list does not change. Pure (SourceTierTest).
+ * A source's quality as one letter, shown at the left of each row on the Sources screen. It comes from the
+ * same facts as the order of the list ([StreamInfo.stars], resolution, HDR). Pure (SourceTierTest).
  *
  *   S  4K with HDR, a 4K disc copy, or a REMUX
  *   A  1080p or 4K from a disc or WEB-DL

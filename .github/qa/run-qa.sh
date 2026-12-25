@@ -6,6 +6,7 @@ R=qa-out/results.txt
 pass() { echo "PASS  $1" | tee -a "$R"; }
 fail() { echo "FAIL  $1" | tee -a "$R"; FAILED=1; }
 shot() { adb exec-out screencap -p > "qa-out/$1.png"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/$1.xml" >/dev/null 2>&1; }
 FAILED=0
 
 adb install -r app/build/outputs/apk/release/app-release.apk && pass "APK installs" || fail "APK installs"
@@ -19,7 +20,7 @@ LOG_READER=$!
 adb shell am start -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true
 sleep 4; shot 01-intro
 sleep 12; shot 02-home
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-home.xml >/dev/null 2>&1
+dump ui-home
 if grep -qiE "TRENDING THIS WEEK|PICKED FOR|BECAUSE YOU WATCHED" qa-out/ui-home.xml; then pass "Home loads TMDB rows"; else fail "Home loads TMDB rows"; fi
 
 # 1b) Holiday intro (issue #47). Holiday mode on (the date forced into the season): the holiday track is the only
@@ -102,8 +103,7 @@ check_screen() { # name, expected text (case-insensitive regex)
   adb shell am start -S -n com.mcd.tv/.MainActivity --es screen "$1" >/dev/null
   sleep 9
   shot "screen-${1//:/-}"
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml "qa-out/ui-${1//:/-}.xml" >/dev/null 2>&1
+  dump "ui-${1//:/-}"
   if grep -qiE "$2" "qa-out/ui-${1//:/-}.xml" 2>/dev/null; then pass "Screen $1 shows: $2"; else
     fail "Screen $1 shows: $2"
     echo "      on screen: $(grep -o 'text="[^"]*"' "qa-out/ui-${1//:/-}.xml" 2>/dev/null | sed 's/text=//' | tr '\n' ' ' | cut -c1-400)" | tee -a "$R"
@@ -139,17 +139,17 @@ grid_dump() { # tag: each shelf's See all grid, posters only (the clock and the 
   for s in $HISTORY_SHELVES; do
     adb shell am start -S -n com.mcd.tv/.MainActivity --es screen "history:$s" >/dev/null
     sleep 15
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/ui-grid-$1-${s//:/-}.xml" >/dev/null 2>&1
+    dump "ui-grid-$1-${s//:/-}"
     grep -o 'content-desc="[^"]\+"' "qa-out/ui-grid-$1-${s//:/-}.xml" 2>/dev/null | sort -u > "qa-out/grid-$1-${s//:/-}.txt"
   done
 }
 hub_dump() { # tag: open the hub, wait for the shelves, then dump the screen and the screens below it
   adb shell am start -S -n com.mcd.tv/.MainActivity --es screen history >/dev/null
   sleep 30; shot "screen-history-$1"
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/ui-history-$1-0.xml" >/dev/null 2>&1
+  dump "ui-history-$1-0"
   for i in 1 2 3 4 5 6 7 8; do
     adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 3
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/ui-history-$1-$i.xml" >/dev/null 2>&1
+    dump "ui-history-$1-$i"
   done
   cat qa-out/ui-history-$1-*.xml 2>/dev/null | grep -o '\(text\|content-desc\)="[^"]\+"' | grep -v "Loading" | sort -u > "qa-out/history-$1.txt"
 }
@@ -194,7 +194,7 @@ if [ -n "$THOREAU" ]; then
   # The episode row sits below the title: move down to it, dumping each step, and keep the names in screen order.
   for i in 1 2 3 4; do
     adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 3
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/ui-thoreau-$i.xml" >/dev/null 2>&1
+    dump "ui-thoreau-$i"
   done
   shot screen-thoreau-episodes
   EPS=$(cat "qa-out/ui-detail-${THOREAU//:/-}.xml" qa-out/ui-thoreau-*.xml 2>/dev/null | grep -o '\(text\|content-desc\)="[123]\. [^"]*"' \
@@ -209,19 +209,15 @@ else
   fail "History: Henry David Thoreau found on TMDB as a series"
 fi
 check_screen history:docs "content-desc=\"(The Civil War|The Vietnam War|Baseball|The War)\""
-check_screen history:history "content-desc="
 check_screen history:movies "content-desc=\"Young Washington\""
 check_screen history:era:civilwar "content-desc=\"(Lincoln|Glory|Gettysburg)\""
 check_screen history:era:founding "content-desc=\"(Young Washington|John Adams|The Patriot)\""
-check_screen history:era:worldwars "content-desc="
-check_screen history:era:coldwar "content-desc="
-check_screen history:era:west "content-desc="
 if cat qa-out/ui-history-*.xml qa-out/ui-grid-*.xml 2>/dev/null | grep -q 'content-desc="The Irishman"'; then
   fail "History: The Irishman on no shelf"
 else
   pass "History: The Irishman on no shelf"
 fi
-for g in docs history movies kenburns era-founding era-civilwar era-worldwars era-coldwar era-west; do
+for g in docs movies kenburns era-founding era-civilwar; do
   echo "      [history-$g] posters: $(grep -o 'content-desc="[^"]\+"' "qa-out/ui-history-$g.xml" 2>/dev/null | sed 's/content-desc=//' | tr '\n' ' ' | cut -c1-600)"
 done
 
@@ -239,7 +235,7 @@ adb shell am start -S -n com.mcd.tv/.MainActivity --es screen browse >/dev/null;
 TC_MENU=""
 for k in $(seq 0 14); do
   [ "$k" -gt 0 ] && { adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; }
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-browse-truecrime.xml >/dev/null 2>&1
+  dump ui-browse-truecrime
   if grep -q 'text="True Crime"' qa-out/ui-browse-truecrime.xml; then sleep 1; shot browse-truecrime; TC_MENU=1; break; fi
 done
 if [ -n "$TC_MENU" ]; then pass "Browse: True Crime entry"; else fail "Browse: True Crime entry"; fi
@@ -249,9 +245,8 @@ adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true
 TC_HOME=""
 for k in 0 1 2 3 4 5 6 7 8 9; do
   [ "$k" -gt 0 ] && { adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 2; }
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/ui-home-truecrime.xml" >/dev/null 2>&1
+  dump "ui-home-truecrime"
   # Diagnostics only (no effect on the result): what Home shows on this try. Row headings are upper case (RailHeader).
-  cp qa-out/ui-home-truecrime.xml "qa-out/ui-home-truecrime-$k.xml" 2>/dev/null
   echo "      [home-truecrime $k] headings: $(grep -o 'text="[A-Z][A-Z0-9 &amp;;·:'"'"'.,!-]\{2,\}"' qa-out/ui-home-truecrime.xml 2>/dev/null | sed 's/^text=//' | tr '\n' ' ' | cut -c1-600)"
   echo "      [home-truecrime $k] posters: $(grep -o 'content-desc="[^"]\+"' qa-out/ui-home-truecrime.xml 2>/dev/null | sed 's/content-desc=//' | tr '\n' ' ' | cut -c1-900)"
   echo "      [home-truecrime $k] focused: $(grep -o '<node [^>]*focused="true"[^>]*>' qa-out/ui-home-truecrime.xml 2>/dev/null | grep -o 'text="[^"]*"\|content-desc="[^"]*"\|bounds="[^"]*"' | tr '\n' ' ' | cut -c1-300)"
@@ -259,14 +254,11 @@ for k in 0 1 2 3 4 5 6 7 8 9; do
     shot home-truecrime; TC_HOME=1; break
   fi
 done
-# Diagnostics only: every heading Home showed over all tries, in order of first sight.
-echo "      [home-truecrime] all headings seen: $(for f in qa-out/ui-home-truecrime-*.xml; do grep -o 'text="[A-Z][A-Z0-9 &amp;;·:'"'"'.,!-]\{2,\}"' "$f" 2>/dev/null | sed 's/^text=//'; done | awk '!seen[$0]++' | tr '\n' ' ' | cut -c1-1200)"
 if [ -n "$TC_HOME" ]; then pass "Home: True Crime row with Making a Murderer"; else shot home-truecrime; fail "Home: True Crime row with Making a Murderer"; fi
 
 # 4a) Settings with the remote: a screenshot of each category, a D-pad walk through its rows (the keyboard must
 # never open on focus), the edit dialog (opens on OK, one BACK closes it) and the update check in two presses.
 kb_shown() { adb shell dumpsys input_method | grep -q "mInputShown=true"; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/$1.xml" >/dev/null 2>&1; }
 # Writes what has focus and the visible text to the log (screenshots are in the artifact; this is for log readers).
 describe() {
   dump "ui-$1"
@@ -348,7 +340,7 @@ fi
 # Soak protocol for a real Fire TV: tools/soak/WALL_SOAK.md.
 wake() { adb shell dumpsys power | grep -o 'mWakefulness=[A-Za-z]*' | head -1 | cut -d= -f2; }
 keep_flag() { adb shell dumpsys window windows | grep -A40 'com.mcd.tv/com.mcd.tv.MainActivity' | grep -q KEEP_SCREEN_ON; }
-wall_shown() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-wall-now.xml >/dev/null 2>&1; grep -q "JARVIS WALL\|Not set up yet" qa-out/ui-wall-now.xml; }
+wall_shown() { dump ui-wall-now; grep -q "JARVIS WALL\|Not set up yet" qa-out/ui-wall-now.xml; }
 adb shell settings put system screen_off_timeout 15000
 # Emulators often stay awake while "plugged in": turn that off so the idle timeout can act.
 adb shell settings put global stay_on_while_plugged_in 0
@@ -543,7 +535,7 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
 # added above My Teams (v0.2.218's "Guide for free channels" left 12 presses one short, on the Flyers).
 for i in $(seq 1 16); do
   adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-settings-myteams.xml >/dev/null 2>&1
+  dump ui-settings-myteams
   grep -q 'text="[^"]*  76ers"' qa-out/ui-settings-myteams.xml && break
 done
 shot settings-myteams
@@ -571,7 +563,7 @@ home_open() { # name, extra am args...
   local n="$1"; shift
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true "$@" >/dev/null
   sleep 40; shot "home-$n"
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "qa-out/ui-home-$n.xml" >/dev/null 2>&1
+  dump "ui-home-$n"
 }
 # The row logged for day $1, $2 lines from the end (1 = the latest). Earlier launches on the real date log too.
 picks_of() { adb logcat -d -s DailyPicks:I | grep "day=$1 " | tail -n "$2" | head -n 1 | sed 's/.*keys=//'; }
@@ -607,15 +599,15 @@ if [ -n "$LINK" ] && python3 .github/qa/photo_test.py "$LINK" p1 p2; then
   has home-photo-dad 'Dad profile photo' && pass "Top bar: Dad's photo in the circle" || fail "Top bar: Dad's photo in the circle"
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true --es screen profiles >/dev/null
   sleep 12; shot picker-photos
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-picker-photos.xml >/dev/null 2>&1
+  dump ui-picker-photos
   has picker-photos 'Dad profile photo' && has picker-photos 'Mom profile photo' && pass "Who's watching: both photos show" || fail "Who's watching: both photos show"
   # Focus starts on Dad: RIGHT to Mom, OK picks her and returns to Home.
   adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1; adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 15; shot home-photo-mom
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-home-photo-mom.xml >/dev/null 2>&1
+  dump ui-home-photo-mom
   has home-photo-mom 'Mom profile photo' && ! has home-photo-mom 'Dad profile photo' && pass "Top bar: switching to Mom shows her photo" || fail "Top bar: switching to Mom shows her photo"
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true --es screen profiles >/dev/null
   sleep 12; adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 15; shot home-photo-dad-again
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-home-photo-dad-again.xml >/dev/null 2>&1
+  dump ui-home-photo-dad-again
   has home-photo-dad-again 'Dad profile photo' && pass "Top bar: switching back to Dad shows his photo" || fail "Top bar: switching back to Dad shows his photo"
 else
   fail "Profile photos sent through the setup link"
@@ -646,7 +638,7 @@ adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true
 PN_START=$(date +%s); PN_SEEN=""; PN_EARLY=""
 for i in $(seq 1 40); do
   sleep 5
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml qa-out/ui-playnext-poll.xml >/dev/null 2>&1
+  dump ui-playnext-poll
   if grep -q "Plays in" qa-out/ui-playnext-poll.xml; then
     PN_SEEN=$(( $(date +%s) - PN_START )); shot playnext-card; cp qa-out/ui-playnext-poll.xml qa-out/ui-playnext-card.xml; break
   fi

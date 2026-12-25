@@ -92,7 +92,6 @@ export async function run({ executablePath, fails, log }) {
         return r.fulfill(json({ id: 'U' + x, download: `https://media.test/${x}.mp4`, filename: `The.Irishman.2019.${x}.mp4`, mimeType: 'video/mp4', streamable: 0 }));
       }
       if (rp.startsWith('/streaming/mediaInfos/')) return r.fulfill(json({ duration: RD_LEN_S[which(rp.split('/').pop())] }));
-      if (rp === '/user') return r.fulfill(json({ username: 'qa', type: 'premium' }));
       return r.fulfill(json({ error: 'unknown' }, 404));
     }
     return r.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' });
@@ -115,11 +114,6 @@ export async function run({ executablePath, fails, log }) {
     await p.waitForSelector('.src[data-src]', { timeout: 20000 });
     const rows = await p.$$eval('.src[data-src]', (a) => a.map((x) => x.title.replace(/\s+/g, ' ')));
     log('interchange sources', rows.map((r) => (/GRP\w/.exec(r) || [''])[0]).join(' | '));
-    const table = await p.evaluate(async ([srcs, lens, rt]) => Promise.all(srcs.map(async (s) => {
-      const k = await SH.key({ addon: 'QA Addon', ...s }), len = lens[s.title.split('-GRP')[1][0]] * 1000;
-      return { group: 'GRP' + s.title.split('-GRP')[1][0], key: k.slice(0, 10) + '…', length: fmtTime(len / 1000), runtime: fmtTime(rt * 60), short: SH.shortSource(len, rt * 60000) };
-    })), [streams, RD_LEN_S, RUNTIME_MIN]);
-    for (const t of table) log('interchange length', t.group, t.length, 'of', t.runtime, t.short ? 'SHORT (flag before playing)' : 'ok by length');
     const rowA = rows.findIndex((r) => /GRPA/.test(r));
     if (rowA < 0) fail('file A is not listed');
 
@@ -172,7 +166,6 @@ export async function run({ executablePath, fails, log }) {
       resume: rec && { type: rec.type, id: rec.id, season: rec.season, episode: rec.episode, pos: Math.round(rec.pos / 1000) * 1000, dur: rec.dur },
       flags: flags2.map((f) => ({ k: f.k, s: Math.round(f.s / 1000) * 1000, n: f.n })).sort((a, b) => a.k.localeCompare(b.k)),
       sources: streams.map((s) => ({ name: s.name, title: s.title, infoHash: s.infoHash, fileIdx: s.fileIdx, rdLengthS: RD_LEN_S[s.title.split('-GRP')[1][0]] })),
-      webResumedOnGroup: (/GRP(\w)/.exec(resumed.line) || [, ''])[1] || (/720p/.test(resumed.line) ? 'B' : ''),
     };
     if (process.env.UPDATE_FIXTURE === '1') { fs.writeFileSync(FIXTURE, JSON.stringify(fx, null, 2) + '\n'); log('interchange fixture written'); }
     else {

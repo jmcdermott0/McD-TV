@@ -68,15 +68,6 @@ class RdLimiter(
         return ms
     }
 
-    /** How long the current backoff still runs, in ms (0 = none). */
-    fun pausedForMs(): Long = (pausedUntil - clock()).coerceAtLeast(0)
-
-    /** Calls counted in the current window (for tests). */
-    fun inWindow(): Int {
-        val now = clock()
-        return sent.count { now - it < windowMs }
-    }
-
     companion object {
         const val BUSY_MESSAGE = "Real-Debrid is busy. Wait a moment and try again."
         private const val MIN_RETRY_MS = 1_000L
@@ -161,12 +152,6 @@ class RdAddGate(
     private val sleep: suspend (Long) -> Unit = { delay(it) },
     val gapMs: Long = ADD_GAP_MS,
 ) {
-    /**
-     * One add slot. [fullGap] is true when the add goes out at least [gapMs] after the previous one.
-     * Only then is a 451 / error 35 a real refusal of the file.
-     */
-    data class Ticket(val fullGap: Boolean)
-
     private val gate = Mutex()
 
     /** How long until the next add may go out, in ms (0 = now). */
@@ -177,7 +162,7 @@ class RdAddGate(
     }
 
     /** Waits until [gapMs] has passed since the last add (cancellable), then records this add. */
-    suspend fun acquireAdd(): Ticket = gate.withLock {
+    suspend fun acquireAdd(): Unit = gate.withLock {
         while (true) {
             val now = clock()
             val last = load()
@@ -191,10 +176,8 @@ class RdAddGate(
                 continue
             }
             save(now)
-            return@withLock Ticket(fullGap = now - last >= gapMs)
+            return@withLock
         }
-        @Suppress("UNREACHABLE_CODE")
-        Ticket(false)
     }
 
     companion object {

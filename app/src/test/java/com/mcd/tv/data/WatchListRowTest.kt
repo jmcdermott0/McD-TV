@@ -28,18 +28,10 @@ class WatchListRowTest {
         assertEquals(row.size, row.distinct().size)
     }
 
-    @Test fun rowFollowsTheListAsItChanges() {
+    @Test fun everyChangeRaisesTheVersion() {
         val before = LibraryEvents.version.value
-        var list = listOf(T("movie", 1))
-        assertEquals(1, WatchListRow.items(list, key, emptySet()).size)
-        list = listOf(T("tv", 9)) + list
         LibraryEvents.changed()
         assertEquals(before + 1, LibraryEvents.version.value)
-        assertEquals(listOf(T("tv", 9), T("movie", 1)), WatchListRow.items(list, key, emptySet()))
-        list = emptyList()
-        LibraryEvents.changed()
-        assertEquals(before + 2, LibraryEvents.version.value)
-        assertTrue(WatchListRow.items(list, key, emptySet()).isEmpty())
     }
 
     @Test fun homeReadsTheActiveProfilesListAndRereadsOnEveryChange() {

@@ -306,11 +306,7 @@ object Epg {
                 val live = list.filter { it.live }
                 list.removeAll { p -> !p.live && live.any { l -> p.start < l.end && l.start < p.end } }
             }
-            list.sortBy { it.start }
-            val clean = ArrayList<Programme>(list.size)
-            var lastStart = Long.MIN_VALUE
-            for (prog in list) if (prog.start != lastStart) { clean.add(prog); lastStart = prog.start }
-            result[k] = clean
+            result[k] = list.sortedBy { it.start }.distinctBy { it.start }
         }
         lastKept = kept
         lastXmlChannels = xmlCh
@@ -381,7 +377,6 @@ object Epg {
 
     /** Skips the current element and everything inside it; leaves the parser on its end tag. */
     private fun skip(p: XmlPullParser) {
-        if (p.eventType != XmlPullParser.START_TAG) return
         var level = 1
         while (level > 0) {
             when (p.next()) {

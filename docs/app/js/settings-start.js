@@ -108,7 +108,7 @@ const IV = (() => {
   function src(x, kind, id, ext, title, resolution, season, episode) {
     return { addon: IPTV_NAME, name: IPTV_NAME, title, iptv: true, resolution, ext,
       url: `${x.base}/${kind}/${encodeURIComponent(x.user)}/${encodeURIComponent(x.pass)}/${id}.${ext}`,
-      infoHash: null, fileIdx: null, quality: resolution || "Unknown", sizeText: "", sizeGb: 0, seeders: null, cached: true, headers: {},
+      infoHash: null, fileIdx: null, quality: resolution || "Unknown", sizeText: "", sizeGb: 0, cached: true,
       season: season == null ? null : season, episode: episode == null ? null : episode };
   }
   /** Best first: highest resolution (slow connection: 4K last), then the provider's order. */
@@ -211,7 +211,6 @@ function setSummary(id) {
     case "house": return RC.ready() ? "Connected to your house" : "Codes, invites and install";
     case "help": return "Check network, recent errors";
   }
-  return "";
 }
 function setCatOk(id) {
   switch (id) {
@@ -348,8 +347,7 @@ function setHelpHTML() {
       <p class="muted">Jarvis web app. Browse on your phone or computer and send titles to your TV. Posters and info from TMDB.</p></section>`;
 }
 function renderSettings(v) {
-  const path = String(location.hash).split("?")[0].replace(/^#\/?/, "").split("/");
-  const asked = path[0] === "settings" ? path[1] || "" : "";
+  const { path } = parseRoute(), asked = path[0] === "settings" ? path[1] || "" : "";
   const wide = window.matchMedia && matchMedia("(min-width:900px)").matches;
   // Phones: the overview is the list. Wide screens: the list stays on the left and the first category shows.
   const cur = SET_CATS.some(([id]) => id === asked) ? asked : wide ? "tvs" : "";
@@ -790,7 +788,6 @@ document.addEventListener("click", async (e) => {
     case "lvkind": LV.kind(d.kind); break;
     case "lvazmore": LV.azMore(); break;
     case "livesec": LV.section(d.sec); break;
-    case "livesport": LV.sport(d.sub || ""); break;
     case "livefav": LV.fav(+d.idx); break;
     case "livegame": LV.game(d.id); break;
     case "livemore": LV.more(); break;

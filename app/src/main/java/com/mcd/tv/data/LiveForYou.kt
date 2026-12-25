@@ -33,10 +33,8 @@ object LiveForYou {
         val kids = profile == Prefs.KIDS_PROFILE
         return withContext(Dispatchers.Default) {
             if (kids) {
-                rank(index, favorites, guide, taste, stats, true, now)
+                rank(index, favorites, guide, taste, stats, now)
             } else {
-                // Oct 31, 2026: the grown-up profiles get the curated lineup (LiveLineup), one copy per network, in
-                // groups. The profile's taste still lights up the shows it likes.
                 Result(LiveLineup.section(index.channels, guide, now), Taste.ProgrammeMatcher(taste, tagMinutes(index, stats), false))
             }
         }
@@ -59,14 +57,12 @@ object LiveForYou {
         guide: Map<String, List<Programme>>,
         taste: TasteProfile,
         stats: Map<String, Pair<Double, Long>>,
-        kids: Boolean,
         now: Long,
     ): Result {
         val n = index.size
         val section = arrayOfNulls<String>(n)
         for (s in index.sections) for (i in s.items) if (i in 0 until n && section[i] == null) section[i] = s.name
 
-        // Minutes per network tag, so Live TV habits feed back into the kinds of channels shown.
         val tagMinutes = tagMinutes(index, stats)
 
         // Games from schedules already loaded, read once; channels with no guide fall back to them (no network).
@@ -99,7 +95,7 @@ object LiveForYou {
                 ),
             )
         }
-        val picks = Taste.rankChannels(inputs, taste, tagMinutes, kids, now)
+        val picks = Taste.rankChannels(inputs, taste, tagMinutes, true, now)
         val items = picks.map { it.index }.toIntArray()
         val groups = listOf(
             WATCH_AGAIN to Taste.Reason.WATCH_AGAIN,
@@ -111,7 +107,7 @@ object LiveForYou {
         }
         return Result(
             LiveSection("My Guide", items, if (groups.size > 1) groups else emptyList()),
-            Taste.ProgrammeMatcher(taste, tagMinutes, kids),
+            Taste.ProgrammeMatcher(taste, tagMinutes, true),
         )
     }
 }

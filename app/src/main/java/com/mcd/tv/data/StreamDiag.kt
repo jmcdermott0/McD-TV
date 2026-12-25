@@ -3,8 +3,6 @@ package com.mcd.tv.data
 import org.json.JSONArray
 import org.json.JSONObject
 
-// ======================= Live TV: what a stream link really answered =======================
-
 /**
  * When a live channel fails with "Input does not start with the #EXTM3U header", the provider answered the
  * stream link with something that is not a playlist. This finds out what: it asks for the same link with the

@@ -87,7 +87,7 @@ fun RdCloudScreen(nav: Nav) {
                 if (opened != null) ActionButton("Back to list", { opened = null })
             }
             if (!RealDebrid.connected) StatusText("Connect Real-Debrid in Settings first.")
-            if (status.isNotBlank()) Text(status, color = McdColors.Red, fontSize = 14.sp)
+            if (status.isNotBlank()) Text(status, color = McdColors.Accent, fontSize = 14.sp)
         }
         val item = opened
         if (item != null) {

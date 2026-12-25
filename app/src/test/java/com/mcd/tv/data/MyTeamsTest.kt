@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Favorite teams: matching a game's teams, the defaults, pinning in a league and the My Teams list. */
+/** Favorite teams: matching a game's teams, the defaults and the My Teams list. */
 class MyTeamsTest {
 
     private fun team(location: String, nick: String, abbr: String, short: String = nick) =
@@ -59,16 +59,6 @@ class MyTeamsTest {
         assertEquals(t, FavoriteTeam.parse(t.stored))
         assertNull(FavoriteTeam.parse("Phillies"))
         assertNull(FavoriteTeam.parse(":Phillies"))
-    }
-
-    @Test
-    fun favoriteGamesGoFirstInTheirLeague() {
-        val teams = FavoriteTeam.listFrom(null, "p1")
-        val a = game("a", League.NBA, celtics, team("Miami", "Heat", "MIA"))
-        val b = game("b", League.NBA, sixers, celtics)
-        val c = game("c", League.NBA, team("Utah", "Jazz", "UTA"), team("Denver", "Nuggets", "DEN"))
-        assertEquals(listOf("b", "a", "c"), MyTeams.pinned(listOf(a, b, c), teams).map { it.id })
-        assertEquals(listOf("a", "b", "c"), MyTeams.pinned(listOf(a, b, c), emptyList()).map { it.id })
     }
 
     @Test

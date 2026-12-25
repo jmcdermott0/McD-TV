@@ -10,7 +10,6 @@ import org.junit.Test
 class MultiviewTileTest {
     @Test fun firstErrorIsRetriedOnce() {
         assertEquals(MultiviewTile.Step(Phase.RETRYING, Act.RETRY_LATER), MultiviewTile.onError(Phase.PLAYING, false))
-        assertEquals(2_500L, MultiviewTile.RETRY_DELAY_MS)
     }
 
     @Test fun secondErrorInARowFails() {

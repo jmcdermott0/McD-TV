@@ -17,8 +17,7 @@ echo "=== McD-Server install $(date) ==="
 DIR="$HOME/Library/Application Support/JarvisServer"
 GUIDE="$HOME/Library/Application Support/JarvisGuide"
 WALL_COMMIT="21cb0e4e0e44a6712633c75b55e2060484b7b60a"   # jmcdermott0/McD-TV, Dec 18, 2026 (cloudflare/wall)
-fail() { echo "INSTALL FAILED: $*"; echo FAILED >"$OUT/result.txt"; exit 1; }
-rm -f "$OUT/result.txt"
+fail() { echo "INSTALL FAILED: $*"; exit 1; }
 
 [ -x "$GUIDE/node/bin/node" ] || fail "this is not McD-Server: the house guide (JarvisGuide) is not installed here"
 export PATH="$GUIDE/node/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -78,7 +77,6 @@ cp -f "$DIR/status/tvs.json" "$OUT/tv-report.json" 2>/dev/null || true
 ok=0
 for i in 1 2 3 4 5 6 7 8; do curl -fsS -m 5 http://127.0.0.1:8788/health >/dev/null 2>&1 && { ok=1; break; }; sleep 2; done
 [ "$ok" = 1 ] && echo "status page: running on port 8788" || echo "status page: not answering yet (see /tmp/com.mcd.jarvisserver.serve.log)"
-echo OK >"$OUT/result.txt"
 echo "=== done $(date) ==="
 echo
 echo "You can close this window."

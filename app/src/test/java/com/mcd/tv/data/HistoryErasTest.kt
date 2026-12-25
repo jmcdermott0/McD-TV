@@ -9,8 +9,6 @@ class HistoryErasTest {
     private fun eras(keywords: List<String>, genres: Set<Int> = setOf(18, 36), lang: String = "en", name: String = "Some Title", year: Int = 2001) =
         HistoryEras.classify(name, year, genres, keywords, lang).eras
 
-    // ---------------------------------------------------------------- marquee overrides
-
     @Test fun marqueeTitlesArePlacedByHand() {
         assertEquals(listOf(Era.FOUNDING), eras(emptyList(), name = "Young Washington", year = 2026))
         assertEquals(listOf(Era.CIVIL_WAR), eras(emptyList(), name = "Lincoln", year = 2012))
@@ -41,8 +39,6 @@ class HistoryErasTest {
         assertEquals("Young Washington", HistoryEras.MARQUEE.first { it.drama }.name)
         assertTrue(HistoryEras.MARQUEE.none { it.drama && it.eras == setOf(Era.WEST) })
     }
-
-    // ---------------------------------------------------------------- keywords
 
     @Test fun strongKeywordPlacesATitle() {
         assertEquals(Era.CIVIL_WAR, eras(listOf("American Civil War", "1860s", "Union Army")).first())
@@ -117,15 +113,11 @@ class HistoryErasTest {
         assertEquals("holocaust shoah", HistoryEras.norm("Holocaust (Shoah)"))
     }
 
-    // ---------------------------------------------------------------- shelves
-
     @Test fun rankPrefersEraFitAmericanAndVotes() {
         assertTrue(HistoryEras.rank(4, 5000, 7.5, true) > HistoryEras.rank(4, 5000, 7.5, false))
         assertTrue(HistoryEras.rank(4, 5000, 7.5, false) > HistoryEras.rank(2, 5000, 7.5, false))
         assertTrue(HistoryEras.rank(2, 50000, 7.5, false) > HistoryEras.rank(2, 500, 7.5, false))
     }
-
-    // ---------------------------------------------------------------- Ken Burns
 
     private fun credit(key: String, date: String, jobs: List<String>, votes: Int, genres: Set<Int> = setOf(99)) =
         Credit(key, key, date, genres, jobs, votes)
@@ -161,7 +153,6 @@ class HistoryErasTest {
         val pin = HistoryEras.KEN_BURNS_PINNED.single { it.name == "Henry David Thoreau" }
         assertEquals("tv", pin.type)
         assertEquals(2026, pin.year)
-        assertEquals(listOf("Who Are We?", "Being Alive", "Several More Lives to Live"), pin.episodes)
         // TMDB also lists it as a movie with more votes: the pinned series replaces that entry, nothing else moves.
         val credits = listOf(
             Credit("movie:1", "Henry David Thoreau", "2026-03-30", setOf(99), listOf("Executive Producer"), 50),

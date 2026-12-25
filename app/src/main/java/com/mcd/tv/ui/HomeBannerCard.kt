@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,13 +38,13 @@ fun HomeGameBanner(pick: HomeBanner.Pick, channelName: String, now: Long, onOpen
     ) {
         Column {
             // The cyan line on top marks it as the thing to watch now (the board's score card has the same line).
-            Box(Modifier.fillMaxWidth().height(2.dp).background(McdColors.Cyan))
+            Box(Modifier.fillMaxWidth().height(2.dp).background(McdColors.Accent))
             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             if (live) "LIVE" else "SOON",
-                            style = hudDisplayStyle(13.sp, Color(0xFF050607), 1.5.sp),
+                            style = hudDisplayStyle(13.sp, McdColors.Ink, 1.5.sp),
                             modifier = Modifier.background(if (live) McdColors.LiveRed else McdColors.Amber, HudShapeTiny).padding(horizontal = 7.dp, vertical = 1.dp),
                         )
                         Text(HomeBanner.meta(pick, channelName), style = hudLabelStyle(11.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)

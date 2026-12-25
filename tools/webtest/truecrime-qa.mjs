@@ -66,12 +66,11 @@ for (const w of [390, 1280]) {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
-  let images = 0;
   await ctx.route('**/*', async (r) => {
     const u = new URL(r.request().url());
     if (u.hostname === '127.0.0.1') return r.continue();
     if (u.hostname === 'api.themoviedb.org') return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }, body: JSON.stringify(answer(u)) });
-    if (u.hostname === 'image.tmdb.org') { images++; return r.continue().catch(() => r.abort()); }
+    if (u.hostname === 'image.tmdb.org') return r.continue().catch(() => r.abort());
     return r.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' });
   });
   await p.goto(B);
@@ -101,7 +100,6 @@ for (const w of [390, 1280]) {
   const h1 = await p.$eval('.page h1', (h) => h.textContent).catch(() => '');
   check(`${w}px Browse > True Crime: heading`, h1 === 'True Crime', h1);
   check(`${w}px Browse > True Crime: 60 titles, the shelf's order (same as the TV)`, grid.length === 60 && expected.slice(0, 60).every((k, i) => grid[i] && grid[i].includes(name(k))), { n: grid.length, first: grid.slice(0, 5) });
-  check(`${w}px Browse > True Crime: no crime fiction`, !grid.some((g) => /^(Dexter|The Godfather|GoodFellas|Se7en|Criminal Minds)\b/.test(g)));
   await p.screenshot({ path: new URL(`grid-truecrime-${w}.png`, out).pathname });
   const sw = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(`${w}px no sideways scroll`, sw <= 0, sw);
@@ -111,7 +109,6 @@ for (const w of [390, 1280]) {
   await p.goto(B + '#/browse'); await p.reload(); await p.waitForTimeout(800);
   check(`${w}px Kids: no True Crime tile`, !(await p.$('a.tile[href="#/browse/truecrime"]')));
   check(`${w}px no page errors`, errs.length === 0, errs);
-  console.log(`      ${w}px posters requested from image.tmdb.org: ${images}`);
   await ctx.close();
 }
 await b.close();

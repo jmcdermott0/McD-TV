@@ -1,7 +1,6 @@
 package com.mcd.tv.data
 
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Jarvis voice: spoken lines saved on this TV, so a line is paid for once. One MP3 per line in
@@ -12,10 +11,8 @@ object VoiceCache {
     /** Oldest files go first past this size. About 5,000 short lines. */
     const val CAP_BYTES = 40L * 1024 * 1024
 
-    fun key(model: String, voiceId: String, speed: Double, text: String): String {
-        val src = "v1|$model|$voiceId|$speed|mp3-64|$text"
-        return MessageDigest.getInstance("SHA-256").digest(src.toByteArray()).joinToString("") { "%02x".format(it) }
-    }
+    fun key(model: String, voiceId: String, speed: Double, text: String): String =
+        WallAuth.sha256Hex("v1|$model|$voiceId|$speed|mp3-64|$text")
 
     private fun file(dir: File, key: String) = File(dir, "$key.mp3")
 
@@ -26,8 +23,6 @@ object VoiceCache {
         runCatching { f.setLastModified(System.currentTimeMillis()) }
         return f
     }
-
-    fun has(dir: File, key: String): Boolean = file(dir, key).let { it.isFile && it.length() > 0L }
 
     /** Saves [bytes] for [key]: a temp file, then a rename, so a half write is never played. */
     fun put(dir: File, key: String, bytes: ByteArray): File {

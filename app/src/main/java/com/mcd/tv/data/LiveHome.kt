@@ -43,7 +43,6 @@ class HomeSide(val name: String, val short: String, val nick: String)
 /** A scheduled game (ESPN's scoreboard). [league] is a [League] name. */
 class HomeGame(
     val league: String,
-    val id: String,
     val state: String,
     val start: Long,
     val detail: String,
@@ -55,11 +54,9 @@ class HomeGame(
 /** A favorite team. [league] is a [League] name. */
 class HomeTeam(val league: String, val name: String)
 
-/** One tile. [type] "game", "team" or "net". [feeds] index the channel list, the one to play first. */
+/** One tile: a game, a favorite team or a network. [feeds] index the channel list, the one to play first. */
 class HomeTile(
-    val type: String,
     val league: String,
-    val group: String,
     val title: String,
     val sub: String,
     val badge: String,
@@ -67,7 +64,6 @@ class HomeTile(
     val mine: Boolean,
     val start: Long,
     val feeds: IntArray,
-    val team: String = "",
 )
 
 class HomeRow(val id: String, val title: String, val tiles: List<HomeTile>)
@@ -362,8 +358,6 @@ fanduel|FanDuel TV|sports||FANDUEL
         ORDER = order
     }
 
-    fun net(id: String): Net? = NETS[id]
-
     // ---------------------------------------------------------------- who a channel is
 
     private val BROADCAST = Regex("(?:^| )(ABC|CBS|NBC|FOX|CW|PBS)(?=\\d{0,2}(?: |$))")
@@ -517,7 +511,7 @@ fanduel|FanDuel TV|sports||FANDUEL
 
     /** Who a channel is. [section] is the old organizer's section, the fallback kind for a network not in the catalog. */
     fun identify(raw: String, group: String, country: String, section: String): LiveIdent {
-        val us = country == "US" || country == "" || country == LiveOrganizer.UNKNOWN_COUNTRY
+        val us = country == "US" || country == LiveOrganizer.UNKNOWN_COUNTRY
         if (!us) return LiveIdent("intl:$country", "$country channels", "intl", null, "", true)
         // A second country tag after "US:" ("US: IT| PIRATI DEI CARAIBI CHANNEL") is the channel's real country.
         val inner = US_PREFIX.replaceFirst(raw, "")
@@ -693,8 +687,8 @@ fanduel|FanDuel TV|sports||FANDUEL
     private val SPORTS_EVENT = Regex("sports event", RegexOption.IGNORE_CASE)
 
     /** A live-game listing in one of J's five leagues, as (league, away, home); home "" when no teams are named. */
-    fun gameOf(p: Programme?, leagueHint: String = ""): Triple<String, String, String>? {
-        if (p == null || p.title.isEmpty()) return null
+    fun gameOf(p: Programme, leagueHint: String = ""): Triple<String, String, String>? {
+        if (p.title.isEmpty()) return null
         val t = p.title.trim()
         if (EXCLUDED.containsMatchIn(t + " " + p.categories.joinToString(" "))) return null
         if (p.rerun || NOT_GAME.containsMatchIn(t) || NOT_GAME.containsMatchIn(p.sub) || REPLAY_DESC.containsMatchIn(p.desc)) return null
@@ -746,8 +740,7 @@ fanduel|FanDuel TV|sports||FANDUEL
     /** Topics of a programme from its categories, title and description. */
     class Topics(val docs: Boolean, val military: Boolean, val airforce: Boolean, val tech: Boolean)
 
-    fun topics(p: Programme?): Topics {
-        if (p == null) return Topics(false, false, false, false)
+    fun topics(p: Programme): Topics {
         val cats = SCIFI.replace(p.categories.joinToString(" "), "scifi")
         val text = p.title + " " + p.sub + " " + p.desc
         val all = "$text $cats"
@@ -780,7 +773,6 @@ fanduel|FanDuel TV|sports||FANDUEL
 
     private val LEAGUE_ORDER = mapOf("NFL" to 0, "NCAAF" to 1, "NBA" to 2, "MLB" to 3, "NHL" to 4)
     private val LEAGUE_LABEL = mapOf("NFL" to "NFL", "NCAAF" to "College Football", "NBA" to "NBA", "MLB" to "MLB", "NHL" to "NHL")
-    private val GAME_MINUTES = mapOf("NFL" to 210, "NCAAF" to 210, "MLB" to 180, "NBA" to 150, "NHL" to 150)
     private val LEAGUE_HINT = mapOf("nfln" to "NFL", "redzone" to "NFL", "mlbn" to "MLB", "nhln" to "NHL", "nbatv" to "NBA")
     private val EVENT_LEAGUE = mapOf(
         "EV:NFL" to "NFL", "EV:NFL SUNDAY TICKET" to "NFL", "EV:NCAAF" to "NCAAF", "EV:NBA" to "NBA", "EV:NBA LEAGUE PASS" to "NBA",
@@ -812,15 +804,12 @@ fanduel|FanDuel TV|sports||FANDUEL
 
     private class Feed(val i: Int, val live: Boolean, val net: LiveGroup, val event: Boolean = false, val cast: Boolean = false)
 
-    private class Cand(val key: String, val league: String, val away: String, val home: String) {
+    private class Cand(val league: String, val away: String, val home: String) {
         var start = 0L
-        var end = 0L
         var live = false
         var detail = ""
         var title = ""
         val feeds = ArrayList<Feed>()
-        var epg = 0
-        var espn: HomeGame? = null
         var feedList: List<Feed> = emptyList()
         var netLabel = ""
     }
@@ -841,7 +830,7 @@ fanduel|FanDuel TV|sports||FANDUEL
     ): List<HomeRow> {
         val g0 = idx.list
         val byKey = LinkedHashMap<String, Cand>()
-        fun want(league: String, a: String, b: String): Cand = byKey.getOrPut(gameKey(league, a, b)) { Cand(gameKey(league, a, b), league, a, b) }
+        fun want(league: String, a: String, b: String): Cand = byKey.getOrPut(gameKey(league, a, b)) { Cand(league, a, b) }
         fun domestic(g: LiveGroup) = !g.id.startsWith("intl:") && !g.id.startsWith("fast:") && g.id != "f:247"
 
         // ---- games: from the guide, event channels and ESPN, merged by teams
@@ -856,8 +845,8 @@ fanduel|FanDuel TV|sports||FANDUEL
                         val gm = gameOf(p, hint) ?: continue
                         val x = want(gm.first, gm.second, gm.third)
                         val live = p.start <= now && p.end > now
-                        if (live) { x.live = true; x.epg++ }
-                        if (x.start == 0L || p.start < x.start) { x.start = p.start; x.end = p.end }
+                        if (live) x.live = true
+                        if (x.start == 0L || p.start < x.start) x.start = p.start
                         if (x.title.isEmpty()) x.title = if (gm.third.isNotEmpty()) gm.second + " at " + gm.third else gm.second
                         x.feeds.add(Feed(i, live, g))
                     }
@@ -867,7 +856,7 @@ fanduel|FanDuel TV|sports||FANDUEL
                     val m = MATCHUP.find(ep.title) ?: continue
                     val x = want(lg, m.groupValues[1], m.groupValues[2])
                     val live = ep.untimed || (ep.start <= now && ep.end > now)
-                    if (x.start == 0L || ep.start < x.start) { x.start = ep.start; x.end = ep.end }
+                    if (x.start == 0L || ep.start < x.start) x.start = ep.start
                     if (live) x.live = true
                     if (x.title.isEmpty()) x.title = m.groupValues[1] + " at " + m.groupValues[2]
                     x.feeds.add(Feed(i, live, g, event = true))
@@ -879,11 +868,9 @@ fanduel|FanDuel TV|sports||FANDUEL
             val a = if (e.league == "NCAAF") e.away.short.ifEmpty { e.away.name } else e.away.name.ifEmpty { e.away.nick }
             val b = if (e.league == "NCAAF") e.home.short.ifEmpty { e.home.name } else e.home.name.ifEmpty { e.home.nick }
             val x = want(e.league, a, b)
-            x.espn = e
             x.detail = e.detail
             if (e.state == "in") x.live = true
             if (e.start != 0L) x.start = e.start
-            if (x.end == 0L) x.end = e.start + (GAME_MINUTES[e.league] ?: 180) * 60_000L
             x.title = e.away.short.ifEmpty { e.away.nick.ifEmpty { a } } + " at " + e.home.short.ifEmpty { e.home.nick.ifEmpty { b } }
             // Networks ESPN names: their feeds (the ones whose guide shows this game come first, below).
             for (c in e.casts) {
@@ -908,19 +895,19 @@ fanduel|FanDuel TV|sports||FANDUEL
             val lead = x.feedList[0]
             x.netLabel = if (lead.event) LABEL_TAIL.replaceFirst(LiveOrganizer.cleanName(chs[lead.i].name), "") else lead.net.label
         }
-        fun gameTile(x: Cand, mine: Boolean, team: String = "") = HomeTile(
-            type = "game", league = x.league, group = x.feedList[0].net.id, title = x.title,
+        fun gameTile(x: Cand, mine: Boolean) = HomeTile(
+            league = x.league, title = x.title,
             sub = LEAGUE_LABEL.getValue(x.league) + " · " + x.netLabel,
             badge = if (x.live) (if (mine) "LIVE · ★ MY TEAM" else "LIVE") + (if (x.detail.isNotEmpty()) " · " + x.detail else "") else whenCT(x.start, now),
-            live = x.live, mine = mine, start = x.start, feeds = x.feedList.map { it.i }.toIntArray(), team = team,
+            live = x.live, mine = mine, start = x.start, feeds = x.feedList.map { it.i }.toIntArray(),
         )
         val liveFirst = compareBy<HomeTile> { if (it.live) 0 else 1 }
 
         // ---- My Teams: one tile per favorite team, live games pinned first
         val myTiles = teams.map { t ->
             val x = all.filter { isMine(t, it.league, it.away, it.home) }.sortedWith(compareBy<Cand> { if (it.live) 0 else 1 }.thenBy { it.start }).firstOrNull()
-            if (x != null) gameTile(x, true, t.name)
-            else HomeTile("team", t.league, "", t.name, LEAGUE_LABEL[t.league] ?: t.league, "No game listed", false, true, Long.MAX_VALUE, IntArray(0), t.name)
+            if (x != null) gameTile(x, true)
+            else HomeTile(t.league, t.name, LEAGUE_LABEL[t.league] ?: t.league, "No game listed", false, true, Long.MAX_VALUE, IntArray(0))
         }.sortedWith(liveFirst.thenBy { it.start })
         // ---- Live Games: live now, then starting in the next 3 hours
         val lg = all.filter { it.live || it.start - now <= 3 * 3_600_000L }
@@ -946,14 +933,14 @@ fanduel|FanDuel TV|sports||FANDUEL
                 val tagged = g.net?.tags?.contains(tag) == true
                 val rank = g.net?.rank ?: 999
                 if (n == null) {
-                    if (tagged) tiles.add(Scored(HomeTile("net", "", g.id, g.label, "No guide for this channel", "", false, false, 0L, g.feeds.toIntArray()), 1, rank))
+                    if (tagged) tiles.add(Scored(HomeTile("", g.label, "No guide for this channel", "", false, false, 0L, g.feeds.toIntArray()), 1, rank))
                     continue
                 }
                 val cur = n.cur ?: continue
                 val tp = topics(cur)
                 if (!want(tp)) continue
                 val feeds = intArrayOf(n.i) + g.feeds.filter { it != n.i }
-                tiles.add(Scored(HomeTile("net", "", g.id, g.label, cur.title, "On now · until " + timeCT(cur.end), true, false, cur.start, feeds), 10 + (if (tagged) 5 else 0) + extra(tp), rank))
+                tiles.add(Scored(HomeTile("", g.label, cur.title, "On now · until " + timeCT(cur.end), true, false, cur.start, feeds), 10 + (if (tagged) 5 else 0) + extra(tp), rank))
             }
             return tiles.sortedWith { a, b ->
                 if (a.score != b.score) b.score - a.score else if (a.rank != b.rank) a.rank - b.rank else cmpLabel(a.tile.title, b.tile.title)
@@ -980,7 +967,7 @@ fanduel|FanDuel TV|sports||FANDUEL
                 if (tonight != null) { sub = tonight.title; badge = "Tonight " + timeCT(tonight.start) }
                 else if (nn.cur != null) { sub = nn.cur.title; badge = "On now · until " + timeCT(nn.cur.end); live = true }
             }
-            prime.add(HomeTile("net", "", g.id, n.label, sub.ifEmpty { "No guide for this channel" }, badge, live, false, 0L, feeds))
+            prime.add(HomeTile("", n.label, sub.ifEmpty { "No guide for this channel" }, badge, live, false, 0L, feeds))
         }
         return listOf(
             HomeRow("myteams", "My Teams", myTiles),

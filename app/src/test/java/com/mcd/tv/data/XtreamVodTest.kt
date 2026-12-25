@@ -222,13 +222,12 @@ class XtreamVodTest {
     @Test
     fun vodAuthErrorOnDirectMakesNoRelayCall() {
         val relayCalls = ArrayList<String>()
-        var diag = ""
         val e = runCatching {
             XtreamVod.downloadIndex(acct,
                 fakeApi(auth = 0, calls = ArrayList()),
                 fakeApi(movies = list("get_vod_streams"), calls = relayCalls),
                 M3u.Route.DIRECT, listOf("IPTVSmartersPro"),
-                onDiag = { diag = it }, onRoute = {})
+                onDiag = {}, onRoute = {})
         }.exceptionOrNull()
         assertTrue(e is XtreamVod.AuthRejected)
         assertTrue(relayCalls.isEmpty())
@@ -246,11 +245,10 @@ class XtreamVodTest {
         assertFalse(diag.contains("p1"))
     }
 
-    // Ranking (StreamInfo.playOrder) reads Prefs, which plain JVM tests don't have: CI failed there. The order
-    // (IPTV first) is checked by the web suite; here only what needs no Prefs.
+    // Ranking (StreamInfo.playOrder, IPTV first) has no test: it reads Prefs, which plain JVM tests don't have.
     @Test
     fun iptvSourcesAreFlaggedAndNotCam() {
-        val rd = StreamSource("Torrentio", "RD+ 2160p", "The.Irishman.2019.2160p.REMUX.mkv", null, "abc", 0, "4K", "60 GB", 60.0, 10, true)
+        val rd = StreamSource("Torrentio", "RD+ 2160p", "The.Irishman.2019.2160p.REMUX.mkv", null, "abc", 0, "4K", "60 GB", 60.0, true)
         val iptv = XtreamVod.movieSources(acct, movies()[398978]!!, null)
         assertFalse(XtreamVod.isIptv(rd))
         assertTrue(iptv.all { XtreamVod.isIptv(it) })

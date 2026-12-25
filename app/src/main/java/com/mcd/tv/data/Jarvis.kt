@@ -28,7 +28,6 @@ data class JarvisAnswer(val matches: List<JarvisMatch>, val clarify: String, val
 object Jarvis {
     private const val API_URL = "https://api.anthropic.com/v1/messages"
     private const val API_VERSION = "2023-06-01"
-    const val DEFAULT_MODEL = "claude-sonnet-5-5"
     private const val FALLBACK_MODEL = "claude-haiku-5-5"
     private const val TIMEOUT_MS = 20_000
     /** The one retry only runs when the first try failed within this time, so the wait stays short. */
@@ -125,8 +124,6 @@ object Jarvis {
         return hits.titles.distinctBy { "${it.type}:${it.id}" }.take(MAX_PLAIN).map { JarvisMatch(it, "Matches the name you typed.", 60) }
     }
 
-    // ---------------- API call ----------------
-
     /**
      * One API call with one retry: on a timeout, a dropped connection, a busy or failing server, or a reply that
      * cannot be read. A bad key is never retried. The retry is skipped when the first try already took long.
@@ -163,7 +160,7 @@ object Jarvis {
     private class RetryableException(message: String) : Exception(message)
 
     private suspend fun callOnce(key: String, q: String): JarvisRaw {
-        var model = modelOverride ?: Prefs.jarvisModel.ifBlank { DEFAULT_MODEL }
+        var model = modelOverride ?: Prefs.jarvisModel
         var withTemperature = true
         var triedFallback = false
         var triedNoTemp = false
@@ -206,7 +203,6 @@ object Jarvis {
         else -> "Jarvis could not answer that (error $code). Try describing it another way."
     }
 
-    /** The raw reply body. */
     private suspend fun post(key: String, q: String, model: String, withTemperature: Boolean): String {
         val body = JSONObject()
             .put("model", model)
@@ -221,8 +217,6 @@ object Jarvis {
             timeoutMs = TIMEOUT_MS,
         )
     }
-
-    // ---------------- TMDB lookup ----------------
 
     private suspend fun resolve(guesses: List<JarvisGuess>): List<JarvisMatch> {
         if (guesses.isEmpty()) return emptyList()

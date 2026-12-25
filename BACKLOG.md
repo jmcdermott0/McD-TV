@@ -9,44 +9,8 @@ Ranked upgrades from the October 2026 review by the four focus agents (.claude/a
 ## Done October 16
 
 - Real-Debrid name filter: RD refuses names with WEB-DL, WEB.x264, WEB.H264, HDTV.x264 or HDTV.XviD (exact case, rule of October 14, 2026) with error 35. Those sources sort last and show "May be blocked" (`RdFilter`, TV and web). A source RD refused is skipped for 6 hours. Play best source tries 8 and does not stop early: RD refuses more names than the published tags. The rule changes often: update `RdFilter.TAGS` and `RD_TAGS` together.
-
-- Real-Debrid probe (real data, see the project doc rd-probe-2026-10-16.md): since October 14, RD refuses most torrents at addMagnet (HTTP 451, error 35), clean names and tagged names alike, with the device sign-in and with a personal API token, through the relay. Some hashes are accepted (Tears of Steel). Torrents already in the account still play. The error 35 text no longer says "by its name" (TV and web).
 - Real-Debrid add throttle (real data, October 17): an addMagnet a few seconds after another add gets HTTP 451 error 35, the same answer as a blocked file, even for files RD accepts with a 26 s gap. After one fast add, allowed files stay refused for more than 30 s; 2 minutes of quiet cleared it. So many October 16 refusals were the throttle, not blocks; Paw Patrol and The Odyssey hashes are still refused with full gaps. Fix (TV `RdLimiter.kt`, web `rdSlot`/add gate): one add per 25 s per device (kept across restarts), all RD calls at most 1 per 250 ms and 120 per minute, 429 / error 34 pauses all calls (Retry-After, else 5, 15, 30 s) and Play best source stops, the torrent list is cached 60 s, sources already in the account are tried first, and only refusals after a full gap are remembered. Background Noise tries account sources plus at most 2 adds per round. Open: devices do not share the add gap (two devices adding within 25 s can still trip the throttle); the relay does not forward Retry-After (next relay deploy: forward it and expose it with Access-Control-Expose-Headers).
 - IPTV provider sources (October 18, real data): J's provider's app API has 28,795 movies and 8,602 shows, 98% with TMDB ids (string or number). Every Sources screen (TV `XtreamVod.kt` / `IptvVod.kt`, web `IV` module) now lists matching copies as "Your IPTV provider", first, and Play best source plays them before any Real-Debrid call. Index refreshes every 24 h; episode lists 6 h. Verified on J's Mac: PAW Patrol S1E1 from the provider played in IINA. The Odyssey (2026) is not in the provider. The account plays one stream at a time (max_connections 1). Live TV on the web: player apps get the provider's .ts link when it allows .ts; IINA stopped at 1:20 and replayed on .m3u8, and played on with .ts (verified on J's Mac). Not yet verified: IPTV playback and list download time on a Fire stick.
-- TV link: TVs announce their current link on the house topic ("tv_link", answer to a phone's "tv_who", at most once per 20 s; at start only when the link changed or 11 h passed). The web app finds TVs through the house (Settings > Find my TVs, and once per app open when the TV does not answer) and relinks to the same TV (device id, or a unique name). The web app also takes the house link the Control page saved in `mcdtv_tvs`, so a phone syncs with the house with no TV answering. Data behind it: the saved Fire TV link got no answer for 12 h while two TVs were active on the house topic.
-
-## Done in the October 12 overnight run
-
-- Live TV: Huntsville call signs go to Local even with "News" in the name (TV and web); a failed guide fetch retries after 90 s (the TV kept an empty guide for 6 hours); the web guide cache survives app launches (15 minutes, per playlist, no login stored); My Guide and For You use the event and game fallbacks; "Tap to play" in the web Live TV player.
-- Web app: updates wait during playback, source lookups, sign-in and the hand-off question ("Update ready. Tap to update."); service worker cache tied to BUILD with a 3 s shell timeout; Settings > Recent errors; watchlist edits queue while the TV is off; the dead Websites route is gone; shared b64u and sha helpers.
-- TV app: "Still watching?" after 3 automatic episodes; the Home hero holds still while focused; LEFT/RIGHT presses add up into one seek; HouseSync compares settings when they change (60 s fallback, 10 s after a failure) instead of every 4 s; the screen may sleep after 10 minutes paused; the update screen says leaving stops the download; one app-wide image loader (RGB565 JPEGs, bounded caches).
-- Real-Debrid: plain messages for refusals; a refused token refresh asks to reconnect and no longer clears the sign-in on every linked TV.
-- Web QA: TMDB and ntfy mocked as 200; checks for the update prompt, error log, watchlist queue, guide cache and Live TV tap to play.
-
-## Done in the October 10 agent run (commits 269f649 to e1634b4)
-
-- Live TV: West feeds keep their own guide (`gkey` / `LiveFill.guideKey`); event channels show their game as the current program; ESPN, FOX, CBS, SECN, ACCN and BTN rows with no guide show the live or next game from loaded schedules; Huntsville stations first in Local and Games. TV and web.
-- Web app: a TV that is off fails in about 6 s (`tvAlive`); "Tap to play" when the iPhone blocks autoplay; play position saved on background (hidden, pagehide, freeze); Settings > Check network.
-- TV app: R8 and resource shrinking on release; baseline profile with profileinstaller; "Try next source" when playback fails; Back returns to the row and tile on Home.
-- Follow-ups: call-sign-only stations ("WHNT News 19") land in News, not Local (change `LO.section` and `sectionFor` together); give `LiveGuide.kt` and `LiveForYou` the `LiveFill.nowNext` fallbacks; add "Tap to play" to the web Live TV player; check Live TV load time on a Fire stick; mock TMDB and ntfy as 200 in Web QA so the "OK" path of Check network is tested.
-
-## Done in the October 11 cleanup
-
-- Removed the unused account server (`server/`) and the app's Account page and its 2-minute background loop.
-- Web app: "TV online" now turns to "TV offline" when the TV stops answering; the live link to the TV reconnects after the app comes back from the background; Live TV makes 8 ESPN requests on open instead of 36; the search page no longer scrolls sideways on phones.
-- TV app: "Join my other TVs" waits 10 s between checks instead of 3 s (it could trip ntfy.sh's rate limit for the whole house).
-- Web QA in CI (`.github/workflows/web-qa.yml`, tests in `tools/webtest/`).
-- CLAUDE.md with the Netlify budget rule, and four focus agents.
-
-## Done December 23 (review items 1, 2, 3, 9, 10, 11, 15, 16)
-
-- Addresses: every address in `data/Endpoints.kt`; the QR code, install guide and update check no longer name the old GitHub account (`EndpointsTest`).
-- Netlify folders removed. The Netlify IPTV fallback was removed too and put back on December 24: the provider needed it that morning (see CLAUDE.md, "Before you remove a fallback"). Wall feed: the GitHub builder really builds every 10 minutes now, and the Wall says "Calendar last updated ..." when the feed is 45 minutes old (`WallFeedAge`).
-- Watch history and episode progress live in their own settings file (`mcdtv_history`, `HistoryStore`); the 15-second save no longer rewrites every setting, and a read parses the list only after it changed.
-- Movie buffer: 48 MB on 1 GB sticks (`VodBuffer`); other TVs unchanged.
-- A Wall TV opens Jarvis by itself when it starts (`BootStart`). An install from outside (adb, Downloader) no longer opens Jarvis; only Jarvis's own Update now does (`StartRules`).
-- Tests: updater rules on a real release answer, Multiview tile phase, join-with-a-code rules, start rules (`UpdateRulesTest`, `MultiviewTileTest`, `HouseJoinRulesTest`, `StartRulesTest`).
-- `tools/mcd-server`: Wall feed builder, TV updates over adb, status page. Written and tested as far as possible off the machine; not installed on McD-Server yet.
 
 ## Night Ops redesign: what is left (design canvas "Jarvis UI Overhaul")
 

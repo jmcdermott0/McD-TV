@@ -84,7 +84,6 @@ class SyncPolicyTest {
     @Test
     fun flushCoalescesListChanges() {
         val f = FlushPolicy()
-        assertFalse(f.pending)
         f.noteList(t0)
         f.noteList(t0 + 3_000)
         f.noteProgress(t0 + 4_000)
@@ -92,7 +91,8 @@ class SyncPolicyTest {
         assertTrue(f.due(t0 + 8_000)) // 5 s after the last change
         assertTrue(f.hasListChange)
         f.sent()
-        assertFalse(f.pending)
+        assertFalse(f.hasListChange)
+        assertFalse(f.due(t0 + 24 * 60 * min)) // both timers reset
         // Someone toggling every 4 s: sent after 30 s at most, all in one go.
         val g = FlushPolicy()
         var t = t0

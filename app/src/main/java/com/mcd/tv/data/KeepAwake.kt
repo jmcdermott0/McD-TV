@@ -55,8 +55,7 @@ interface KeepOnWindow {
  * Puts [holds] on the activity window and checks that it stays there. MainActivity calls it at each lifecycle
  * step. A rebuilt activity brings a new window: [attach] moves to it, and a late [detach] from the old one is
  * ignored. [check] runs about once a minute while the app is in front: if a hold is on but the window lost the
- * flag, it turns it back on and logs a lapse. [stopped] logs when Jarvis leaves the front while the Wall is up
- * (another app, a system screen or the screensaver covered it). Pure logic, for tests.
+ * flag, it turns it back on and logs a lapse. Pure logic, for tests.
  */
 class KeepAwakeGuard(private val holds: KeepAwake, private val log: (String) -> Unit) {
     private var window: KeepOnWindow? = null
@@ -86,13 +85,6 @@ class KeepAwakeGuard(private val holds: KeepAwake, private val log: (String) -> 
     /** Activity onResume: set the flag again in case anything changed while the app was behind. */
     fun resumed() {
         window?.keepOn = holds.on
-    }
-
-    /** Activity onStop. [changingConfig] is a rebuild, not a lapse. */
-    fun stopped(changingConfig: Boolean) {
-        if (!changingConfig && holds.has(ScreenAwake.WALL)) {
-            log("Jarvis left the front while the Wall was up. The screensaver may start.")
-        }
     }
 
     /** The self-check. True when the flag had lapsed and was put back. */

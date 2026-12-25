@@ -55,7 +55,6 @@ object WallSpotlight {
         val weekday = SimpleDateFormat("EEEE", Locale.US).format(Day.calendar(day).time)
         val nextSunday = Day.plus(today, 8 - Day.weekday(today))
         return when {
-            d <= 0 -> "Today"
             d == 1 -> "Tomorrow"
             day < nextSunday -> "This $weekday"
             day < Day.plus(nextSunday, 7) -> "Next $weekday"

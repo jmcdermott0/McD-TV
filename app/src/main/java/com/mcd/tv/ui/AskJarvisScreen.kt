@@ -187,7 +187,6 @@ fun AskJarvisScreen(nav: Nav, initial: String = "") {
     }
 }
 
-/** "JARVIS: ..." line: the label in accent Orbitron, the text in HUD white. */
 @Composable
 internal fun JarvisLine(text: String, modifier: Modifier = Modifier) {
     Text(

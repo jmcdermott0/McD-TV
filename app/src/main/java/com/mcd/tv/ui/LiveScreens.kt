@@ -1,6 +1,5 @@
 package com.mcd.tv.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,9 +68,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -135,17 +130,15 @@ fun LiveTvScreen(nav: Nav) {
 
 // ============================== Playlist browser ==============================
 
-/** Rail keys besides sections ("sec:<name>"). */
+/** Rail keys. */
 private const val KEY_SEARCH = "search"
 private const val KEY_FAV = "fav"
 private const val KEY_RECENT = "recent"
 private const val KEY_FORYOU = "foryou"
-private const val KEY_ALL = "all"
 /** What's On: the default view (data/LiveHome.kt). */
 private const val KEY_HOME = "home"
 /** All Channels A-Z: the whole playlist, one entry per network, at the bottom of the rail. */
 private const val KEY_AZ = "az"
-private const val SEC = "sec:"
 /** Live Games: one rail entry, the leagues are chips inside it. */
 private const val KEY_GAMES = "games"
 /** Live Games' My Teams chip (favorite-team games across leagues), stored in place of a league name. */
@@ -166,8 +159,7 @@ internal class FocusedChannel {
     var home by mutableStateOf(false)
 }
 
-private val InkOnWhite = McdColors.Ink
-private val StarGold = Color(0xFFFFC94D)
+internal val StarGold = Color(0xFFFFC94D)
 
 internal fun countText(n: Int): String = "%,d".format(n)
 
@@ -475,36 +467,18 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                             gamesUi.openPicker(g)
                         },
                     )
-                } else if (sel.startsWith(SEC) && index.sections.firstOrNull { SEC + it.name == sel }?.networks?.isNotEmpty() == true) {
-                    // Entertainment: one row per network, the other feeds nested under it, A to Z jumps.
-                    NetworkPane(
-                        section = index.sections.first { SEC + it.name == sel },
-                        index = index,
-                        favorites = favorites,
-                        recents = recents,
-                        favSet = favSet,
-                        guide = guide,
-                        now = now,
-                        hint = hint,
-                        lastPlayed = lastPlayed,
-                        restoreFocus = restoreFocus,
-                        onPlay = play,
-                        onMenu = toggleFavorite,
-                    )
                 } else {
-                    val section = if (sel.startsWith(SEC)) index.sections.firstOrNull { SEC + it.name == sel } else null
                     val (title, base) = when (sel) {
                         KEY_FAV -> "Favorites" to favView
                         KEY_RECENT -> "Recent" to recentItems
                         KEY_FORYOU -> "My Guide" to (forYou?.items ?: IntArray(0))
-                        KEY_ALL -> "All channels" to index.all
-                        else -> (section?.name ?: "Channels") to (section?.items ?: IntArray(0))
+                        else -> "Channels" to IntArray(0)
                     }
                     SectionPane(
                         paneKey = sel,
                         title = title,
                         base = base,
-                        subgroups = if (sel == KEY_FORYOU) forYou?.subgroups.orEmpty() else section?.subgroups ?: emptyList(),
+                        subgroups = if (sel == KEY_FORYOU) forYou?.subgroups.orEmpty() else emptyList(),
                         emptyText = if (sel == KEY_FAV) "No favorites yet. Focus a channel and press ☰ (Menu) to add it." else "No channels here.",
                         index = index,
                         favSet = favSet,
@@ -696,15 +670,11 @@ private fun MyTeamsPane(
     val first = remember { FocusRequester() }
     var firstShown by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 6.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text("MY TEAMS", style = broadcastStyle(18.sp))
-            Spacer(Modifier.width(10.dp))
-            val live = games.count { it.live }
-            Text(
-                if (live > 0) "$live live  ·  ${games.size} games this week" else "${games.size} games this week",
-                color = if (live > 0) McdColors.LiveRed else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp),
-            )
-        }
+        val live = games.count { it.live }
+        PaneHeader(
+            "MY TEAMS", if (live > 0) "$live live  ·  ${games.size} games this week" else "${games.size} games this week",
+            Modifier.padding(start = 6.dp), live = live > 0,
+        )
         LazyVerticalGrid(
             columns = GridCells.Adaptive(if (com.mcd.tv.data.Prefs.isKidsProfile) 320.dp else 380.dp),
             contentPadding = PaddingValues(start = 6.dp, end = 32.dp, top = 6.dp, bottom = 24.dp),
@@ -745,88 +715,17 @@ private fun MyTeamsPane(
     }
 }
 
-private const val CHIP_YOURS = "\u0001yours"
-
-/**
- * Entertainment by network: one row per network with its best feed, the other feeds nested under it (RIGHT opens
- * them). Networks with a favorite or recent channel come first, then US networks A to Z. Letter chips jump.
- */
+/** A Live TV pane's title with its count beside it, red while games are [live]. */
 @Composable
-private fun NetworkPane(
-    section: com.mcd.tv.data.LiveSection,
-    index: LiveIndex,
-    favorites: List<String>,
-    recents: List<String>,
-    favSet: Set<String>,
-    guide: Map<String, List<Programme>>,
-    now: Long,
-    hint: FocusedChannel,
-    lastPlayed: String?,
-    restoreFocus: FocusRequester,
-    onPlay: (IntArray, Int) -> Unit,
-    onMenu: (Channel) -> Unit,
-) {
-    // Ordered when the pane opens: starring a channel here does not move rows under the remote.
-    val personal = remember(section, index) { LiveOrganizer.personalize(section.networks, index.channels, favorites, recents) }
-    val ordered = personal.first
-    val pinned = personal.second
-    val letters = remember(ordered) { ordered.groupBy { LiveOrganizer.letterOf(index.names[it.primary]) }.toSortedMap() }
-    // null = all networks, CHIP_YOURS = pinned ones, else a letter.
-    var chip by rememberSaveable(section.name) { mutableStateOf<String?>(null) }
-    // The network whose other feeds are open under it (its key).
-    var openKey by rememberSaveable(section.name) { mutableStateOf<String?>(null) }
-    val shown = when (val c = chip) {
-        null -> ordered
-        CHIP_YOURS -> ordered.take(pinned)
-        else -> letters[c] ?: ordered
-    }
-    val byPrimary = remember(shown) { HashMap<Int, com.mcd.tv.data.LiveNetwork>().also { m -> shown.forEach { m[it.primary] = it } } }
-    val (list, nested) = remember(shown, openKey) {
-        val out = ArrayList<Int>(shown.size + 8)
-        val alt = HashSet<Int>()
-        for (net in shown) {
-            out.add(net.primary)
-            if (net.key == openKey) for (k in 1 until net.feeds.size) { out.add(net.feeds[k]); alt.add(net.feeds[k]) }
-        }
-        out.toIntArray() to alt
-    }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text(section.name.uppercase(), style = broadcastStyle(18.sp))
-            Spacer(Modifier.width(10.dp))
-            Text(
-                "${countText(ordered.size)} networks  ·  ${countText(section.count)} channels",
-                color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp),
-            )
-        }
-        LazyRow(
-            contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(key = "\u0001all") { ActionButton("All  ${countText(ordered.size)}", { chip = null }, primary = chip == null) }
-            if (pinned > 0) item(key = CHIP_YOURS) { ActionButton("★ Yours  $pinned", { chip = CHIP_YOURS }, primary = chip == CHIP_YOURS) }
-            items(letters.keys.toList(), key = { it }) { l -> ActionButton(l, { chip = l }, primary = chip == l) }
-        }
-        // Keyed by chip: each list starts at the top. Opening a network's feeds keeps the list and its focus.
-        androidx.compose.runtime.key(section.name, chip) {
-            ChannelGrid(
-                list, index, favSet, guide, now, hint, lastPlayed, restoreFocus, onPlay, onMenu,
-                feeds = { i -> byPrimary[i]?.alternates ?: 0 },
-                feedsOpen = { i -> byPrimary[i]?.key == openKey },
-                nested = { i -> i in nested },
-                onFeeds = { i ->
-                    val k = byPrimary[i]?.key
-                    if (k != null) {
-                        openKey = if (openKey == k) null else k
-                        hint.feedsOpen = openKey == k
-                    }
-                },
-            )
-        }
+internal fun PaneHeader(title: String, sub: String, modifier: Modifier = Modifier, live: Boolean = false) {
+    Row(modifier.padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+        Text(title, style = broadcastStyle(18.sp))
+        Spacer(Modifier.width(10.dp))
+        Text(sub, color = if (live) McdColors.LiveRed else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
     }
 }
 
-/** A section (or Favorites / Recent / All): optional sub-group chips above the channel grid. */
+/** Favorites, Recent or My Guide: optional sub-group chips above the channel grid. */
 @Composable
 private fun SectionPane(
     paneKey: String,
@@ -849,11 +748,7 @@ private fun SectionPane(
     val current = subgroups.firstOrNull { it.label == chip }
     val shown = current?.items ?: base
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text(title.uppercase(), style = broadcastStyle(18.sp))
-            Spacer(Modifier.width(10.dp))
-            Text("${countText(shown.size)} channels", color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
-        }
+        PaneHeader(title.uppercase(), "${countText(shown.size)} channels")
         if (subgroups.isNotEmpty()) {
             LazyRow(
                 contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
@@ -922,7 +817,7 @@ private fun SearchPane(
             onValueChange = { query = it },
             singleLine = true,
             textStyle = TextStyle(color = McdColors.White, fontSize = 18.sp),
-            cursorBrush = SolidColor(McdColors.Red),
+            cursorBrush = SolidColor(McdColors.Accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = false),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                 onSearch = { toResults() }, onDone = { toResults() }, onNext = { toResults() }, onGo = { toResults() },
@@ -985,7 +880,7 @@ internal fun ChannelGrid(
     onPlay: (IntArray, Int) -> Unit,
     onMenu: (Channel) -> Unit,
     firstFocus: FocusRequester? = null,
-    // Entertainment's networks: other feeds of a row's network, whether they are open, rows that are such a feed.
+    // All Channels A-Z: other feeds of a row's network, whether they are open, rows that are such a feed.
     feeds: (Int) -> Int = { 0 },
     feedsOpen: (Int) -> Boolean = { false },
     nested: (Int) -> Boolean = { false },
@@ -1002,7 +897,6 @@ internal fun ChannelGrid(
         columns = GridCells.Fixed(1),
         state = gridState,
         contentPadding = PaddingValues(start = 6.dp, end = 32.dp, top = 8.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         // Coming in from the rail (now taller with the Games block) lands on the first card while the grid is at
         // the top, not on whichever row happens to line up with the rail entry.
@@ -1051,8 +945,6 @@ internal fun ChannelGrid(
         }
     }
 }
-
-private val LiveCardShape = HudShape
 
 /**
  * One channel in a section list: logo, name (gold star on favorites), then NOW: title, "8:00 PM to 9:00 PM"
@@ -1114,7 +1006,6 @@ private fun LiveChannelListRow(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            // Channel name.
             Column(Modifier.width(170.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -1145,9 +1036,7 @@ private fun LiveChannelListRow(
                     }
                     Text(if (cur.untimed) "Live event" else "${guideTime(cur.start)} to ${guideTime(cur.end)}", color = McdColors.Muted, fontSize = 12.sp, maxLines = 1)
                     if (!cur.untimed) {
-                        Box(Modifier.padding(top = 4.dp).fillMaxWidth(0.9f).height(3.dp).background(McdColors.Line.copy(alpha = 0.5f))) {
-                            Box(Modifier.fillMaxWidth(programmeProgress(cur, now)).height(3.dp).background(McdColors.Accent))
-                        }
+                        ProgrammeBar(cur, now, McdColors.Line.copy(alpha = 0.5f), Modifier.padding(top = 4.dp).fillMaxWidth(0.9f))
                     }
                 } else {
                     val msg = when {
@@ -1158,7 +1047,6 @@ private fun LiveChannelListRow(
                     Text(msg, color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)
                 }
             }
-            // Up next.
             if (next != null) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.width(190.dp)) {
@@ -1167,89 +1055,6 @@ private fun LiveChannelListRow(
                 }
             }
         }
-    }
-}
-
-/**
- * Channel card: logo centered on a dark tile, clean name and what's on now underneath, a thin progress bar
- * and a gold star on favorites. Menu (☰) toggles the favorite; so does a long press where the remote supports it.
- */
-@Composable
-private fun LiveChannelCard(
-    ch: Channel,
-    name: String,
-    favorite: Boolean,
-    guide: Map<String, List<Programme>>,
-    now: Long,
-    onClick: () -> Unit,
-    onMenu: () -> Unit,
-    onFocused: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val cur = remember(guide, ch.url, now / 60_000L) { LiveFill.nowNext(ch, guide, now).first }
-    Column(modifier) {
-        HudCard(
-            onClick = onClick,
-            onLongClick = onMenu,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .onFocusChanged { onFocused(it.isFocused) }
-                .onPreviewKeyEvent { e ->
-                    if (e.key == Key.Menu) {
-                        if (e.type == KeyEventType.KeyUp) onMenu()
-                        true
-                    } else {
-                        false
-                    }
-                },
-        ) { _ ->
-            Box(Modifier.fillMaxSize()) {
-                if (ch.logo != null) {
-                    AsyncImage(
-                        model = ch.logo,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
-                    )
-                } else {
-                    Text(
-                        name,
-                        style = broadcastStyle(15.sp),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.Center).padding(8.dp),
-                    )
-                }
-                if (favorite) {
-                    Text("★", color = StarGold, fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 8.dp, vertical = 3.dp))
-                }
-                if (cur != null) LiveBadge(Modifier.align(Alignment.TopStart).padding(7.dp))
-                if (cur != null) {
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(McdColors.Line.copy(alpha = 0.5f))) {
-                        Box(Modifier.fillMaxWidth(programmeProgress(cur, now)).height(3.dp).background(McdColors.Accent))
-                    }
-                }
-            }
-        }
-        Text(
-            name,
-            color = McdColors.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        // Always present (even blank) so every grid row has the same height.
-        Text(
-            if (cur != null) cur.title else "",
-            color = McdColors.Muted,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -1296,7 +1101,7 @@ private fun KeyHint(keyLabel: String, action: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             keyLabel,
-            color = InkOnWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            color = McdColors.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(HudShapeTiny).background(McdColors.Accent).padding(horizontal = 6.dp, vertical = 1.dp),
         )
         Spacer(Modifier.width(6.dp))
@@ -1356,9 +1161,7 @@ private fun LiveWideCard(ch: Channel, guide: Map<String, List<Programme>>, onCli
                 }
                 LiveBadge(Modifier.align(Alignment.TopStart).padding(7.dp))
                 if (cur != null) {
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(McdColors.Line.copy(alpha = 0.5f))) {
-                        Box(Modifier.fillMaxWidth(programmeProgress(cur, now)).height(3.dp).background(McdColors.Accent))
-                    }
+                    ProgrammeBar(cur, now, McdColors.Line.copy(alpha = 0.5f), Modifier.align(Alignment.BottomStart).fillMaxWidth())
                 }
             }
         }
@@ -1394,7 +1197,7 @@ private fun CatalogList(nav: Nav, cat: LiveCatalog) {
 }
 
 @Composable
-private fun LiveItemRow(item: LiveItem, onClick: () -> Unit) {
+private fun LiveSurface(onClick: () -> Unit, content: @Composable () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -1402,7 +1205,12 @@ private fun LiveItemRow(item: LiveItem, onClick: () -> Unit) {
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
         shape = ClickableSurfaceDefaults.shape(HudShape),
         border = hudSurfaceBorder(),
-    ) {
+    ) { content() }
+}
+
+@Composable
+private fun LiveItemRow(item: LiveItem, onClick: () -> Unit) {
+    LiveSurface(onClick) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(item.poster, item.name, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 64.dp, height = 40.dp))
             Spacer(Modifier.width(16.dp))
@@ -1428,14 +1236,7 @@ fun LiveChannelScreen(nav: Nav, item: LiveItem) {
             is Load.Ok -> if (r.value.isEmpty()) StatusText("No playable streams right now. Live events usually list streams shortly before they start.")
             else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(r.value) { s ->
-                    Surface(
-                        onClick = { nav.push(Screen.Player(s.url!!, item.name, headers = s.headers)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ClickableSurfaceDefaults.colors(containerColor = McdColors.Card, focusedContainerColor = McdColors.NavyLight),
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-                        shape = ClickableSurfaceDefaults.shape(HudShape),
-        border = hudSurfaceBorder(),
-                    ) {
+                    LiveSurface({ nav.push(Screen.Player(s.url!!, item.name, headers = s.headers)) }) {
                         Column(Modifier.padding(12.dp)) {
                             Text(s.name, style = broadcastStyle(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (s.title.isNotBlank()) Text(s.title.replace("\n", "  "), color = McdColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

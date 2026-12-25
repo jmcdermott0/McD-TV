@@ -171,7 +171,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        ScreenAwake.guard.stopped(isChangingConfigurations)
         com.mcd.tv.data.WallRecorder.stopped(this, isChangingConfigurations)
         super.onStop()
     }
@@ -221,7 +220,8 @@ class MainActivity : ComponentActivity() {
         }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         com.mcd.tv.data.IptvVod.init(this)
         com.mcd.tv.ui.AppImages.install(this)
-        if (intent?.getBooleanExtra("qa_mode", false) == true) { LocalWeb.qaMode = true; Prefs.qaMode = true }
+        val qaMode = intent?.getBooleanExtra("qa_mode", false) == true
+        if (qaMode) { LocalWeb.qaMode = true; Prefs.qaMode = true }
         // Automated QA launch: no profile picker, the last used profile is used.
         com.mcd.tv.ui.ProfileStart.skip = intent?.hasExtra("qa") == true
         // The home-network setup page (port 8642) normally runs only while Phone & Computer Setup is open
@@ -247,7 +247,7 @@ class MainActivity : ComponentActivity() {
             // "history:kenburns", "history:era:civilwar": one History shelf's See all grid.
             val shelf = screenExtra.substringAfter(":")
             Screen.BrowseGrid("history", shelf, com.mcd.tv.ui.historyShelfLabel(shelf))
-        } else if (screenExtra.startsWith("playnext:") && intent?.getBooleanExtra("qa_mode", false) == true) {
+        } else if (screenExtra.startsWith("playnext:") && qaMode) {
             // Automated QA only: "playnext:<video url>" plays it as S1E1 of a test show whose next episode is known,
             // so the run can show the Play next card at the file's credits chapter.
             com.mcd.tv.data.PlayNextQa.on = true
@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
                 screenExtra.substringAfter(":"), "QA Show  S1E1",
                 com.mcd.tv.data.PlayMeta("tv", com.mcd.tv.data.PlayNextQa.TMDB_ID, "QA Show", null, null, 1, 1), "tt0000000",
             )
-        } else if (screenExtra.startsWith("captions:") && intent?.getBooleanExtra("qa_mode", false) == true) {
+        } else if (screenExtra.startsWith("captions:") && qaMode) {
             // Automated QA only: "captions:<video url>" plays a test file through the source-list path, with the addon
             // subtitles in "--es qa_subs '<url>|<lang>;<url>|<lang>'", so the run can check the English default.
             val subs = (intent?.getStringExtra("qa_subs") ?: "").split(";").mapNotNull { p ->
@@ -265,7 +265,7 @@ class MainActivity : ComponentActivity() {
             val link = screenExtra.substringAfter(":")
             val src = com.mcd.tv.data.StreamSource(
                 addon = "QA", name = "QA", title = "QA Captions", url = link, infoHash = null, fileIdx = null,
-                quality = "1080p", sizeText = "", sizeGb = 0.0, seeders = null, cached = true, subtitles = subs,
+                quality = "1080p", sizeText = "", sizeGb = 0.0, cached = true, subtitles = subs,
             )
             Screen.Player(link, intent?.getStringExtra("qa_title") ?: "QA Captions", queue = com.mcd.tv.data.SourceQueue.put(listOf(src)), queuePos = 0)
         } else if (screenExtra.startsWith("person:")) {
@@ -297,15 +297,14 @@ class MainActivity : ComponentActivity() {
         }
         // Automated QA only: "--ez qa_mode true --es qa_watched 'movie|The Irishman|2019'" marks a title watched,
         // so the emulator run can prove the History hub looks the same whatever a profile watched.
-        val qaWatched = intent?.getStringExtra("qa_watched") ?: ""
-        if (qaWatched.isNotBlank() && intent?.getBooleanExtra("qa_mode", false) == true) {
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
-                runCatching { com.mcd.tv.data.HistoryHub.qaWatch(qaWatched) }
+        if (qaMode) {
+            intent?.getStringExtra("qa_watched")?.takeIf { it.isNotBlank() }?.let { watched ->
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching { com.mcd.tv.data.HistoryHub.qaWatch(watched) }
+                }
             }
-        }
-        // Automated QA only: "--ei qa_day 20261028" makes Picked for <name> use that day, so the run can compare two days;
-        // "--es qa_list 'movie|603|The Matrix'" puts a title on the active profile's My List (Home's My List row).
-        if (intent?.getBooleanExtra("qa_mode", false) == true) {
+            // "--ei qa_day 20261028" makes Picked for <name> use that day, so the run can compare two days;
+            // "--es qa_list 'movie|603|The Matrix'" puts a title on the active profile's My List (Home's My List row).
             intent?.getIntExtra("qa_day", 0)?.takeIf { it > 0 }?.let { com.mcd.tv.data.Recommender.qaDay = it }
             // "--ei qa_holiday_day 20261201" sets the date Holiday mode uses (season and shelf order).
             intent?.getIntExtra("qa_holiday_day", 0)?.takeIf { it > 0 }?.let { com.mcd.tv.data.HolidayHub.qaDay = it }
@@ -315,8 +314,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        // Rebuilt while the Wall was up: open the Wall again. This wins over a deep link, because a rebuilt
-        // activity gets its first launch intent again, which is old news by then.
         // A rebuild gets its old launch intent again, so the Wall wins there. After Jarvis ended in front, a fresh
         // launch with its own deep link wins; a plain launch (the Fire TV home screen) opens the Wall again.
         val rebuilt = savedInstanceState?.getBoolean(WALL_UP) == true
@@ -377,12 +374,12 @@ private fun App(startScreen: Screen? = null, quiet: Boolean = false) {
     // Wall mode: the screen stays on for as long as the Wall is anywhere in the back stack, also while a title
     // opened from the phone plays on top of it. Held here, not in WallScreen, so no other screen can clear it.
     val wallUp = stack.contains(Screen.Wall)
-    val wallCtx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     DisposableEffect(wallUp) {
         val hold = if (wallUp) ScreenAwake.holds.acquire(ScreenAwake.WALL) else null
         // A beat on each change, so a Wall closed with BACK is never taken for a lost one.
         com.mcd.tv.data.WallRecorder.beat()
-        if (wallUp) com.mcd.tv.data.WallRecorder.checkSleepSettings(wallCtx)
+        if (wallUp) com.mcd.tv.data.WallRecorder.checkSleepSettings(ctx)
         onDispose {
             hold?.release()
             com.mcd.tv.data.WallRecorder.beat()
@@ -391,7 +388,6 @@ private fun App(startScreen: Screen? = null, quiet: Boolean = false) {
 
     // A new version is out: open "Update Jarvis" once per launch, on the Home screen (never mid-movie).
     // Skipped in the automated QA run, which drives screens itself.
-    val ctx = androidx.compose.ui.platform.LocalContext.current
     // Checks right after start, then every 6 hours for as long as the app runs (Fire TVs keep it in memory).
     LaunchedEffect(Unit) {
         if (com.mcd.tv.data.Prefs.qaMode || com.mcd.tv.ui.ProfileStart.skip) return@LaunchedEffect
@@ -406,7 +402,6 @@ private fun App(startScreen: Screen? = null, quiet: Boolean = false) {
         // Each new version is offered once (the next Home visit after it is found).
         if (update != null && com.mcd.tv.data.Updater.promptedFor != update.code && stack.last() == Screen.Home && !com.mcd.tv.data.Prefs.qaMode) {
             com.mcd.tv.data.Updater.promptedFor = update.code
-            com.mcd.tv.data.Updater.promptShown = true
             stack.add(Screen.Update)
         }
     }
@@ -496,7 +491,7 @@ private fun ScreenContent(screen: Screen, nav: Nav, isOnlyEntry: Boolean) {
         is Screen.Taste -> com.mcd.tv.ui.TasteScreen(nav, s.profile)
         Screen.JoinHouse -> com.mcd.tv.ui.JoinHouseScreen(nav)
         Screen.ConnectPhone -> com.mcd.tv.ui.ConnectPhoneScreen(nav)
-        Screen.Wall -> com.mcd.tv.ui.WallScreen(nav)
+        Screen.Wall -> com.mcd.tv.ui.WallScreen()
         Screen.WallPhotos -> com.mcd.tv.ui.WallPhotosScreen(nav)
         Screen.PhoneSetup -> PhoneSetupScreen(nav)
         Screen.RdConnect -> RdConnectScreen(nav)
@@ -551,7 +546,6 @@ private fun ScreenContent(screen: Screen, nav: Nav, isOnlyEntry: Boolean) {
                 }
                 val stepDown = if (nextSource == null || s.stepped) null else reSource
                 val notice = if (s.stepped) com.mcd.tv.data.QualityFallback.NOTICE else null
-                val startMs = s.startMs
                 // Movies take the episode player only when Settings > Playback > Credits card for movies is on.
                 val movieCard = m != null && m.type == "movie" && androidx.compose.runtime.remember { com.mcd.tv.data.PlayNextStore.movieCard }
                 if (m != null && (next != null || movieCard)) {
@@ -560,7 +554,7 @@ private fun ScreenContent(screen: Screen, nav: Nav, isOnlyEntry: Boolean) {
                         url = s.url, title = s.title, meta = m, headers = s.headers,
                         onNext = next ?: {}, onCancel = { nav.back() }, onSleep = { nav.back() },
                         nextSource = nextSource, sourceKey = sourceKey,
-                        qualityLabel = label, onStepDown = stepDown, startPositionMs = startMs, startNotice = notice,
+                        qualityLabel = label, onStepDown = stepDown, startPositionMs = s.startMs, startNotice = notice,
                         next = if (next != null) nextEp else com.mcd.tv.data.NextEpisode.None,
                         subtitles = subs,
                     )
@@ -568,7 +562,7 @@ private fun ScreenContent(screen: Screen, nav: Nav, isOnlyEntry: Boolean) {
                     PlayerScreen(
                         url = s.url, title = s.title, meta = m, onEnded = next, headers = s.headers, onSleep = { nav.back() },
                         nextSource = nextSource, onBack = { nav.back() }, sourceKey = sourceKey,
-                        qualityLabel = label, onStepDown = stepDown, startPositionMs = startMs, startNotice = notice,
+                        qualityLabel = label, onStepDown = stepDown, startPositionMs = s.startMs, startNotice = notice,
                         subtitles = subs,
                     )
                 }

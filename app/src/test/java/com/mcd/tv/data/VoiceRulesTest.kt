@@ -18,8 +18,6 @@ class VoiceRulesTest {
         video: Boolean = false, kids: Boolean = false, lastWall: Long = 0L,
     ) = VoicePolicy.Ctx(now, hour, key, on, off, video, kids, lastWall)
 
-    // ---------------- policy ----------------
-
     @Test
     fun noKeyMeansSilentForEveryKind() {
         VoiceKind.entries.forEach { k -> assertEquals(VoicePolicy.Skip.NO_KEY, VoicePolicy.skip(k, now + 60_000, ctx(key = false))) }
@@ -67,8 +65,6 @@ class VoiceRulesTest {
         assertEquals(listOf("ask", "briefing", "reminders", "still", "sleep", "test"), VoiceKind.entries.map { it.key })
     }
 
-    // ---------------- words ----------------
-
     @Test
     fun cleanRemovesTagsAndCapsLength() {
         assertEquals("Hello there, sir.", VoiceLines.clean("  Hello [laughs]   there, sir. ".replace("[laughs]", "")))
@@ -89,7 +85,6 @@ class VoiceRulesTest {
 
     @Test
     fun fixedAndReminderLines() {
-        assertEquals("Still watching, sir?", VoiceLines.STILL_WATCHING)
         assertEquals("Pardon me. Soccer practice starts in 15 minutes.", VoiceLines.headsUp("  Soccer   practice "))
         assertEquals("A reminder: Essay 3 is due tomorrow.", VoiceLines.dueSoon(listOf("Essay 3")))
         assertEquals("A reminder: due tomorrow are Essay 3, Quiz 2 and Lab.", VoiceLines.dueSoon(listOf("Essay 3", "Quiz 2", "Lab", "Lab")))
@@ -134,8 +129,6 @@ class VoiceRulesTest {
         assertFalse(VoiceLines.briefing(f, today, 7, Day.plus(today, 31), "Sam").contains("Sam"))
     }
 
-    // ---------------- cache ----------------
-
     @Test
     fun cacheKeyChangesWithVoiceModelSpeedAndText() {
         val k = VoiceCache.key("s2.1-pro", "v1", 1.1, "Hello")
@@ -163,14 +156,11 @@ class VoiceRulesTest {
             assertNull(VoiceCache.get(dir, key))
             VoiceCache.put(dir, key, ByteArray(1000) { 1 })
             assertEquals(1000L, VoiceCache.get(dir, key)?.length())
-            assertTrue(VoiceCache.has(dir, key))
             assertFalse(File(dir, "$key.tmp").exists())
         } finally {
             dir.deleteRecursively()
         }
     }
-
-    // ---------------- service request ----------------
 
     @Test
     fun requestBodyAndHeaders() {

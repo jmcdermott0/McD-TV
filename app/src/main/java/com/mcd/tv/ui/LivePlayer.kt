@@ -106,10 +106,13 @@ private val guideTimeFormat: DateFormat by lazy { DateFormat.getTimeInstance(Dat
 /** "8:00 PM" (device locale). Main thread only. */
 internal fun guideTime(ms: Long): String = guideTimeFormat.format(Date(ms))
 
-/** 0..1 through a programme, for the progress bar. */
-internal fun programmeProgress(p: Programme, now: Long): Float {
-    val len = (p.end - p.start).coerceAtLeast(1L)
-    return ((now - p.start).toFloat() / len).coerceIn(0f, 1f)
+/** A thin bar showing how far through a programme it is. */
+@Composable
+internal fun ProgrammeBar(p: Programme, now: Long, track: Color, modifier: Modifier) {
+    val part = ((now - p.start).toFloat() / (p.end - p.start).coerceAtLeast(1L)).coerceIn(0f, 1f)
+    Box(modifier.height(3.dp).background(track)) {
+        Box(Modifier.fillMaxWidth(part).height(3.dp).background(McdColors.Accent))
+    }
 }
 
 /**
@@ -318,7 +321,7 @@ private fun ChannelOverlay(
             .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$number", style = broadcastStyle(30.sp, McdColors.Red))
+            Text("$number", style = broadcastStyle(30.sp, McdColors.Accent))
             Spacer(Modifier.width(14.dp))
             AsyncImage(ch.logo, name, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 84.dp, height = 52.dp))
             Spacer(Modifier.width(14.dp))
@@ -337,9 +340,7 @@ private fun ChannelOverlay(
                 color = McdColors.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(4.dp))
-            Box(Modifier.fillMaxWidth().height(3.dp).background(McdColors.White.copy(alpha = 0.2f))) {
-                Box(Modifier.fillMaxWidth(programmeProgress(cur, now)).height(3.dp).background(McdColors.Red))
-            }
+            ProgrammeBar(cur, now, McdColors.White.copy(alpha = 0.2f), Modifier.fillMaxWidth())
             if (cur.desc.isNotBlank()) {
                 Text(cur.desc, color = McdColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
@@ -354,7 +355,7 @@ private fun ChannelOverlay(
         Spacer(Modifier.height(10.dp))
         Text(
             (if (favorite) "★ Favorite" else "☆ Favorite") + "  (Menu ☰ to change)    ▲ ▼ " + if (feedsOf != null) "other feeds" else "change channel",
-            color = if (favorite) McdColors.RedBright else McdColors.Muted,
+            color = if (favorite) McdColors.AccentBright else McdColors.Muted,
             fontSize = 12.sp,
         )
     }

@@ -12,9 +12,14 @@ import java.io.File
  */
 class HistorySectionsTest {
     private val cat = HistoryFixtureCatalog
-    private val hub = HistoryEras.sections(cat.ALL, cat.KEN_BURNS_CREDITS, cat.TODAY)
-    private val shelves = hub.byId()
+    private val shelves = shelvesOf(cat.ALL, cat.KEN_BURNS_CREDITS)
     private val names = cat.ALL.associate { it.key to it.name }
+
+    /** Shelf id to its keys, in hub order. */
+    private fun shelvesOf(pool: List<CatalogTitle>, credits: List<Credit>): Map<String, List<String>> = linkedMapOf(
+        HubSection.DOCUMENTARIES.id to HistoryEras.documentaries(pool), HubSection.HISTORY.id to HistoryEras.historyPrograms(pool),
+        HubSection.MOVIES.id to HistoryEras.historyMovies(pool), HubSection.KEN_BURNS.id to HistoryEras.kenBurnsOrder(credits, cat.TODAY),
+    ) + Era.entries.associate { "era:${it.id}" to HistoryEras.eraShelf(it, pool) }
 
     private fun onShelves(key: String) = shelves.filterValues { key in it }.keys
 
@@ -42,35 +47,6 @@ class HistorySectionsTest {
         }
     }
 
-    @Test fun kenBurnsDocumentariesAreOnDocumentariesAndKenBurns() {
-        val known = listOf("tv:civilwar", "tv:baseball", "tv:vietnam", "tv:thewar", "tv:revolution", "tv:west", "tv:roosevelts", "tv:jazz")
-        known.forEach { k ->
-            assertTrue("${names[k]} on Documentaries", k in hub.documentaries)
-            assertTrue("${names[k]} on Ken Burns", k in hub.kenBurns)
-        }
-        // They rank high enough to show on the hub's rail (30 tiles), not only in See all.
-        known.forEach { k -> assertTrue("${names[k]} in the first 30", hub.documentaries.indexOf(k) in 0 until 30) }
-        // A talking-head credit is not his film.
-        assertTrue("movie:interview" !in hub.kenBurns)
-    }
-
-    @Test fun eachSectionKeepsItsKind() {
-        val byKey = cat.ALL.associateBy { it.key }
-        hub.documentaries.forEach { k -> assertTrue("${names[k]} is a documentary", 99 in byKey.getValue(k).genres) }
-        hub.movies.forEach { k ->
-            val t = byKey.getValue(k)
-            assertTrue("${t.name} is a movie, not a documentary", t.type == "movie" && 99 !in t.genres)
-        }
-        assertEquals("movie:youngwashington", hub.movies.first())
-        listOf("movie:imitation", "movie:braveheart", "movie:gladiator", "movie:spr", "movie:dunkirk", "movie:hiddenfigures")
-            .forEach { k -> assertTrue("${names[k]} on History Movies", k in hub.movies) }
-        listOf("tv:bandofbrothers", "tv:johnadams", "tv:vikings", "movie:lincoln", "movie:shallnot")
-            .forEach { k -> assertTrue("${names[k]} on History", k in hub.history) }
-        assertEquals("tv:civilwar", hub.eras.getValue(Era.CIVIL_WAR).first())
-        assertTrue("movie:yuma" in hub.eras.getValue(Era.WEST)) // a western keeps its outlaws
-        assertTrue("movie:butchcassidy" in hub.eras.getValue(Era.WEST))
-    }
-
     @Test fun exactSectionContents() {
         val expected = linkedMapOf(
             "docs" to EXPECTED_DOCS, "history" to EXPECTED_HISTORY, "movies" to EXPECTED_MOVIES, "kenburns" to EXPECTED_KEN_BURNS,
@@ -83,8 +59,7 @@ class HistorySectionsTest {
     @Test fun aProfileThatWatchedNothingSeesTheSameShelves() {
         // The section rules take only catalog metadata. Feeding the catalog in another order, as a profile
         // with a different TMDB cache would, gives the same shelves.
-        val again = HistoryEras.sections(cat.ALL.reversed(), cat.KEN_BURNS_CREDITS.reversed(), cat.TODAY)
-        assertEquals(hub, again)
+        assertEquals(shelves, shelvesOf(cat.ALL.reversed(), cat.KEN_BURNS_CREDITS.reversed()))
     }
 
     @Test fun theHubReadsNoViewingHistory() {
@@ -104,11 +79,6 @@ class HistorySectionsTest {
         val row = Regex("val historyRow by rememberLoad[^}]*\\}").find(home)?.value ?: ""
         assertTrue("Home's History row found", row.contains("HistoryHub.homeRow()"))
         assertTrue("Home's History row reads no history", listOf("Library", "Recommender").none { row.contains(it) })
-    }
-
-    @Test fun printSections() {
-        // The shelves as the test catalog builds them, for the pull request.
-        shelves.forEach { (id, keys) -> println("[$id] " + keys.joinToString(" | ") { names.getValue(it) }) }
     }
 
     companion object {

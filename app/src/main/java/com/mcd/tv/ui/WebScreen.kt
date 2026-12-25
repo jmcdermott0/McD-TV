@@ -206,7 +206,6 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
             web.destroy()
         }
     }
-    LaunchedEffect(Unit) { withFrameNanos { }; runCatching { focus.requestFocus() } }
     LaunchedEffect(Unit) { delay(7000); showHelp = false }
     LaunchedEffect(toast) { if (toast.isNotBlank()) { delay(2500); toast = "" } }
     LaunchedEffect(showBar) {
@@ -281,17 +280,15 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
             }
             drawPath(p, McdColors.White)
             drawPath(p, Color.Black, style = Stroke(width = 3f))
-            drawCircle(McdColors.Red, radius = 4f, center = cursor)
+            drawCircle(McdColors.Accent, radius = 4f, center = cursor)
         }
 
-        // Title strip.
         Text(
             title, color = McdColors.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.TopCenter).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
                 .padding(horizontal = 12.dp, vertical = 3.dp),
         )
 
-        // First-open help.
         if (showHelp && !showBar) {
             Text(
                 "Arrows: move  •  OK: click  •  ⏪ ⏩: page up/down  •  ⏯: watch the page's video in the Jarvis player  •  ≡ Menu: toolbar  •  Back: previous page",
@@ -306,7 +303,7 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
                 "▶  Video found: press ⏯ Play/Pause to watch it in the Jarvis player (or ≡ Menu)",
                 color = McdColors.Ink, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
-                    .background(McdColors.Red, HudShape).padding(horizontal = 16.dp, vertical = 10.dp),
+                    .background(McdColors.Accent, HudShape).padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
 
@@ -318,7 +315,6 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
             )
         }
 
-        // Toolbar (Menu button).
         if (showBar) {
             Column(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()

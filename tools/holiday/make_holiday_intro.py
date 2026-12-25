@@ -53,8 +53,6 @@ def add(sig, at, pan=0.0):
     """Mixes a mono sound in at time `at`, panned -1 (left) to 1 (right) with equal power."""
     i = int(round(at * SR))
     n = min(len(sig), N - i)
-    if n <= 0:
-        return
     a = (pan + 1) * np.pi / 4
     L[i:i + n] += np.cos(a) * sig[:n]
     R[i:i + n] += np.sin(a) * sig[:n]
@@ -239,11 +237,8 @@ n = int(SR * LENGTH)
 L, R = L[:n], R[:n]
 tt = np.arange(n) / SR
 fade = np.clip((FADE_TO - tt) / (FADE_TO - FADE_FROM), 0, 1) ** 1.5
-fade[:int(SR * FADE_FROM)] = 1.0
 L *= fade
 R *= fade
-L[-int(SR * 0.05):] *= np.linspace(1, 0, int(SR * 0.05))
-R[-int(SR * 0.05):] *= np.linspace(1, 0, int(SR * 0.05))
 
 # Level: about as loud as the original intro's sound, peaks at -1 dBFS. A soft knee above 0.7 rounds off
 # the few transient peaks instead of turning the whole track down.

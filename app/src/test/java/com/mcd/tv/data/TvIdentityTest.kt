@@ -1,8 +1,6 @@
 package com.mcd.tv.data
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TvIdentityTest {
@@ -11,8 +9,6 @@ class TvIdentityTest {
         // J's Office TV (real model, Oct 18 2026). The maker rule would say the same, but the model is the record.
         assertEquals("Fire TV", TvIdentity.platform("Amazon", "AFTHY7ABBA"))
         assertEquals("Fire TV", TvIdentity.platform("", " afthy7abba "))
-        assertTrue(TvIdentity.modelKnown("AFTHY7ABBA"))
-        assertFalse(TvIdentity.modelKnown("AFTMM"))
     }
 
     @Test
@@ -31,8 +27,6 @@ class TvIdentityTest {
         assertEquals("", TvIdentity.cleanLabel("   "))
         assertEquals("Fire TV", TvIdentity.displayName("", "Fire TV"))
         assertEquals("The Wall", TvIdentity.displayName("The Wall", "Fire TV"))
-        assertEquals("Office TV (Fire TV)", TvIdentity.listName("Office TV", "Fire TV"))
-        assertEquals("Google TV", TvIdentity.listName("", "Google TV"))
         assertEquals("TV", TvIdentity.displayName("", ""))
     }
 }

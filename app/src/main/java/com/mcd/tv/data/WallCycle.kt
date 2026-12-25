@@ -25,9 +25,7 @@ object WallCycle {
         val stays = parts.getOrNull(1)?.toIntOrNull()
         if (every == null || every !in EVERY) return parse(DEFAULT)
         if (every == 0) return Cycle(0, 0)
-        val s2 = if (stays != null && stays in STAYS) stays else 1
-        // The calendar never stays longer than half the gap, so photos always lead.
-        return Cycle(every, s2.coerceAtMost(every / 2))
+        return Cycle(every, if (stays != null && stays in STAYS) stays else 1)
     }
 
     /** The value to store: always a known pair. */
@@ -43,23 +41,4 @@ object WallCycle {
     fun label(c: Cycle): String =
         if (c.every <= 0) "Calendar never shows on its own"
         else "Calendar every ${if (c.every == 60) "hour" else "${c.every} min"} for ${c.stays} min"
-
-    /** The next setting in the TV Settings button: steps through the gaps, keeps the stay time. */
-    fun next(c: Cycle): Cycle {
-        val i = EVERY.indexOf(c.every)
-        val every = EVERY[(i + 1) % EVERY.size]
-        return parse("$every/${if (c.stays > 0) c.stays else 1}")
-    }
-
-    /** The next stay time in the TV Settings button. */
-    fun nextStays(c: Cycle): Cycle {
-        if (c.every <= 0) return c
-        val i = STAYS.indexOf(c.stays)
-        // Skip stay times that are too long for this gap.
-        for (k in 1..STAYS.size) {
-            val s = STAYS[(i + k) % STAYS.size]
-            if (s <= c.every / 2) return Cycle(c.every, s)
-        }
-        return c
-    }
 }

@@ -180,7 +180,6 @@ fun SettingsScreen(nav: Nav) {
 
     TabPage(nav, NavTab.Settings, autoFocus = false) {
         Row(Modifier.fillMaxSize().onFocusChanged { pageHasFocus = it.hasFocus }.padding(start = Space.XXL, end = Space.XXL, top = Space.S)) {
-            // ---- Rail
             Column(
                 Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState())
                     .onPreviewKeyEvent { e ->
@@ -202,7 +201,6 @@ fun SettingsScreen(nav: Nav) {
             Spacer(Modifier.width(Space.L))
             Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = Space.S).background(McdColors.Line.copy(alpha = 0.45f)))
             Spacer(Modifier.width(Space.L))
-            // ---- Content
             val cat = focus.category
             key(cat, tick) {
                 val ctx = SettingsCtx(
@@ -221,13 +219,13 @@ fun SettingsScreen(nav: Nav) {
                     Text(cat.title.uppercase(), style = broadcastStyle(SettingsType.Title), modifier = Modifier.padding(start = Space.L, bottom = Space.S))
                     when (cat) {
                         SettingsCategory.Updates -> UpdatesCategory(ctx)
-                        SettingsCategory.ThisTv -> ThisTvCategory(ctx) { tick++ }
-                        SettingsCategory.Profiles -> ProfilesCategory(ctx) { tick++ }
-                        SettingsCategory.Playback -> PlaybackCategory(ctx) { tick++ }
-                        SettingsCategory.Sources -> SourcesCategory(ctx) { tick++ }
-                        SettingsCategory.Wall -> WallCategory(ctx) { tick++ }
-                        SettingsCategory.Network -> NetworkCategory(ctx) { tick++ }
-                        SettingsCategory.About -> AboutCategory(ctx) { tick++ }
+                        SettingsCategory.ThisTv -> ThisTvCategory(ctx)
+                        SettingsCategory.Profiles -> ProfilesCategory(ctx)
+                        SettingsCategory.Playback -> PlaybackCategory(ctx)
+                        SettingsCategory.Sources -> SourcesCategory(ctx)
+                        SettingsCategory.Wall -> WallCategory(ctx)
+                        SettingsCategory.Network -> NetworkCategory(ctx)
+                        SettingsCategory.About -> AboutCategory(ctx)
                     }
                 }
                 SideEffect { rowCounts[cat] = ctx.count }
@@ -263,8 +261,6 @@ private fun ToggleRow(h: RowHandle, label: String, value: String?, initial: Bool
     var on by remember { mutableStateOf(initial) }
     SettingsRow(label, { on = !on; save(on) }, h.modifier, value = value, end = RowEnd.Toggle, toggled = on)
 }
-
-// ============================== categories ==============================
 
 @Composable
 private fun UpdatesCategory(ctx: SettingsCtx) {
@@ -314,13 +310,12 @@ private fun UpdatesCategory(ctx: SettingsCtx) {
 }
 
 @Composable
-private fun ThisTvCategory(ctx: SettingsCtx, changed: () -> Unit) {
+private fun ThisTvCategory(ctx: SettingsCtx) {
     ctx.begin()
     val platform = remember { HouseSync.platform() }
     fun saveLabel(text: String) {
         val clean = TvIdentity.cleanLabel(text)
         if (clean != Prefs.tvLabel) { Prefs.tvLabel = clean; HouseSync.onLabelChanged() }
-        changed()
     }
     SettingsSection("Name", first = true)
     DialogRow(ctx, ctx.row(), "TV name", Prefs.tvLabel.ifBlank { "Not set. Phones show \"$platform\"." }, RowEnd.Edit) {
@@ -367,7 +362,6 @@ private fun ThisTvCategory(ctx: SettingsCtx, changed: () -> Unit) {
             "Replace the Jarvis voice key", "Paste or type the new key, then Done. Leave it empty to keep the saved key.", "", 200,
         ) { t ->
             if (t.isNotBlank()) { Prefs.voiceKey = t.trim(); com.mcd.tv.data.Voice.statusNow() }
-            changed()
         }
     }
     ToggleRow(ctx.row(), "Jarvis voice on this TV", "Spoken lines. Each one also shows on screen. Quiet from 11 PM to 6 AM.", Prefs.voiceOn) {
@@ -384,7 +378,6 @@ private fun ThisTvCategory(ctx: SettingsCtx, changed: () -> Unit) {
     DialogRow(ctx, ctx.row(), "Volume", volumes[Prefs.VOICE_VOLUMES.indexOf(Prefs.voiceVolume).coerceAtLeast(0)], RowEnd.Change) {
         SettingsDialog.Choice("Jarvis voice volume", volumes, Prefs.VOICE_VOLUMES.indexOf(Prefs.voiceVolume).coerceAtLeast(0)) { i ->
             Prefs.voiceVolume = Prefs.VOICE_VOLUMES[i]
-            changed()
         }
     }
     val briefTimes = (12..22).map { it * 30 } // 6:00 to 11:00
@@ -392,7 +385,6 @@ private fun ThisTvCategory(ctx: SettingsCtx, changed: () -> Unit) {
     DialogRow(ctx, ctx.row(), "Morning briefing time", briefLabel(Prefs.voiceBriefAt) + " on the Wall", RowEnd.Change) {
         SettingsDialog.Choice("Morning briefing time", briefTimes.map(::briefLabel), briefTimes.indexOf(Prefs.voiceBriefAt).coerceAtLeast(0)) { i ->
             Prefs.voiceBriefAt = briefTimes[i]
-            changed()
         }
     }
     SettingsRow(
@@ -404,7 +396,7 @@ private fun ThisTvCategory(ctx: SettingsCtx, changed: () -> Unit) {
 }
 
 @Composable
-private fun ProfilesCategory(ctx: SettingsCtx, changed: () -> Unit) {
+private fun ProfilesCategory(ctx: SettingsCtx) {
     ctx.begin()
     SettingsSection("Who's watching", first = true)
     SettingsRow("Watching now", { ctx.nav.push(Screen.Profiles) }, ctx.row().modifier, value = "${Prefs.activeProfileName}. Press OK to switch.")
@@ -415,7 +407,6 @@ private fun ProfilesCategory(ctx: SettingsCtx, changed: () -> Unit) {
         DialogRow(ctx, ctx.row(), name, slot, RowEnd.Edit) {
             SettingsDialog.Edit("Rename $name", "$slot. Up to 20 letters. Press Done to save. Back cancels.", name, 20) { t ->
                 if (t.isNotBlank()) Prefs.setProfileName(id, t.trim())
-                changed()
             }
         }
     }
@@ -430,7 +421,7 @@ private fun ProfilesCategory(ctx: SettingsCtx, changed: () -> Unit) {
 }
 
 @Composable
-private fun PlaybackCategory(ctx: SettingsCtx, changed: () -> Unit) {
+private fun PlaybackCategory(ctx: SettingsCtx) {
     ctx.begin()
     val rd by rememberLoad(Prefs.rdAccessToken) { if (RealDebrid.connected) RealDebrid.accountSummary() else "Not connected" }
     SettingsSection("Real-Debrid", first = true)
@@ -486,9 +477,7 @@ private fun PlaybackCategory(ctx: SettingsCtx, changed: () -> Unit) {
     SettingsNote("Used when a file has no credits chapter and Jarvis has not learned the show yet.")
     ToggleRow(ctx.row(), "Credits card for movies", "Shows Done or Keep watching when a movie's credits chapter starts.", PlayNextStore.movieCard) { PlayNextStore.movieCard = it }
     val playLog = remember { PlayNextStore.log().take(5) }
-    if (playLog.isNotEmpty()) {
-        playLog.forEach { e -> SettingsRow(e.title, {}, ctx.row().modifier, value = e.line(), end = RowEnd.None) }
-    }
+    playLog.forEach { e -> SettingsRow(e.title, {}, ctx.row().modifier, value = e.line(), end = RowEnd.None) }
     SettingsNote("Watch credits on a learned card makes Jarvis learn that show again.")
 
     SettingsSection("Source list")
@@ -513,13 +502,13 @@ private fun PlaybackCategory(ctx: SettingsCtx, changed: () -> Unit) {
                 "Disconnect Real-Debrid?",
                 "Cached sources stop working on this TV until you connect again. Linked TVs share this sign-in.",
                 "Disconnect",
-            ) { Prefs.clearRealDebrid(); changed() }
+            ) { Prefs.clearRealDebrid() }
         }
     }
 }
 
 @Composable
-private fun SourcesCategory(ctx: SettingsCtx, changed: () -> Unit) {
+private fun SourcesCategory(ctx: SettingsCtx) {
     ctx.begin()
     val c = LocalContext.current
     val addons by rememberLoad { Prefs.addonUrls.map { u -> runCatching { Addons.manifest(u).name }.getOrDefault(u.take(40)) } }
@@ -612,7 +601,7 @@ private fun SourcesCategory(ctx: SettingsCtx, changed: () -> Unit) {
             SettingsRow(s.channel, {}, ctx.row().modifier, value = s.summary() + (if (s.decoder.isNotBlank()) ". Decoder: ${s.decoder}" else ""), end = RowEnd.None)
         }
         DialogRow(ctx, ctx.row(), "Clear Live TV health", "Forget how these channels played.", RowEnd.None, danger = true) {
-            SettingsDialog.Confirm("Clear Live TV health?", "Jarvis forgets the channel notes on this TV.", "Clear") { LiveStats.clear(); changed() }
+            SettingsDialog.Confirm("Clear Live TV health?", "Jarvis forgets the channel notes on this TV.", "Clear") { LiveStats.clear() }
         }
     }
 
@@ -635,7 +624,7 @@ private fun SourcesCategory(ctx: SettingsCtx, changed: () -> Unit) {
 }
 
 @Composable
-private fun WallCategory(ctx: SettingsCtx, changed: () -> Unit) {
+private fun WallCategory(ctx: SettingsCtx) {
     ctx.begin()
     SettingsNote(
         if (Wall.configured) "Photo frame and family calendar. Turn on Open in Wall on start on the wall TV."
@@ -664,10 +653,9 @@ private fun WallCategory(ctx: SettingsCtx, changed: () -> Unit) {
             }
         }
         if (cycle.every > 0) {
-            val stays = WallCycle.STAYS.filter { it <= cycle.every / 2 }
             DialogRow(ctx, ctx.row(), "The calendar stays for", "${cycle.stays} min", RowEnd.Change) {
-                SettingsDialog.Choice("The calendar stays for", stays.map { if (it == 1) "1 minute" else "$it minutes" }, stays.indexOf(cycle.stays)) { i ->
-                    Wall.setCycle("${cycle.every}/${stays[i]}")
+                SettingsDialog.Choice("The calendar stays for", WallCycle.STAYS.map { if (it == 1) "1 minute" else "$it minutes" }, WallCycle.STAYS.indexOf(cycle.stays)) { i ->
+                    Wall.setCycle("${cycle.every}/${WallCycle.STAYS[i]}")
                 }
             }
         }
@@ -676,7 +664,7 @@ private fun WallCategory(ctx: SettingsCtx, changed: () -> Unit) {
 }
 
 @Composable
-private fun NetworkCategory(ctx: SettingsCtx, changed: () -> Unit) {
+private fun NetworkCategory(ctx: SettingsCtx) {
     ctx.begin()
     SettingsSection("Phone link", first = true)
     InfoRow("Control page link", Relay.status)
@@ -690,7 +678,7 @@ private fun NetworkCategory(ctx: SettingsCtx, changed: () -> Unit) {
 }
 
 @Composable
-private fun AboutCategory(ctx: SettingsCtx, changed: () -> Unit) {
+private fun AboutCategory(ctx: SettingsCtx) {
     ctx.begin()
     val now = remember { System.currentTimeMillis() }
     SettingsSection("Jarvis", first = true)
@@ -713,7 +701,7 @@ private fun AboutCategory(ctx: SettingsCtx, changed: () -> Unit) {
             )
         }
         DialogRow(ctx, ctx.row(), "Clear recent errors", "Start a fresh list.", RowEnd.None, danger = true) {
-            SettingsDialog.Confirm("Clear recent errors?", "The list starts empty again.", "Clear") { RecentErrors.clear(); changed() }
+            SettingsDialog.Confirm("Clear recent errors?", "The list starts empty again.", "Clear") { RecentErrors.clear() }
         }
     }
 }
@@ -775,7 +763,6 @@ fun PhoneSetupScreen(nav: Nav) {
 /**
  * Add/remove Wall photos from a phone, reachable anytime from Settings > Wall > Wall photos.
  * The photos themselves live on the wall server; this screen just hands the phone the link.
- * Back returns to Settings (normal back stack).
  */
 @Composable
 fun WallPhotosScreen(nav: Nav) {

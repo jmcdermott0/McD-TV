@@ -30,7 +30,6 @@ class QualityFallbackTest {
         assertEquals("", w.check(41_000))
         w.onBuffering(60_000)
         assertEquals("stalls", w.check(60_000))
-        assertEquals("stalls", w.reason)
     }
 
     @Test
@@ -92,14 +91,6 @@ class QualityFallbackTest {
         w.onBuffering(50_000)
         assertEquals("long_stall", w.check(58_000))
         assertTrue(w.fired)
-    }
-
-    @Test
-    fun samplesCountFromTheStart() {
-        val w = StallWatch(0)
-        w.sample(0, 5e6, 10e6)
-        w.sample(3_000, 5e6, 10e6)
-        assertEquals("very_slow", w.check(3_000))
     }
 
     // ---------------------------------------------------------------- estimator, bitrate, up-front memory, log
@@ -253,7 +244,7 @@ class QualityFallbackTest {
 
     // ---------------------------------------------------------------- on-demand 1080p source
 
-    private fun src(name: String, url: String) = StreamSource("Addon", name, "Movie", url, null, null, "", "", 0.0, null, true)
+    private fun src(name: String, url: String) = StreamSource("Addon", name, "Movie", url, null, null, "", "", 0.0, true)
 
     @Test
     fun picks1080SourceAfterTheCurrentOneFirst() {
