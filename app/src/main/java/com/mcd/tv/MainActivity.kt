@@ -219,6 +219,7 @@ class MainActivity : ComponentActivity() {
             addAction(android.content.Intent.ACTION_SCREEN_ON)
         }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         com.mcd.tv.data.IptvVod.init(this)
+        com.mcd.tv.data.LiveListCache.file = java.io.File(filesDir, "live_list.txt")
         com.mcd.tv.ui.AppImages.install(this)
         val qaMode = intent?.getBooleanExtra("qa_mode", false) == true
         if (qaMode) { LocalWeb.qaMode = true; Prefs.qaMode = true }
