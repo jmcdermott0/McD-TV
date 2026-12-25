@@ -1966,6 +1966,7 @@ const LV = (() => {
   /** Guides the rows need: one feed per catalog network, plus Philadelphia's station for the broadcast networks. */
   function wantHomeGuides() {
     if (!st.xt || !st.idx) return;
+    byKeys(recents()).slice(0, 10).forEach((i) => want(st.list[i].sid));
     const pri = { sports: 0, local: 1, docs: 2, news: 3, ent: 4, movies: 5 };
     const nets = st.idx.list.filter((g) => g.net).sort((a, b) => (pri[a.kind] ?? 9) - (pri[b.kind] ?? 9) || a.net.rank - b.net.rank);
     for (const g of nets) {
@@ -1989,6 +1990,12 @@ const LV = (() => {
     return `<button class="lh-tile${t.live ? " live" : ""}${t.mine ? " mine" : ""}" type="button" data-act="lvtile" data-row="${esc(r)}" data-n="${n}"${t.feeds.length ? "" : " disabled"}>
       <span class="lh-badge">${esc(t.badge || "")}&#8203;</span><b>${esc(t.title)}</b><small>${esc(t.sub)}</small>
       <span class="lh-feeds">${logo}${t.feeds.length > 1 ? ` ${t.feeds.length} feeds` : ""}</span></button>`;
+  }
+  /** The channels last watched on this phone, one tap away. */
+  function recentHtml() {
+    const ix = byKeys(recents()).slice(0, 10); if (!ix.length) return "";
+    return `<section class="lh-row" data-row="recent"><h2>Recently watched</h2><div class="lh-strip">${ix.map((i) => { const p = nowOn(i), ch = st.list[i];
+      return `<button class="lh-tile" type="button" data-act="live" data-idx="${i}"><span class="lh-badge">${p ? "ON NOW" : ""}&#8203;</span><b>${esc(p ? p.title : ch.name)}</b><small>${esc(p ? ch.name : "")}</small></button>`; }).join("")}</div></section>`;
   }
   function azRow(g) {
     const open = view.open === g.id, f = favs();
@@ -2020,7 +2027,7 @@ const LV = (() => {
     const d = $("#lvAZ", g);
     if (d) d.addEventListener("toggle", () => { if (view.azOpen !== d.open) { view.azOpen = d.open; drawHome(true); } });
     watchRows(g); wantFirst(g); wantHomeGuides();
-    $$("#lvChips .chip").forEach((b) => b.classList.toggle("on", !view.q && b.dataset.sec === view.sec));
+    paintChips();
   }
   function drawGrid(keepScroll) {
     const g = $("#lvGrid"), more = $("#lvMore"); if (!g) return;
@@ -2033,12 +2040,19 @@ const LV = (() => {
     g.innerHTML = idx.length ? `<div class="lv-list">${idx.slice(0, end).map((i) => row(i, f)).join("")}</div>`
       : `<p class="muted">${view.q ? "No channels match." : view.sec === "Favorites" ? "No favorite channels yet. Tap &#9734; next to a channel to add it, here or on the TV (&#9776; on the remote)." : view.sec === "Recent" ? "Channels you watch show up here." : "No channels here."}</p>`;
     if (keepScroll) window.scrollTo(0, y);
-    const cc = counts();
-    $$("#lvChips .chip").forEach((b) => { const n = b.querySelector("span+span"); if (n && b.dataset.sec in cc) n.textContent = (cc[b.dataset.sec] || 0).toLocaleString(); });
     more.classList.toggle("hidden", end >= idx.length);
     watchRows(g);
     wantFirst(g);
-    $$("#lvChips .chip").forEach((b) => b.classList.toggle("on", !view.q && b.dataset.sec === view.sec));
+    paintChips();
+  }
+  function paintChips() {
+    const c = counts();
+    $$("#lvChips .chip").forEach((b) => {
+      const s = b.dataset.sec, n = b.querySelector("span+span");
+      b.classList.toggle("on", !view.q && s === view.sec);
+      if (n && s in c) n.textContent = (c[s] || 0).toLocaleString();
+      if (s === "Recent") b.classList.toggle("hidden", !c.Recent);
+    });
   }
   function render(v) {
     if (st.status === "none") {
@@ -2068,7 +2082,7 @@ const LV = (() => {
     v.innerHTML = `<div class="page"><h1>Live TV</h1><p class="muted${st.note ? "" : " hidden"}" id="lvNote" role="status">${esc(st.note || "")}</p>
       ${stale ? `<div class="panel" id="lvStale" style="margin-bottom:12px"><h2>Connect this phone to your house</h2><p class="muted">So favorites and lists come from every TV, not just one: on any TV go to Settings &gt; Network &gt; Connect a phone, then type its code in this app's Settings &gt; House and devices.</p></div>` : ""}
       <div class="lv-wrap">
-      <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].filter((s) => s === "Favorites" || c[s]).map((s) => `<button class="chip" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${L.emoji} ${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
+      <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].map((s) => `<button class="chip${s === "Favorites" || c[s] ? "" : " hidden"}" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${L.emoji} ${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
       <div><div class="lv-tools"><input id="lvQ" type="search" placeholder="Search channels" autocomplete="off" enterkeyhint="search" aria-label="Search channels" value="${esc(view.q)}"></div>
       <div id="lvGrid"></div><div class="more"><button class="btn hidden" id="lvMore" data-act="livemore">Show more</button></div></div></div></div>`;
     let t = 0;
@@ -2172,7 +2186,7 @@ const LV = (() => {
     const picked = st.list && st.list[i]; if (!picked) return;
     feeds = Array.isArray(feeds) && feeds.length > 1 && feeds.includes(i) ? feeds.slice(0, 80) : null;
     let ch = picked;
-    noteRecent(ch);
+    noteRecent(ch); paintChips();
     // The browser can't play this channel (provider blocks browsers, or an http stream on this https page):
     // hand it to the player app, named the way the provider accepted for the channel list.
     if (st.ext || mixedBlocked(ch.url)) {
@@ -2353,7 +2367,7 @@ const LV = (() => {
     const b = $("#lvPlayer");
     if (PLAYER.stop) { const s = PLAYER.stop; PLAYER.stop = null; try { s(); } catch {} }
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
-    if (b) b.remove();
+    if (b) { b.remove(); homeSoon(); } // Recently watched has a new first tile
     document.body.style.overflow = "";
   }
   function reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; }
