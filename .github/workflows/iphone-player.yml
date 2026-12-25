@@ -8,7 +8,7 @@ jobs:
   iphone:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-15, macos-26] }
+      matrix: { mac: [macos-26, macos-15] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -34,12 +34,7 @@ jobs:
           openssl x509 -req -in r.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out cert.pem -days 30 -extfile e.txt 2>/dev/null
           xcrun simctl keychain $UDID add-root-cert ca.pem
           python3 tools/iphone/https.py $IP > out/https.txt 2>&1 &
-          W="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/WebClips/A1B2C3D4E5F60718293A4B5C6D7E8F90.webclip"; mkdir -p "$W"
-          python3 - "$W/Info.plist" $IP <<'PY'
-          import plistlib, sys
-          plistlib.dump({'FullScreen': True, 'IconIsPrecomposed': False, 'IconIsScreenShotBased': False, 'Title': 'JarvisTest', 'URL': f'https://{sys.argv[2]}:8443/', 'Orientations': 0, 'ScenelessBackgroundLaunch': False, 'WebClipStatusBarStyle': 'UIWebClipStatusBarStyleDefault'}, open(sys.argv[1], 'wb'))
-          PY
-          xcrun simctl shutdown $UDID; xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID | tail -1
+          echo "$IP" > /tmp/ip.txt
           brew install xcodegen > /dev/null 2>&1; cd tools/iphone/ui; xcodegen -q
           xcodebuild test -project T.xcodeproj -scheme T -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO > /tmp/shots/xcode.txt 2>&1; echo "xcode $?"; grep -E "RESULT|error:" /tmp/shots/xcode.txt | head -40
           echo "--- provider saw"; cut -c1-230 /tmp/shots/provider.log | awk '{print $2,$3,$4,substr($0,index($0,"ua="),90)}' | sort | uniq -c | sort -rn | head -40; cp -r /tmp/shots "$GITHUB_WORKSPACE/out/"

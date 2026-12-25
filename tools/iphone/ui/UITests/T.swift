@@ -1,25 +1,36 @@
 import XCTest
-/// Opens Jarvis's stand-in page from its Home Screen icon and taps each way of playing. Pictures and what is on screen go to /tmp/shots.
+/// Adds the page to the Home Screen the way a person does, opens it from the icon, plays a channel, and looks for every way back.
 final class T: XCTestCase {
-    func snap(_ n: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/shots/\(n).png")) }
-    func tree(_ n: String, _ a: XCUIApplication) { try? a.debugDescription.write(toFile: "/tmp/shots/\(n).txt", atomically: true, encoding: .utf8) }
+    let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard"), web = XCUIApplication(bundleIdentifier: "com.apple.webapp"), saf = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    var n = 0
+    func note(_ s: String) { print("RESULT \(s)") }
+    func snap(_ t: String, _ a: XCUIApplication? = nil) { n += 1; let f = String(format: "/tmp/shots/%02d-%@", n, t); try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: f + ".png")); if let a { try? a.debugDescription.write(toFile: f + ".txt", atomically: true, encoding: .utf8) } }
+    @discardableResult func tap(_ a: XCUIApplication, _ names: [String], _ wait: Double = 5) -> Bool {
+        let p = NSPredicate(format: "label IN %@ OR identifier IN %@", names, names), end = Date().addingTimeInterval(wait)
+        repeat { for q in [a.buttons, a.cells, a.menuItems, a.staticTexts, a.otherElements] { let m = q.matching(p); for i in 0..<min(m.count, 4) { let e = m.element(boundBy: i); if e.isHittable { e.tap(); return true } } }; usleep(400_000) } while Date() < end
+        return false
+    }
+    func here() -> Bool { let t = web.staticTexts.matching(NSPredicate(format: "label CONTAINS 'standalone'")).firstMatch; if t.exists && t.isHittable { note("  Jarvis page: \(t.label)"); return true }; return false }
     func testAll() {
-        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard"), web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
-        XCUIDevice.shared.press(.home); sleep(2); snap("0-home"); tree("0-home", sb)
-        for way in ["LIVE", "BLANK", "MP4", "MKV", "TS"] {
-            web.terminate(); XCUIDevice.shared.press(.home); sleep(2)
-            var icon = sb.icons["JarvisTest"]
-            for _ in 0..<4 where !icon.isHittable { sb.swipeLeft(); sleep(1); icon = sb.icons["JarvisTest"] }
-            guard icon.exists else { print("RESULT \(way): no icon"); snap("\(way)-noicon"); tree("noicon", sb); return }
-            icon.tap(); sleep(5)
-            let b = web.descendants(matching: .any)[way]
-            print("RESULT \(way): page open \(b.waitForExistence(timeout: 15))"); snap("\(way)-1-page")
-            if !b.exists { tree("\(way)-page", web); continue }
-            b.firstMatch.tap(); sleep(12); snap("\(way)-2-open"); tree("\(way)-open", web)
-            sleep(12); snap("\(way)-3-later")
-            print("RESULT \(way): web app still in front \(web.state == .runningForeground)")
-            for d in ["Done", "Close", "Back"] { let x = web.buttons[d].firstMatch; if x.exists && x.isHittable { x.tap(); sleep(3); print("RESULT \(way): pressed \(d), page back \(b.exists && b.isHittable)"); break } }
-            snap("\(way)-4-after")
+        continueAfterFailure = true
+        let ip = (try! String(contentsOfFile: "/tmp/ip.txt", encoding: .utf8)).trimmingCharacters(in: .whitespacesAndNewlines)
+        saf.launch(); sleep(4); saf.open(URL(string: "https://\(ip):8443/")!); sleep(8); snap("safari", saf)
+        if !tap(saf, ["ShareButton", "Share"], 3) { tap(saf, ["MoreMenuButton", "More", "PageFormatMenuButton", "Page Menu"], 3); sleep(1); snap("more", saf); note("share \(tap(saf, ["Share", "ShareButton"], 4))") }
+        sleep(3); snap("share", saf)
+        if !tap(saf, ["Add to Home Screen"], 2) { tap(saf, ["View More", "More", "Show More"], 2); for _ in 0..<4 { if tap(saf, ["Add to Home Screen"], 1) { break }; saf.swipeUp() } }
+        sleep(3); snap("add", saf); note("added \(tap(saf, ["Add"], 4) || tap(sb, ["Add"], 2))"); sleep(4)
+        for way in ["LIVE", "BLANK"] {
+            web.terminate(); XCUIDevice.shared.press(.home); sleep(3); let icon = sb.icons["JarvisTest"]
+            for _ in 0..<4 where !(icon.exists && icon.isHittable) { sb.swipeLeft(); sleep(1) }
+            guard icon.exists else { note("no icon"); snap("noicon", sb); return }
+            icon.tap(); sleep(6); snap("\(way)-page", web); note("\(way) start \(here())")
+            guard web.buttons[way].waitForExistence(timeout: 5) else { note("no button"); return }
+            web.buttons[way].tap(); sleep(10); snap("\(way)-playing", web)
+            web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap(); sleep(1); snap("\(way)-after-tap", web)
+            note("\(way) buttons on screen: " + web.buttons.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.label }.joined(separator: ", "))
+            if tap(web, ["Done", "Close", "Back", "Close Video"], 1) { sleep(3); snap("\(way)-after-done", web); note("\(way) Done/Close -> back \(here())") }
+            if !here() { web.coordinate(withNormalizedOffset: .init(dx: 0.0, dy: 0.7)).press(forDuration: 0.05, thenDragTo: web.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.7))); sleep(3); snap("\(way)-after-swipe", web); note("\(way) edge swipe -> back \(here())") }
+            if !here() { XCUIDevice.shared.press(.home); sleep(2); web.activate(); sleep(3); snap("\(way)-reopened", web); note("\(way) leave and reopen -> back \(here())") }
         }
     }
 }
