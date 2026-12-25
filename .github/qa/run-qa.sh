@@ -10,6 +10,10 @@ FAILED=0
 
 adb install -r app/build/outputs/apk/release/app-release.apk && pass "APK installs" || fail "APK installs"
 adb logcat -c
+# The whole run's log, for the crash and freeze checks at the end. The steps below clear the log many times, so a
+# reader that starts here keeps every line. It starts again if adb drops it.
+( while true; do adb logcat -v threadtime -T 1 >> qa-out/logcat-all.txt 2>/dev/null; sleep 1; done ) &
+LOG_READER=$!
 
 # 1) Launch with intro, then home.
 adb shell am start -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true
@@ -722,10 +726,15 @@ fi
 
 # 5) Crash check.
 adb logcat -d > qa-out/logcat.txt
-if grep -q "ANR in com.mcd.tv" qa-out/logcat.txt; then fail "No freezes (ANR)"; grep -A 15 "ANR in com.mcd.tv" qa-out/logcat.txt > qa-out/anr.txt; else pass "No freezes (ANR)"; fi
-if grep -q "FATAL EXCEPTION" qa-out/logcat.txt; then
+kill "$LOG_READER" 2>/dev/null; pkill -f "adb logcat -v threadtime" 2>/dev/null
+# Proof that the reader covered the run: it must hold lines from Jarvis's first launch (the intro).
+if grep -q "HolidayIntro" qa-out/logcat-all.txt; then pass "Crash check covers the whole run"; else fail "Crash check covers the whole run"; fi
+cat qa-out/logcat.txt >> qa-out/logcat-all.txt # the last lines, in case the reader missed them
+if grep -q "ANR in com.mcd.tv" qa-out/logcat-all.txt; then fail "No freezes (ANR)"; grep -A 15 "ANR in com.mcd.tv" qa-out/logcat-all.txt > qa-out/anr.txt; else pass "No freezes (ANR)"; fi
+# Only Jarvis's own crashes: Android prints "Process: <package>" on the line after FATAL EXCEPTION.
+if grep -A 2 "FATAL EXCEPTION" qa-out/logcat-all.txt | grep -q "Process: com.mcd.tv"; then
   fail "No crashes"
-  grep -A 25 "FATAL EXCEPTION" qa-out/logcat.txt > qa-out/crash.txt
+  grep -A 25 "FATAL EXCEPTION" qa-out/logcat-all.txt > qa-out/crash.txt
 else
   pass "No crashes"
 fi

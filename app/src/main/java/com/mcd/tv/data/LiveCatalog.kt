@@ -569,12 +569,25 @@ object LiveOrganizer {
 
     @Volatile private var cached: LiveIndex? = null
 
-    /** The organized index for [list], built on a background thread and cached for the same list instance. */
-    suspend fun indexFor(list: List<Channel>): LiveIndex {
-        cached?.let { if (it.source === list) return it }
-        val built = withContext(Dispatchers.Default) { build(list) }
-        cached = built
-        return built
+    @Volatile private var cachedKids: LiveIndex? = null
+
+    /**
+     * The organized index for [list], built on a background thread and cached for the same list instance.
+     * [kids] = the Kids profile's view: channels of the Kids section only ([kidsOnly]).
+     */
+    suspend fun indexFor(list: List<Channel>, kids: Boolean = false): LiveIndex {
+        val full = cached?.takeIf { it.source === list }
+            ?: withContext(Dispatchers.Default) { build(list) }.also { cached = it }
+        if (!kids) return full
+        return cachedKids?.takeIf { it.source === list }
+            ?: withContext(Dispatchers.Default) { kidsOnly(full) }.also { cachedKids = it }
+    }
+
+    /** [index] cut down to its Kids section, organized again so counts, search and A to Z hold nothing else. */
+    fun kidsOnly(index: LiveIndex): LiveIndex {
+        val items = index.sections.firstOrNull { it.name == KIDS }?.items ?: IntArray(0)
+        val b = build(items.map { index.channels[it] })
+        return LiveIndex(index.source, b.channels, b.names, b.sections)
     }
 
     /** [items] with Huntsville stations first, in [LiveFill.HOME_LOCALS] order; the rest keep their order. */

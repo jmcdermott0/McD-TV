@@ -153,9 +153,10 @@ function updateProfileUI() {
 }
 function setProfile(id) {
   if (!PIDS.includes(id)) return;
-  const changed = S.profile !== id;
+  const changed = S.profile !== id, wasKids = isKids();
   S.profile = id; LS.set(PROFILE_KEY, id);
   updateProfileUI();
+  if (wasKids !== isKids()) LV.reset(); // Kids has its own channel list
   if (changed) { tcache.clear(); if (S.link) askInit(); }
 }
 /** A profile's circle: its photo when it has one, else its first letter. */
@@ -411,26 +412,29 @@ const RC = (() => {
   }
   // Live TV favorites (stream numbers) per profile, kept beside the positions so a phone has them even when
   // every TV is off. Same format on the TV (ResumeCloud.pushLiveFavs): profile tag "livefav|pN", key "list".
+  /** {ids, at}, or null when it can't be read. Nobody saved a list yet: {ids: [], at: 0}. Never write after a null. */
   async function favGet(profile = pid()) {
     const k = await keys(); if (!k) return null;
     try {
       const r = await fetch(`${URL_R}?h=${k.house}&p=${await k.tag("livefav|" + profile)}`, { cache: "no-store" });
       if (!r.ok) return null;
-      const rec = ((await r.json()).e || {})[await k.tag("list")]; if (!rec) return null;
+      const rec = ((await r.json()).e || {})[await k.tag("list")]; if (!rec) return { ids: [], at: 0 };
       const all = unb64u(rec.v);
       const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, k.aes, all.slice(12))));
       return Array.isArray(o.ids) ? { ids: o.ids.map(String).filter((x) => /^\d+$/.test(x)), at: +rec.t || +o.at || 0 } : null;
     } catch { return null; }
   }
+  /** True when the relay took it. */
   async function favPut(ids, profile = pid()) {
-    const k = await keys(); if (!k) return;
+    const k = await keys(); if (!k) return false;
     const at = Date.now(), iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k.aes, new TextEncoder().encode(JSON.stringify({ ids: ids.slice(0, 300), at }))));
     const v = new Uint8Array(12 + ct.length); v.set(iv); v.set(ct, 12);
     try {
-      await fetch(`${URL_R}?h=${k.house}&p=${await k.tag("livefav|" + profile)}`, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      const r = await fetch(`${URL_R}?h=${k.house}&p=${await k.tag("livefav|" + profile)}`, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" },
         body: JSON.stringify({ k: await k.tag("list"), t: at, v: enc64(v) }), keepalive: true });
-    } catch {}
+      return r.ok;
+    } catch { return false; }
   }
   // Files flagged as incomplete (SH), for the whole house: profile tag "badsrc", key tag "title|<titleKey>",
   // value {f:[{k,s,at}],at}. Same entries as the TV (BadSources.kt).
@@ -1222,9 +1226,39 @@ function norm(o, forced) {
     genres: Array.isArray(o.genre_ids) ? o.genre_ids : (o.genres || []).map((g) => g && g.id).filter(Boolean),
   };
 }
-/** Kids profile: grown-up genres (Horror, Thriller, Crime, War, War & Politics) are hidden from search and Ask Jarvis. */
-const KIDS_HIDE = new Set([27, 53, 80, 10752, 10768]);
-const kidsOk = (t) => !isKids() || !(t.genres || []).some((g) => KIDS_HIDE.has(+g));
+/**
+ * What the Kids profile may see: movies with a US rating of G or PG, shows in TMDB's Kids genre, nothing without a
+ * rating. The TV has the same rule (data/KidsRule.kt). `api` applies it to every list and to the title page itself.
+ */
+const KIDS = {
+  GENRE: 10762, GENRES: new Set([16, 10751, 12, 35, 14, 10762]), BLOCKED: "This title is not on the Kids profile.",
+  movieOk(certs) { const r = certs.map((c) => String(c || "").trim().toUpperCase()).filter((c) => c && c !== "NR"); return r.length > 0 && r.every((c) => c === "G" || c === "PG"); },
+  showOk: (genres) => (genres || []).some((g) => +g === KIDS.GENRE),
+  /** A discover request limited to what Kids may see. "G|PG" leaves unrated movies out; "lte PG" does not. */
+  params(type, params) {
+    const p = { ...params };
+    if (type === "movie") { delete p["certification.lte"]; p.certification_country = "US"; p.certification = "G|PG"; return p; }
+    const g = String(p.with_genres || ""); // a comma means "and"; an "or" list (a|b) can't be mixed with it
+    p.with_genres = !g || g.includes("|") ? String(KIDS.GENRE) : g.split(",").includes(String(KIDS.GENRE)) ? g : g + "," + KIDS.GENRE;
+    return p;
+  },
+  certs(rd) { const us = ((rd && rd.results) || []).find((x) => x.iso_3166_1 === "US"); return ((us && us.release_dates) || []).map((d) => d.certification); },
+  seen: new Map(),
+  /** One title. A movie's rating is one small request; a failed request means no. */
+  async ok(t) {
+    if (t.type === "tv") return KIDS.showOk(t.genres);
+    if (KIDS.seen.has(t.id)) return KIDS.seen.get(t.id);
+    try { const ok = KIDS.movieOk(KIDS.certs(await tmdb(`/movie/${t.id}/release_dates`))); KIDS.seen.set(t.id, ok); return ok; } catch { return false; }
+  },
+  /** `list` as the active profile may see it. */
+  async filter(list) {
+    if (!isKids()) return list;
+    const ok = await mapPool(list, 8, KIDS.ok);
+    return list.filter((_, i) => ok[i]);
+  },
+};
+const movieGenres = () => (isKids() ? MOVIE_GENRES.filter(([id]) => KIDS.GENRES.has(id)) : MOVIE_GENRES);
+const tvGenres = () => (isKids() ? TV_GENRES.filter(([id]) => KIDS.GENRES.has(id)) : TV_GENRES);
 /** Mirrors Title.allowedByOrigin in Tmdb.kt. */
 function allowed(t) {
   const f = origin();
@@ -1236,19 +1270,20 @@ function toList(arr, forced, filter = true) { return (arr || []).map((o) => norm
 const region = () => (usOnly() ? { region: "US" } : {});
 const today = () => new Date().toISOString().slice(0, 10);
 const api = {
-  trending: (type = "all", page = 1) => tmdb(`/trending/${type}/week`, { page }).then((d) => toList(d.results, type === "all" ? null : type)),
-  popular: (type, page = 1) => tmdb(`/${type}/popular`, { ...region(), page }).then((d) => toList(d.results, type)),
+  trending: (type = "all", page = 1) => isKids() ? (type === "tv" ? api.kidsShows(page) : api.kidsMovies(10751, false, page)) : tmdb(`/trending/${type}/week`, { page }).then((d) => toList(d.results, type === "all" ? null : type)),
+  popular: (type, page = 1) => isKids() ? (type === "tv" ? api.kidsShows(page) : api.kidsMovies(10751, false, page)) : tmdb(`/${type}/popular`, { ...region(), page }).then((d) => toList(d.results, type)),
   discover(type, params, page = 1, filter = true) {
     const p = { sort_by: "popularity.desc", ...params, page, include_adult: "false" };
     if (filter && origin() === "us" && !p.with_origin_country) p.with_origin_country = "US";
     if (usOnly() && !p.watch_region) p.watch_region = "US";
-    return tmdb(`/discover/${type}`, p).then((d) => toList(d.results, type, filter));
+    const kids = isKids();
+    return tmdb(`/discover/${type}`, kids ? KIDS.params(type, p) : p).then((d) => toList(d.results, type, filter).filter((t) => !kids || type === "movie" || KIDS.showOk(t.genres)));
   },
   top: (type, page = 1) => api.discover(type, {
     sort_by: "vote_average.desc", "vote_count.gte": type === "movie" ? "2500" : "800", with_origin_country: "US",
     ...(type === "movie" ? { certification_country: "US", certification: "G|PG|PG-13|R" } : {}),
   }, page),
-  nowPlaying: (page = 1) => tmdb("/movie/now_playing", { ...region(), page }).then((d) => toList(d.results, "movie")),
+  nowPlaying: (page = 1) => isKids() ? api.discover("movie", { "primary_release_date.gte": new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10) }, page) : tmdb("/movie/now_playing", { ...region(), page }).then((d) => toList(d.results, "movie")),
   newShows: (page = 1) => api.discover("tv", { sort_by: "first_air_date.desc", "first_air_date.lte": today(), "vote_count.gte": "20" }, page),
   byYear: (type, y, page = 1) => api.discover(type, type === "movie" ? { primary_release_year: y } : { first_air_date_year: y }, page),
   // Picking a language is an explicit choice, so no origin filter (as on the TV).
@@ -1259,17 +1294,23 @@ const api = {
     const d = await tmdb("/search/multi", { query: q, include_adult: "false" });
     const res = d.results || [];
     return {
-      titles: toList(res.filter((o) => o.media_type !== "person"), null).filter(kidsOk),
+      titles: await KIDS.filter(toList(res.filter((o) => o.media_type !== "person"), null)),
       people: res.filter((o) => o.media_type === "person" && !o.adult),
     };
   },
   // Kids profile rows (Tmdb.kidsMovies / kidsShows on the TV).
   kidsMovies: (genre = 10751, topRated = false, page = 1) => api.discover("movie", {
-    with_genres: genre, certification_country: "US", "certification.lte": "PG",
+    with_genres: genre, certification_country: "US", certification: "G|PG",
     ...(topRated ? { sort_by: "vote_average.desc", "vote_count.gte": "500" } : { "vote_count.gte": "100" }),
   }, page),
   kidsShows: (page = 1) => api.discover("tv", { with_genres: "10762", "vote_count.gte": "20" }, page),
-  details: (type, id) => tmdb(`/${type}/${id}`, { append_to_response: "credits,similar,external_ids,videos,watch/providers" }),
+  // The title page and playback both start here: on Kids a title outside the rule does not open, whatever led to it.
+  async details(type, id) {
+    const kids = isKids();
+    const d = await tmdb(`/${type}/${id}`, { append_to_response: "credits,similar,external_ids,videos,watch/providers" + (kids && type === "movie" ? ",release_dates" : "") });
+    if (kids && !(type === "tv" ? KIDS.showOk((d.genres || []).map((g) => g.id)) : KIDS.movieOk(KIDS.certs(d.release_dates)))) throw new Error(KIDS.BLOCKED);
+    return d;
+  },
   lite: (type, id) => tmdb(`/${type}/${id}`),
   season: (id, n) => tmdb(`/tv/${id}/season/${n}`),
   person: (id) => tmdb(`/person/${id}`, { append_to_response: "combined_credits" }),

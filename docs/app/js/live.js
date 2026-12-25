@@ -1232,6 +1232,10 @@ const LV = (() => {
         else why = "It contained no channel entries at all.";
         throw new Error("The playlist loaded but had no live channels in it. " + why);
       }
+      if (isKids()) { // the Kids profile gets the Kids section and nothing else
+        const mine = list.filter((c) => c.sec === "Kids"); list.length = 0; list.push(...mine);
+        if (!list.length) throw new Error("Your playlist has no kids' channels.");
+      }
       if (!viaRelay && list.every((c) => mixedBlocked(c.url))) throw new Error(LIVE_NO);
       if (st.key === url) {
         st = { status: "ok", list, msg: "", key: url, ext: viaRelay, ua: st.ua || "", xt, epgGet: viaRelay ? getViaRelay : getText };
@@ -1304,6 +1308,8 @@ const LV = (() => {
   /** Favorites from the cloud when they are newer than this phone's copy (a TV saved them while this app was closed). */
   async function pullFavs() {
     const pid = S.profile || "p1";
+    await syncFavs(pid);
+    if (Object.keys(favTodo(pid)).length) return; // changes made here have not reached the house yet
     const c = await RC.favGet(pid).catch(() => null); if (!c) return;
     const L = S.plists[pid] || (S.plists[pid] = { watchlist: [], favorites: [], continue: [], ts: 0 });
     if (c.at <= (L.live_fav_at || 0)) return;
@@ -1314,6 +1320,31 @@ const LV = (() => {
   function redraw() {
     if (st.status !== "ok" || !$("#lvGrid")) return;
     drawGrid(true);
+  }
+  // Changes to the shared list wait here until the house has them: {stream number: on}, per profile. The shared list
+  // is always read first. When it can't be read nothing is written: this phone's copy may be old, and writing it
+  // would delete channels other phones and TVs added.
+  const FAV_TODO = (pid) => "mcdtv_web_fav_todo@" + pid;
+  function favTodo(pid) { try { const o = JSON.parse(LS.get(FAV_TODO(pid)) || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } }
+  let favQ = Promise.resolve(); // one at a time, so two quick stars both count
+  function syncFavs(pid) { favQ = favQ.then(() => sendFavs(pid)).catch(() => {}); return favQ; }
+  async function sendFavs(pid) {
+    const todo = favTodo(pid);
+    if (!Object.keys(todo).length) return;
+    const c = await RC.favGet(pid).catch(() => null);
+    if (!c) return; // tried again at the next change and when Live TV opens
+    const L = S.plists[pid] || (S.plists[pid] = { watchlist: [], favorites: [], continue: [], ts: 0 });
+    // Nobody saved a list yet: start from this phone's.
+    const ids = new Set(c.at ? c.ids : (L.live_favorites || []).map(favKey).filter((x) => /^#\d+$/.test(x)).map((x) => x.slice(1)));
+    for (const [n, on] of Object.entries(todo)) { if (on) ids.add(n); else ids.delete(n); }
+    if (!(await RC.favPut([...ids], pid))) return;
+    const now = favTodo(pid);
+    for (const [n, on] of Object.entries(todo)) if (now[n] === on) delete now[n];
+    LS.set(FAV_TODO(pid), JSON.stringify(now));
+    // Show the TVs' channels here too.
+    const have = new Set((L.live_favorites || []).map(favKey));
+    const add = [...ids].map((x) => "#" + x).filter((x) => !have.has(x) && now[x.slice(1)] !== false);
+    if (add.length) { L.live_favorites = [...(L.live_favorites || []), ...add]; savePlists(); redraw(); }
   }
   function toggleFav(i) {
     const ch = st.list && st.list[i]; if (!ch) return;
@@ -1326,18 +1357,7 @@ const LV = (() => {
     savePlists();
     // Change only this channel in the shared list, so channels a TV added since this phone looked are kept.
     const num = /^#\d+$/.test(k) ? k.slice(1) : "";
-    (async () => {
-      const c = await RC.favGet(pid).catch(() => null);
-      const ids = new Set(c ? c.ids : L.live_favorites.map(favKey).filter((x) => /^#\d+$/.test(x)).map((x) => x.slice(1)));
-      if (num) { if (on) ids.add(num); else ids.delete(num); }
-      await RC.favPut([...ids], pid);
-      if (c) {
-        // Show the TVs' channels here too.
-        const all = [...ids].map((x) => "#" + x), have = new Set(L.live_favorites.map(favKey));
-        const add = all.filter((x) => !have.has(x));
-        if (add.length) { L.live_favorites = [...L.live_favorites, ...add]; savePlists(); redraw(); }
-      }
-    })().catch(() => {});
+    if (num) { LS.set(FAV_TODO(pid), JSON.stringify({ ...favTodo(pid), [num]: on })); syncFavs(pid); }
     toast(on ? "★ " + ch.name + " added to Favorites" : ch.name + " removed from Favorites", "ok");
     if (S.link) relaySend({ cmd: "live_fav", profile: pid, url: ch.url, on, ts: Date.now() }).catch(() => {});
     drawGrid(true);

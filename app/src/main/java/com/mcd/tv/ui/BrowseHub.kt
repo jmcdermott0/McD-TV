@@ -103,7 +103,7 @@ private suspend fun loadBrowse(kids: Boolean, profile: String): BrowseData = cor
     val sh = async { safe({ if (kids) Tmdb.kidsShows() else Tmdb.popular("tv") }, none) }
     val tc = async { if (kids) none else safe({ com.mcd.tv.data.TrueCrimeHub.shelf(profile) }, none) }
     fun arts(l: List<Title>) = l.mapNotNull { it.backdrop }
-    val coll = async { safe({ Tmdb.collection(POPULAR_COLLECTIONS.first()).let { c -> listOfNotNull(c.backdrop) + c.parts.mapNotNull { it.backdrop } } }, emptyList<String>()) }
+    val coll = async { if (kids) emptyList<String>() else safe({ Tmdb.collection(POPULAR_COLLECTIONS.first()).let { c -> listOfNotNull(c.backdrop) + c.parts.mapNotNull { it.backdrop } } }, emptyList<String>()) }
     val hist = async { if (kids) emptyList<String>() else safe({ arts(com.mcd.tv.data.HistoryHub.shelf(HubSection.entries.first().id, profile)) }, emptyList<String>()) }
     val hol = async { if (com.mcd.tv.data.HolidayHub.showFor()) safe({ arts(com.mcd.tv.data.HolidayHub.shelf(profile)) }, emptyList<String>()) else emptyList<String>() }
     // Kids: these tiles take art from the kids lists below instead (no grown-up backdrops).
@@ -358,7 +358,7 @@ private fun SpotRail(
 @Composable
 private fun GenreRow(kids: Boolean, focus: FocusMemory, onSpot: (Spot) -> Unit, onOpen: (com.mcd.tv.data.Genre) -> Unit) {
     val genres = remember(kids) {
-        if (kids) MOVIE_GENRES.filter { it.id in setOf(16, 10751, 12, 35, 14) } else MOVIE_GENRES
+        if (kids) MOVIE_GENRES.filter { it.id in com.mcd.tv.data.KidsRule.GENRES } else MOVIE_GENRES
     }
     val rowState = rememberLazyListState()
     val restoreAt = focus.restoreTarget("genres", genres.size, rowState)

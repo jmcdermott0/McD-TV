@@ -97,13 +97,13 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 
 ## Never rename or clear
 
-1. `mcdtv_settings` and every pref key. Each `SHARED` name is also the HouseSync wire name, so a rename breaks sync with older TVs.
+1. `mcdtv_settings` and every pref key, and `mcdtv_history` (watch history has its own file since December 2026, `data/HistoryStore.kt`). Each `SHARED` name is also the HouseSync wire name, so a rename breaks sync with older TVs.
 2. `house_id`, `house_key`: clearing them makes a new house and cuts the TV off from the others and from phones.
 3. `relay_id`, `relay_key`: clearing them breaks every Control page and phone link.
 4. `rd_*`: clearing them signs Real-Debrid out on every TV in the house.
 5. Profile ids `p1` to `p3` and the per-profile keys.
 6. `device_id`.
-7. Web keys `mcdtv_link`, `mcdtv_tvs`, `mcdtv_web_init` (holds the house link), `mcdtv_web_rdc`, `mcdtv_web_rdt`, `mcdtv_web_addons_mine` and every `SETUP_KEYS` name: old setup links and invites depend on them.
+7. Web keys `mcdtv_link`, `mcdtv_tvs`, `mcdtv_web_init` (holds the house link), `mcdtv_web_rdc`, `mcdtv_web_rdt`, `mcdtv_web_addons_mine`, `mcdtv_web_fav_todo@pN` (stars waiting to reach the house) and every `SETUP_KEYS` name: old setup links and invites depend on them.
 8. ntfy topic formats and the key derivation strings (`jarvis-resume|`, `jarvis-pair|`, `jarvis-join|` and their `-key` forms).
 9. Cloudflare: the Wall Worker's KV (`auth`, `config:calendars`, photos) and the relay's D1. No secrets are set in the Cloudflare dashboard.
 

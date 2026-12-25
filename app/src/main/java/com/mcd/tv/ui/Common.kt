@@ -75,7 +75,10 @@ sealed interface Load<out T> {
     data class Err(val message: String) : Load<Nothing>
 }
 
-/** Runs [block] off the main thread when the screen opens (or a key changes). */
+/**
+ * Runs [block] when the screen opens (or a key changes). It starts on the main thread: network code must switch to
+ * Dispatchers.IO itself (Http and M3u do). IPTV episode lookups did not, and Android refused them (December 2026).
+ */
 @Composable
 fun <T> rememberLoad(vararg keys: Any?, block: suspend () -> T): State<Load<T>> =
     produceState<Load<T>>(Load.Loading, *keys) {

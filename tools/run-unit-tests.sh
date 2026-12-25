@@ -50,7 +50,7 @@ MAIN_FILES+=(Captions.kt)
 # Game lines (spread, total, moneyline) from ESPN: pure parser (tests in OddsTest).
 MAIN_FILES+=(Odds.kt)
 # Browse: the Explore tiles per profile (tests in BrowseHubsTest).
-MAIN_FILES+=(BrowseHubs.kt)
+MAIN_FILES+=(BrowseHubs.kt KidsRule.kt)
 # House copy rule: additive keys a copy without them never removes (tests in HouseKeysTest).
 MAIN_FILES+=(HouseKeys.kt)
 # December 2026: history file move, movie buffer on 1 GB sticks, start rules, updater rules, Multiview tile phase,

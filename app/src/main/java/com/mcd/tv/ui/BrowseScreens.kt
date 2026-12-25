@@ -298,7 +298,8 @@ fun LibraryScreen(nav: Nav) {
     val noiseShows = remember { Library.noiseShows() }
     TabPage(nav, NavTab.Library) {
         LazyColumn(contentPadding = PaddingValues(bottom = 48.dp)) {
-            item { Row(Modifier.padding(horizontal = 48.dp)) { ActionButton("☁  Real-Debrid Cloud", { nav.push(Screen.RdCloud) }, primary = true) } }
+            // The account's files have no ratings, so they are not on the Kids profile.
+            if (!com.mcd.tv.data.Prefs.isKidsProfile) item { Row(Modifier.padding(horizontal = 48.dp)) { ActionButton("☁  Real-Debrid Cloud", { nav.push(Screen.RdCloud) }, primary = true) } }
             item { TitleRow("Watchlist", watchlist, openTitle) }
             item { TitleRow("Favorites", favorites, openTitle) }
             item { TitleRow("Background Noise Shows", noiseShows, openTitle) }
@@ -522,7 +523,9 @@ fun NoiseRunScreen(nav: Nav) {
 @Composable
 fun GenresScreen(nav: Nav) {
     var type by rememberSaveable { mutableStateOf("movie") }
-    val genres = if (type == "movie") com.mcd.tv.data.MOVIE_GENRES else com.mcd.tv.data.TV_GENRES
+    val kids = com.mcd.tv.data.Prefs.isKidsProfile
+    val genres = (if (type == "movie") com.mcd.tv.data.MOVIE_GENRES else com.mcd.tv.data.TV_GENRES)
+        .filter { !kids || it.id in com.mcd.tv.data.KidsRule.GENRES || it.id == com.mcd.tv.data.KidsRule.KIDS_GENRE }
     // Saved by id (Genre itself is not saveable) so Back from a title restores the selection.
     var genreId by rememberSaveable(type) { mutableIntStateOf(genres.first().id) }
     val genre = genres.firstOrNull { it.id == genreId } ?: genres.first()

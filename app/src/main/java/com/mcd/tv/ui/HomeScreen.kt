@@ -191,7 +191,7 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
                     .mapNotNull { l -> runCatching { com.mcd.tv.data.Games.schedule(l) }.getOrNull() }
                 val games = com.mcd.tv.data.HomeBanner.candidates(schedules, teams, System.currentTimeMillis())
                 if (games.isEmpty()) null else {
-                    val index = LiveOrganizer.indexFor(M3u.load())
+                    val index = LiveOrganizer.indexFor(M3u.load(), Prefs.isKidsProfile)
                     val hits = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                         com.mcd.tv.data.GameMatcher.match(games, index, LiveSession.guide)
                     }
@@ -363,7 +363,7 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
 @Composable
 private fun MoreRow(nav: Nav, focus: FocusMemory) {
     val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val restoreAt = focus.restoreTarget("more", 5, rowState)
+    val restoreAt = focus.restoreTarget("more", if (Prefs.isKidsProfile) 4 else 5, rowState)
     fun tile(i: Int) = focus.tileModifier("more", i, restoreAt)
     Column(Modifier.padding(top = 24.dp)) {
         RailHeader("More", Modifier.padding(start = 48.dp))
@@ -375,8 +375,8 @@ private fun MoreRow(nav: Nav, focus: FocusMemory) {
             item { CompactTile("Browse", "Genres, years, languages, services", { nav.tab(NavTab.Browse) }, tile(0)) }
             item { CompactTile("Live TV", "Your channels and favorites", { nav.tab(NavTab.Live) }, tile(1)) }
             item { CompactTile("Games", "Every NFL game this week", { nav.push(Screen.Games(com.mcd.tv.data.League.NFL)) }, tile(2)) }
-            item { CompactTile("Websites", "Sites you added on the Control page", { nav.push(Screen.Sports) }, tile(3)) }
-            item { CompactTile("Background Noise", "Random episodes of your shows", { nav.push(Screen.Noise) }, tile(4)) }
+            if (!Prefs.isKidsProfile) item { CompactTile("Websites", "Sites you added on the Control page", { nav.push(Screen.Sports) }, tile(3)) }
+            item { CompactTile("Background Noise", "Random episodes of your shows", { nav.push(Screen.Noise) }, tile(if (Prefs.isKidsProfile) 3 else 4)) }
         }
     }
 }

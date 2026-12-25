@@ -2,6 +2,13 @@ package com.mcd.tv.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /** A movie or TV show as shown on a card. type is "movie" or "tv". */
 data class Title(
@@ -209,7 +216,41 @@ object Tmdb {
         cache[url] = CacheEntry(body, System.currentTimeMillis())
     }
 
+    /** True while the Kids profile is watching, except inside a shared catalog build ([SharedCatalog]). */
+    private suspend fun kids(): Boolean = Prefs.isKidsProfile && coroutineContext[SharedCatalog.Key] == null
+
+    private val kidsMovie = ConcurrentHashMap<Int, Boolean>()
+    private val kidsNet = Semaphore(8)
+
+    private fun usRatings(o: JSONObject?): List<String> {
+        val a = o?.optJSONArray("results") ?: return emptyList()
+        val us = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("iso_3166_1") == "US" }
+        val d = us?.optJSONArray("release_dates") ?: return emptyList()
+        return (0 until d.length()).mapNotNull { d.optJSONObject(it)?.s("certification") }
+    }
+
+    /** A movie's rating is one small request, kept while the app runs. A failed request means no: never show a guess. */
+    private suspend fun kidsOk(t: Title): Boolean {
+        if (t.type == "tv") return KidsRule.showOk(t.genreIds)
+        if (t.type != "movie") return false
+        kidsMovie[t.id]?.let { return it }
+        return try {
+            kidsNet.withPermit { KidsRule.movieOk(usRatings(get("/movie/${t.id}/release_dates"))) }.also { kidsMovie[t.id] = it }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** [list] as the active profile may see it: everything, or on Kids only what [KidsRule] allows. */
+    suspend fun forKids(list: List<Title>): List<Title> {
+        if (!kids() || list.isEmpty()) return list
+        return coroutineScope { list.map { t -> async { t.takeIf { kidsOk(it) } } }.awaitAll().filterNotNull() }
+    }
+
     private fun parse(o: JSONObject, forcedType: String?): Title? {
+        if (o.optBoolean("adult", false)) return null // adult titles are never shown, on any profile
         val type = forcedType ?: o.s("media_type") ?: return null
         if (type != "movie" && type != "tv") return null
         val date = o.s("release_date") ?: o.s("first_air_date") ?: ""
@@ -237,11 +278,15 @@ object Tmdb {
         )
     }
 
-    /** Every list in the app passes through here, so the origin setting applies everywhere. */
-    private fun parseList(arr: JSONArray?, forcedType: String?): List<Title> {
+    /**
+     * Every list in the app passes through here, so the origin setting and the Kids rule apply everywhere.
+     * [rated] = the request itself already asked for G and PG only ([KidsRule.discoverParams]).
+     */
+    private suspend fun parseList(arr: JSONArray?, forcedType: String?, rated: Boolean = false): List<Title> {
         if (arr == null) return emptyList()
         val f = Prefs.origin
         return (0 until arr.length()).mapNotNull { parse(arr.getJSONObject(it), forcedType) }.filter { it.allowedByOrigin(f) }
+            .let { if (rated) it else forKids(it) }
     }
 
     /** Adds TMDB's own origin filter where it supports one (discover lists), so pages stay full. */
@@ -275,16 +320,21 @@ object Tmdb {
                 val j = arr.getJSONObject(i)
                 parse(j, null)?.let { it to j }
             }
+        // Kids: every movie needs a rating request, so only the 60 best-known credits are looked at.
+        val kids = kids()
+        suspend fun allowed(l: List<Title>) = if (!kids) l else forKids(l.sortedByDescending { it.votes }.take(60)).sortedByDescending { it.year }
         val acting = raw(credits?.optJSONArray("cast"))
             .filterNot { (t, j) -> t.type == "tv" && (j.optString("character").contains("Self", true) && j.optInt("episode_count") <= 1) }
             .map { it.first }
             .distinctBy { "${it.type}-${it.id}" }
             .sortedByDescending { it.year }
+            .let { allowed(it) }
         val crew = raw(credits?.optJSONArray("crew"))
             .map { (t, j) -> t to (j.s("job") ?: "Crew") }
             .groupBy { "${it.first.type}-${it.first.id}" }
             .map { (_, v) -> v.first().first to v.map { it.second }.distinct().joinToString(", ") }
             .sortedByDescending { it.first.year }
+            .let { l -> if (!kids) l else { val ok = allowed(l.map { it.first }).toSet(); l.filter { it.first in ok } } }
         return Person(
             id = id,
             name = o.s("name") ?: "",
@@ -350,7 +400,7 @@ object Tmdb {
             if (year != null) put(if (type == "movie") "year" else "first_air_date_year", year.toString())
         }
         val arr = get("/search/$type", params).optJSONArray("results") ?: return null
-        val all = (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> parse(o, type) } }
+        val all = forKids((0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> parse(o, type) } })
         fun norm(x: String) = x.lowercase().filter { it.isLetterOrDigit() }
         val want = norm(name)
         return all.firstOrNull { norm(it.name) == want } ?: if (exact) null else all.firstOrNull()
@@ -390,9 +440,10 @@ object Tmdb {
         parseList(get(path, params).optJSONArray("results"), type)
 
     /** type: "all", "movie" or "tv". */
-    suspend fun trending(type: String = "all", page: Int = 1) =
-        list("/trending/$type/week", if (type == "all") null else type, mapOf("page" to page.toString()))
-    suspend fun popular(type: String, page: Int = 1) = list("/$type/popular", type, region() + ("page" to page.toString()))
+    suspend fun trending(type: String = "all", page: Int = 1): List<Title> =
+        if (kids()) (if (type == "tv") kidsShows(page) else kidsMovies(page = page)) else list("/trending/$type/week", if (type == "all") null else type, mapOf("page" to page.toString()))
+    suspend fun popular(type: String, page: Int = 1): List<Title> =
+        if (kids()) (if (type == "tv") kidsShows(page) else kidsMovies(page = page)) else list("/$type/popular", type, region() + ("page" to page.toString()))
     /**
      * Top Rated, US edition: American titles only, ranked by vote average, with a
      * minimum vote count so a handful of votes can't top the chart. Movies are limited
@@ -411,7 +462,8 @@ object Tmdb {
         }
         return discover(type, p, page)
     }
-    suspend fun nowPlaying(page: Int = 1) = list("/movie/now_playing", "movie", region() + ("page" to page.toString()))
+    suspend fun nowPlaying(page: Int = 1): List<Title> =
+        if (kids()) discover("movie", mapOf("primary_release_date.gte" to java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() - 180L * 86_400_000L))), page) else list("/movie/now_playing", "movie", region() + ("page" to page.toString()))
     suspend fun search(q: String) = list("/search/multi", null, mapOf("query" to q, "include_adult" to "false"))
 
     /** TMDB TV genres for News, Reality and Talk. */
@@ -473,9 +525,8 @@ object Tmdb {
         if ((type != "movie" && type != "tv") || name.isBlank()) return null
         val arr = get("/search/$type", mapOf("query" to name, "include_adult" to "false")).optJSONArray("results") ?: return null
         val found = (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            if (o.optBoolean("adult", false)) null else parse(o, type)
-        }
+            arr.optJSONObject(i)?.let { parse(it, type) }
+        }.let { forKids(it) }
         if (found.isEmpty()) return null
         if (year == null || year <= 0) return found.first()
         found.firstOrNull { it.year.toIntOrNull() == year }?.let { return it }
@@ -491,7 +542,9 @@ object Tmdb {
         p["include_adult"] = "false" // adult titles are never shown anywhere in Jarvis
         originParams().forEach { (k, v) -> p.putIfAbsent(k, v) }
         if (Prefs.usOnly) p.putIfAbsent("watch_region", "US")
-        return list("/discover/$type", type, p)
+        val kids = kids()
+        val arr = get("/discover/$type", if (kids) KidsRule.discoverParams(type, p) else p).optJSONArray("results")
+        return parseList(arr, type, rated = kids)
     }
 
     /**
@@ -527,7 +580,7 @@ object Tmdb {
             "include_adult" to "false",
             "page" to page.toString(),
         )
-        val arr = get("/discover/$type", p).optJSONArray("results") ?: return emptyList()
+        val arr = get("/discover/$type", if (kids()) KidsRule.discoverParams(type, p) else p).optJSONArray("results") ?: return emptyList()
         return (0 until arr.length()).mapNotNull { parse(arr.getJSONObject(it), type) }
     }
 
@@ -539,8 +592,7 @@ object Tmdb {
         "movie",
         buildMap {
             put("with_genres", genreId.toString())
-            put("certification_country", "US")
-            put("certification.lte", "PG")
+            putAll(KidsRule.discoverParams("movie", emptyMap()))
             if (topRated) {
                 put("sort_by", "vote_average.desc")
                 put("vote_count.gte", "500")
@@ -555,9 +607,13 @@ object Tmdb {
     suspend fun kidsShows(page: Int = 1): List<Title> =
         discover("tv", mapOf("with_genres" to "10762", "vote_count.gte" to "20"), page)
 
+    /** A title page. On the Kids profile a title outside [KidsRule] does not open, whatever screen led here. */
     suspend fun details(type: String, id: Int): Details {
-        val o = get("/$type/$id", mapOf("append_to_response" to "credits,similar,external_ids,watch/providers,videos"))
+        val kids = kids()
+        val o = get("/$type/$id", mapOf("append_to_response" to "credits,similar,external_ids,watch/providers,videos" + if (kids && type == "movie") ",release_dates" else ""))
         val t = parse(o, type) ?: throw IllegalStateException("Not found")
+        if (kids && !(if (type == "tv") KidsRule.showOk(t.genreIds) else KidsRule.movieOk(usRatings(o.optJSONObject("release_dates")))))
+            throw IllegalStateException(KidsRule.BLOCKED)
         val genres = o.optJSONArray("genres")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).optString("name") } } ?: emptyList()
         val castArr = o.optJSONObject("credits")?.optJSONArray("cast")
         val cast = castArr?.let { a ->
@@ -618,6 +674,7 @@ object Tmdb {
             .mapNotNull { i -> arr.optJSONObject(i)?.let { j -> parse(j, "movie")?.let { t -> t to (j.s("release_date") ?: "") } } }
             .sortedWith(compareBy<Pair<Title, String>>({ it.second.isBlank() }, { it.second }))
             .map { it.first }
+            .let { forKids(it) }
         return TitleCollection(id, o.s("name") ?: "Collection", parts, o.s("poster_path"), o.s("backdrop_path"))
     }
 

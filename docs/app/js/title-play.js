@@ -19,6 +19,7 @@ async function renderTitle(v, tok, type, id) {
     if (tok === routeTok) v.innerHTML = `<div class="notice"><h2>Couldn't load this title</h2><p class="muted">${esc(e.message)}</p><button class="btn" data-act="reload">Try again</button></div>`;
     return;
   }
+  const similar = await KIDS.filter(toList(d.similar && d.similar.results, type));
   if (tok !== routeTok) return;
   const t = norm(d, type);
   if (!t) { v.innerHTML = `<div class="notice"><h2>Not available</h2></div>`; return; }
@@ -30,7 +31,6 @@ async function renderTitle(v, tok, type, id) {
   const cast = ((d.credits && d.credits.cast) || []).slice(0, 24);
   const directors = ((d.credits && d.credits.crew) || []).filter((c) => c.job === "Director").map((c) => c.name).slice(0, 2);
   const creators = (d.created_by || []).map((c) => c.name).slice(0, 2);
-  const similar = toList(d.similar && d.similar.results, type);
   const cont = contFor(type, id);
   const resumeLabel = cont && type === "tv" && cont.season > 0 ? `&#9654; Resume S${cont.season} E${cont.episode} on TV` : cont ? "&#9654; Resume on TV" : "&#9654; Play on TV";
   const meta = [t.year, type === "tv" ? (seasons.length ? seasons.length + (seasons.length === 1 ? " season" : " seasons") : "Series") : "Movie",
@@ -1617,13 +1617,13 @@ async function renderPerson(v, tok, id) {
   document.title = (o.name || "Person") + " | Jarvis";
   const cr = o.combined_credits || {};
   // Their whole catalogue, like the TV's person page (not origin-filtered; adult titles still removed).
-  const acting = [];
+  const actingAll = [];
   const seenA = new Set();
   for (const j of cr.cast || []) {
     const t = norm(j, null); if (!t) continue;
     if (t.type === "tv" && /self/i.test(j.character || "") && (j.episode_count || 0) <= 1) continue;
     const k = t.type + ":" + t.id; if (seenA.has(k)) continue; seenA.add(k);
-    t.votes = j.vote_count || 0; acting.push(t);
+    t.votes = j.vote_count || 0; actingAll.push(t);
   }
   const crewMap = new Map();
   for (const j of cr.crew || []) {
@@ -1632,7 +1632,10 @@ async function renderPerson(v, tok, id) {
     if (!crewMap.has(k)) { t.jobs = []; crewMap.set(k, t); }
     const e = crewMap.get(k); if (j.job && !e.jobs.includes(j.job)) e.jobs.push(j.job);
   }
-  const crew = Array.from(crewMap.values());
+  // Kids: every movie needs a rating request, so only the 60 best-known credits are looked at.
+  const allowed = async (l) => (isKids() ? KIDS.filter(l.slice().sort((a, b) => (b.votes || 0) - (a.votes || 0)).slice(0, 60)) : l);
+  const acting = await allowed(actingAll), crew = await allowed(Array.from(crewMap.values()));
+  if (tok !== routeTok) return;
   const byYear = (a, b) => (b.year || "0000").localeCompare(a.year || "0000");
   acting.sort(byYear); crew.sort(byYear);
   const known = (o.known_for_department === "Acting" ? acting : crew.length ? crew : acting).slice().sort((a, b) => b.votes - a.votes).slice(0, 16);

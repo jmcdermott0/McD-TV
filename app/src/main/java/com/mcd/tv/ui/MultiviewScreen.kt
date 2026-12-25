@@ -146,7 +146,7 @@ fun MultiviewScreen(nav: Nav) {
         )
         return
     }
-    val res by rememberLoad(Prefs.m3uUrl) { LiveOrganizer.indexFor(M3u.load()) }
+    val res by rememberLoad(Prefs.m3uUrl, Prefs.isKidsProfile) { LiveOrganizer.indexFor(M3u.load(), Prefs.isKidsProfile) }
     when (val r = res) {
         is Load.Loading -> MultiviewMessage("Loading your channels…")
         is Load.Err -> MultiviewMessage(r.message)

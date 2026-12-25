@@ -55,7 +55,7 @@ The Worker makes its tables itself. Wrangler makes the KV namespace and the D1 d
 3. **The relay keeps data.** `house`, `invites` and `resume` need compare-and-swap and more than 1,000 writes a day, so D1, not KV.
 4. **R2 needs a card.** Photos are in KV. Limits: about 2,000 photos in total, and at most about 850 new photos in one day.
 5. **The old keys were lost with the dashboard.** The TVs still have the old Wall key. The first updated TV proves it to the old site and registers keys made from the house key, so no key is ever typed again.
-6. **The IPTV panel or Real-Debrid may refuse Cloudflare's addresses.** The apps tried Cloudflare first and Netlify second until December 23, 2026. That day the Netlify sites had served no Jarvis request in 24 hours, so the fallback was removed.
+6. **The IPTV panel or Real-Debrid may refuse Cloudflare's addresses.** The apps tried Cloudflare first and Netlify second until December 23, 2026. That day the Netlify sites had served no Jarvis request in 24 hours, so the fallback was removed. The next morning the provider refused Cloudflare and Live TV was empty, so the IPTV fallback is back (`Endpoints.RELAY_FALLBACK`).
 7. **No request logs on the relay.** `/iptv?u=` holds the IPTV login.
 8. **Calendar links can't be read back** from Netlify. The names and colors come over by themselves; the links are pasted once.
 9. **Old Blobs data stays on Netlify** (resume positions shared only there, invites). Each TV keeps its own Continue Watching, and each TV re-sends the house setup and Live TV favorites by itself.
@@ -65,6 +65,8 @@ The Worker makes its tables itself. Wrangler makes the KV namespace and the D1 d
 1. Cloudflare account, workers.dev subdomain `jmcdermott0`, both Workers imported from GitHub (J, dashboard).
 2. PR 2 merged and released: TVs and phones switch. The first TV with the Wall registers the house keys and copies the photos.
 3. Calendar links pasted once (J, phone: Jarvis > Settings > House and devices > Wall photos and calendars).
-4. Done December 23, 2026: `wall/`, `rd-proxy/` and the Netlify fallback are removed. Left: the two Netlify sites themselves. Delete them once every TV has opened the Wall on a December build (the first key registration proves itself to the old Wall site, `OLD_SITE`).
+4. Done December 23, 2026: the folders `wall/` and `rd-proxy/` are removed. **Keep both Netlify sites.**
+   - `jarvis-rd` stays for good. It is the second relay for the IPTV channel list, and on December 24 it was the only one the provider answered.
+   - `jarvis-wall` stays until the old-site proof (`OLD_SITE` in `wall/src/index.ts`) is out of the Worker. The Worker takes that address's word for a house's first keys, so whoever claimed the name after a delete could register keys of their own, read the calendar feed and upload photos.
 
 Local test, deploys nothing: `bash cloudflare/tests/run-local.sh` (84 checks). CI runs it on every change under `cloudflare/`.
