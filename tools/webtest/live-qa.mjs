@@ -255,7 +255,7 @@ it('watch', 'next and previous channel work without leaving the player', async (
 });
 it('watch', 'flipping fast through five channels opens only the last one', async () => {
   const L = lab(), x = await phone(L); await ready(x.p); await find(x.p, 'us|'); const r = await rows(x.p); await tap(x.p, r[0]); await moving(x.p); L.plays.length = 0;
-  const n = btn(x.p, /next channel/i); await n.waitFor({ timeout: 2000 }); for (let i = 0; i < 5; i++) await n.click({ delay: 0 }); await sleep(2500);
+  const n = btn(x.p, /next channel/i); await n.waitFor({ timeout: 2000 }); await n.evaluate(async (b) => { for (let i = 0; i < 5; i++) { b.click(); await new Promise((r) => setTimeout(r, 120)); } }); await sleep(2500);
   return new Set(L.plays).size <= 2 && (await heading(x.p)).includes(r[5]) && (await x.p.locator('video').count()) === 1 && !!(await moving(x.p));
 });
 it('watch', 'the arrow keys change the channel and Escape closes the player', async () => {

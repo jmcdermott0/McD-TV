@@ -629,7 +629,13 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 .lh-sub{margin:0 0 8px 16px}
 .pl-feed{max-width:min(60vw,320px);margin-top:4px;background:#0b1220;color:var(--white);border:1px solid var(--line);font:inherit;font-size:13px;padding:4px 6px}
 .lv-player{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.lv-player .pl-stage video{max-height:calc(100dvh - 90px)}
+.lv-player .pl-stage{min-height:0}
+.lv-player .pl-stage video{max-height:100%}
+.lv-player .pl-title{flex:1}
+#lvNowT:empty{display:none}
+#lvFavB{background:none;border:0;font-size:26px}
+.lv-flip{display:flex;justify-content:center;gap:12px;padding:10px 16px 14px}
+.lv-flip .btn{min-width:130px;min-height:44px}
 
 /* ---------- install hint (iPhone Safari) ---------- */
 .ioshint{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);z-index:80;display:flex;gap:12px;align-items:center;background:rgba(6,23,34,.97);border:1px solid var(--accent);clip-path:var(--cut);padding:12px 14px;font-size:15px;max-width:520px;margin:0 auto}

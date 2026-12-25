@@ -2029,9 +2029,11 @@ const LV = (() => {
     // Each row's sideways position, so a guide that arrives does not throw the rows back to the start.
     const left = new Map(keepScroll ? $$("#lvHome .lh-row", g).map((s) => [s.dataset.row, ($(".lh-strip", s) || {}).scrollLeft || 0]) : []);
     const kids = isKids();
-    g.innerHTML = `<div id="lvHome">${kids ? "" : H.rows.map((r) => `<section class="lh-row" data-row="${r.id}"><h2>${esc(r.title)}</h2>${r.tiles.length
+    const parts = kids ? [] : H.rows.map((r) => `<section class="lh-row" data-row="${r.id}"><h2>${esc(r.title)}</h2>${r.tiles.length
       ? `<div class="lh-strip">${r.tiles.map((t, n) => tileHtml(t, r.id, n)).join("")}</div>`
-      : `<p class="lh-empty">${(EMPTY[r.id] || EMPTY.docs)()}</p>`}</section>`).join("")}${azHtml()}</div>`;
+      : `<p class="lh-empty">${(EMPTY[r.id] || EMPTY.docs)()}</p>`}</section>`);
+    parts.splice(parts.length && H.rows[0].id === "myteams" ? 1 : 0, 0, recentHtml()); // right under your teams
+    g.innerHTML = `<div id="lvHome">${parts.join("")}${azHtml()}</div>`;
     if (keepScroll) { window.scrollTo(0, y); $$("#lvHome .lh-row", g).forEach((s) => { const x = left.get(s.dataset.row), el = $(".lh-strip", s); if (x && el) el.scrollLeft = x; }); }
     const d = $("#lvAZ", g);
     if (d) d.addEventListener("toggle", () => { if (view.azOpen !== d.open) { view.azOpen = d.open; drawHome(true); } });
@@ -2190,7 +2192,46 @@ const LV = (() => {
   const UPFRONT = { froze_before: "Playing 1080p. This channel froze in 4K here before.", slow_network: "Playing 1080p. Your connection is slower than this 4K stream." };
   const feedName = (c) => String(c.raw || c.name).replace(/^\s*[|[(]?\s*(?:US|USA)\s*[|:\])]\s*/i, "").trim();
   let handed = { url: "", at: 0 }; // the last channel given to the player app
-  /** Plays channel [i]. [feeds]: every feed of its network (best first), listed in the player to switch to. */
+  // Channel up and down: the channels of the list the player was opened from, and where it is in that list. Quick
+  // presses only change the name shown; the stream opens once they stop (the TV's player does the same).
+  let seq = { list: [], at: 0, timer: 0 };
+  function flip(d) {
+    const n = seq.list.length, box = $("#lvPlayer"); if (!box || n < 2) return;
+    seq.at = (seq.at + d + n) % n;
+    const i = seq.list[seq.at], ch = st.list && st.list[i]; if (!ch) return;
+    $(".pl-title b", box).textContent = ch.name;
+    seq.now = i; paintNow(); paintStar(); want(ch.sid);
+    clearTimeout(seq.timer);
+    seq.timer = setTimeout(() => { if ($("#lvPlayer")) play(i, feedsOf(i)); }, 450);
+  }
+  /** Every feed of channel [i]'s network, best first; null when it stands alone or is a family of different stations. */
+  const feedsOf = (i) => { const g = st.idx && st.idx.list.find((x) => !x.family && x.feeds.length > 1 && x.feeds.includes(i)); return g ? g.feeds : null; };
+  /** The player's second line: what is on this channel now. */
+  function paintNow() {
+    const e = $("#lvNowT"); if (!e || !st.list || !st.list[seq.now]) return;
+    const p = nowOn(seq.now) || fallback(st.list[seq.now], Date.now());
+    e.textContent = p && p.title ? p.title + (p.end && !p.untimed ? " \u00b7 until " + clock(p.end) : "") : "";
+  }
+  function paintStar() {
+    const b = $("#lvFavB"), ch = st.list && st.list[seq.now]; if (!b || !ch) return;
+    const on = favs().has(favKey(ch.url));
+    b.textContent = on ? "\u2605" : "\u2606"; b.classList.toggle("on", on); b.setAttribute("aria-label", on ? "Remove from favorites" : "Add to favorites");
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!$("#lvPlayer") || e.altKey || e.ctrlKey || e.metaKey || (e.target && e.target.tagName === "SELECT")) return;
+    const d = { ArrowUp: -1, PageUp: -1, ChannelUp: -1, ArrowDown: 1, PageDown: 1, ChannelDown: 1 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); flip(d); } else if (e.key === "Escape") { e.preventDefault(); closePlayer(); }
+  }, true);
+  // The phone's Back (or a swipe) closes the player and stays on the page: opening it adds one step to the history.
+  let leaving = false; // closePlayer took that step back itself: its event must not close a player opened since
+  window.addEventListener("popstate", () => {
+    if (leaving) { leaving = false; if ($("#lvPlayer")) history.pushState({ lv: 1 }, ""); return; }
+    if ($("#lvPlayer")) closePlayer();
+  });
+  /**
+   * Plays channel [i]. [feeds]: every feed of its network (best first), listed in the player to switch to.
+   * An open player changes channel and keeps its video element, which the first tap unlocked on iPhone.
+   */
   async function play(i, feeds) {
     const picked = st.list && st.list[i]; if (!picked) return;
     feeds = Array.isArray(feeds) && feeds.length > 1 && feeds.includes(i) ? feeds.slice(0, 80) : null;
@@ -2208,31 +2249,43 @@ const LV = (() => {
       location.href = link;
       return;
     }
-    closePlayer();
-    const box = document.createElement("div");
-    box.className = "lv-player"; box.id = "lvPlayer";
-    box.innerHTML = `<div class="pl-top"><button class="pl-back" type="button" id="lvBack">&#8249; Back</button>
-      <div class="pl-title"><b>${esc(ch.name)}</b><span class="muted" id="lvLine">Live TV</span>${feeds ? `<select class="pl-feed" id="lvFeed" aria-label="Feed">${feeds.map((j) => `<option value="${j}"${j === i ? " selected" : ""}>${esc(feedName(st.list[j]))}</option>`).join("")}</select>` : ""}</div></div>
-      <div class="pl-stage"><video id="lvVid" controls playsinline webkit-playsinline autoplay></video>
-      <button class="pl-tap hidden" id="lvTap" type="button" aria-label="Play"><i aria-hidden="true">&#9654;</i>Tap to play</button>
-      <div class="pl-msg hidden" id="lvMsg"><p id="lvMsgText"></p><button class="btn small primary" type="button" id="lvClose">Back to channels</button></div></div>`;
-    document.body.appendChild(box);
-    document.body.style.overflow = "hidden";
+    let box = $("#lvPlayer");
+    if (box) stopPlayer();
+    else {
+      box = document.createElement("div");
+      box.className = "lv-player"; box.id = "lvPlayer";
+      box.innerHTML = `<div class="pl-top"></div><div class="pl-stage"><video id="lvVid" controls playsinline webkit-playsinline autoplay></video></div>
+        <div class="lv-flip${seq.list.length > 1 ? "" : " hidden"}"><button class="btn small" type="button" id="lvPrev" aria-label="Previous channel">&#9650; Channel</button><button class="btn small" type="button" id="lvNext" aria-label="Next channel">&#9660; Channel</button></div>`;
+      document.body.appendChild(box);
+      document.body.style.overflow = "hidden";
+      $("#lvPrev", box).addEventListener("click", () => flip(-1));
+      $("#lvNext", box).addEventListener("click", () => flip(1));
+      if (!leaving && !(history.state && history.state.lv)) history.pushState({ lv: 1 }, "");
+    }
+    $(".pl-top", box).innerHTML = `<button class="pl-back" type="button" id="lvBack">&#8249; Back</button>
+      <div class="pl-title"><b>${esc(ch.name)}</b><span id="lvNowT"></span><span class="muted" id="lvLine">Live TV</span>${feeds ? `<select class="pl-feed" id="lvFeed" aria-label="Feed">${feeds.map((j) => `<option value="${j}"${j === i ? " selected" : ""}>${esc(feedName(st.list[j]))}</option>`).join("")}</select>` : ""}</div>
+      <button class="lv-star" type="button" id="lvFavB"></button>`;
+    $$(".pl-tap, .pl-msg", box).forEach((e) => e.remove());
+    $(".pl-stage", box).insertAdjacentHTML("beforeend", `<button class="pl-tap hidden" id="lvTap" type="button" aria-label="Play"><i aria-hidden="true">&#9654;</i>Tap to play</button>
+      <div class="pl-msg hidden" id="lvMsg"><p id="lvMsgText"></p><button class="btn small primary" type="button" id="lvClose">Back to channels</button></div>`);
+    seq.now = i; paintNow(); paintStar(); want(ch.sid);
+    $("#lvFavB", box).addEventListener("click", () => { toggleFav(seq.now); paintStar(); });
     const vid = $("#lvVid", box), msg = $("#lvMsg", box), tapBtn = $("#lvTap", box);
     let hls = null, done = false, timer = 0, started = false;
+    const ac = new AbortController(), on = (ev, f) => vid.addEventListener(ev, f, { signal: ac.signal }); // gone when this channel closes
     const fail = (text) => {
       if (done) return; done = true; clearTimeout(timer); tapBtn.classList.add("hidden");
       try { if (hls) hls.destroy(); } catch {} hls = null;
       try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {}
       $("#lvMsgText", box).textContent = text || LIVE_NO; msg.classList.remove("hidden");
     };
-    PLAYER.stop = () => { done = true; clearTimeout(timer); try { if (hls) hls.destroy(); } catch {} try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {} };
-    $("#lvBack", box).addEventListener("click", closePlayer);
-    $("#lvClose", box).addEventListener("click", closePlayer);
+    PLAYER.stop = () => { done = true; ac.abort(); clearTimeout(timer); clearTimeout(swTimer); try { if (hls) hls.destroy(); } catch {} try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {} };
+    $("#lvBack", box).addEventListener("click", () => closePlayer());
+    $("#lvClose", box).addEventListener("click", () => closePlayer());
     const feedSel = $("#lvFeed", box);
     if (feedSel) feedSel.addEventListener("change", () => play(+feedSel.value, feeds));
     let swTimer = 0; // the switch limit (armSwitch, below)
-    vid.addEventListener("playing", () => { started = true; clearTimeout(timer); clearTimeout(swTimer); tapBtn.classList.add("hidden"); });
+    on("playing", () => { started = true; clearTimeout(timer); clearTimeout(swTimer); tapBtn.classList.add("hidden"); });
     // The 25 s stall timer runs only while the video is really trying to play, not while it waits for a tap.
     // On time-out: back to the copy that was playing when this was a switch, else the failure message.
     // (failOrBack is defined below, before any timer can fire.)
@@ -2245,7 +2298,7 @@ const LV = (() => {
     const needTap = () => { if (done || started) return; clearTimeout(timer); tapBtn.classList.remove("hidden"); };
     tapBtn.addEventListener("click", () => { tapBtn.classList.add("hidden"); arm(); start(); });
     // Started another way (the video's own controls): the timer starts now too.
-    vid.addEventListener("play", () => { if (!tapBtn.classList.contains("hidden")) { tapBtn.classList.add("hidden"); arm(); } });
+    on("play", () => { if (!tapBtn.classList.contains("hidden")) { tapBtn.classList.add("hidden"); arm(); } });
     function start() {
       if (done) return;
       let p;
@@ -2280,9 +2333,9 @@ const LV = (() => {
     const mon = QF.monitor(Date.now()), bw = QF.estimator();
     let segBr = [], stepped = ch !== picked, locked = false, prevUrl = ch !== picked ? hlsUrl(picked.url) || "" : "", lastH = 0;
     const brNow = () => (segBr.length ? segBr.reduce((a, b) => a + b, 0) / segBr.length : 0) || ((hls && hls.levels && hls.levels[hls.currentLevel]) || {}).bitrate || 0;
-    vid.addEventListener("waiting", () => { if (started && !vid.paused && !vid.seeking) mon.stall(Date.now()); });
-    vid.addEventListener("playing", () => mon.resume(Date.now()));
-    vid.addEventListener("seeking", () => mon.cancel());
+    on("waiting", () => { if (started && !vid.paused && !vid.seeking) mon.stall(Date.now()); });
+    on("playing", () => mon.resume(Date.now()));
+    on("seeking", () => mon.cancel());
     /** Step down once: cap a multi-quality stream at 1080p, else open the playlist's 1080p or HD copy here. */
     function stepDown(why) {
       stepped = true;
@@ -2312,7 +2365,7 @@ const LV = (() => {
       if (why) stepDown(why);
     }
     // Stalls are checked every second (a long one has no other event); speed after each downloaded segment.
-    const qTimer = setInterval(() => { if (done || !document.body.contains(vid)) { clearInterval(qTimer); return; } if (started) watch(); }, 1000);
+    const qTimer = setInterval(() => { if (done || !document.body.contains(vid)) { clearInterval(qTimer); return; } paintNow(); if (started) watch(); }, 1000);
     /** If the lower copy won't play, go back to the channel that was playing. */
     const failOrBack = (text) => {
       if (done) return;
@@ -2367,31 +2420,49 @@ const LV = (() => {
       h.loadSource(u);
       h.attachMedia(vid);
     }
-    vid.addEventListener("error", () => { if (native) failOrBack(LIVE_NO); });
+    on("error", () => { if (native) failOrBack(LIVE_NO); });
     if (note) playerNote(vid, note);
     attach(url);
   }
   const PLAYER = { stop: null };
+  function stopPlayer() { if (PLAYER.stop) { const s = PLAYER.stop; PLAYER.stop = null; try { s(); } catch {} } }
   function closePlayer() {
     const b = $("#lvPlayer");
-    if (PLAYER.stop) { const s = PLAYER.stop; PLAYER.stop = null; try { s(); } catch {} }
+    stopPlayer(); clearTimeout(seq.timer);
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
-    if (b) { b.remove(); homeSoon(); } // Recently watched has a new first tile
+    if (b) { b.remove(); homeSoon(); if (!leaving && history.state && history.state.lv) { leaving = true; history.back(); } } // Recently watched has a new first tile
     document.body.style.overflow = "";
+  }
+  function openFrom(list, i, feeds) {
+    let l = [...new Set(list)];
+    if (l.length < 2 || !l.includes(i)) { // one search result: up and down go through every network
+      const own = feedsOf(i) || [i]; l = st.idx.list.map((g) => (g.feeds.some((j) => own.includes(j)) ? i : g.feeds[0])); l = [...new Set(l)];
+    }
+    seq = { list: l.includes(i) ? l : [i], at: Math.max(0, l.indexOf(i)), timer: 0, now: i };
+    play(i, feeds);
   }
   function reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; }
   return {
-    show, play, closePlayer, xtreamOf, gkey,
+    show, closePlayer, xtreamOf, gkey,
     reset,
     redraw,
     section(sec) { view.sec = sec; view.q = ""; view.shown = 0; const q = $("#lvQ"); if (q) q.value = ""; drawGrid(); },
     fav: toggleFav,
     game(id) { view.game = view.game === id ? "" : id; drawGrid(true); },
     more() { view.shown += PAGE; drawGrid(); },
-    /** A row tile: its first feed, with the rest in the player. */
-    tile(r, n) { const row = st.home && st.home.rows.find((x) => x.id === r); const t = row && row.tiles[n]; if (t && t.feeds.length) play(t.feeds[0], t.feeds); },
+    /** A row tile: its first feed, with the rest in the player. Channel up and down go through the row. */
+    tile(r, n) {
+      const row = st.home && st.home.rows.find((x) => x.id === r), t = row && row.tiles[n]; if (!t || !t.feeds.length) return;
+      const l = row.tiles.filter((x) => x.feeds.length).map((x) => x.feeds[0]);
+      openFrom(l, t.feeds[0], t.feeds);
+    },
     /** A channel from a list; [gid] is its network in A-Z, so the player lists the other feeds. */
-    playIn(i, gid) { const g = gid && st.gix && st.gix.get(gid); play(i, g ? g.feeds : null); },
+    playIn(i, gid) {
+      const g = gid && st.gix && st.gix.get(gid), home = !view.q && !view.sec;
+      const az = home && (view.kind && view.kind !== "all" ? st.idx.list.filter((x) => x.kind === view.kind) : st.idx.list).map((x) => (x === g ? i : x.feeds[0]));
+      const l = home ? (az.includes(i) ? az : byKeys(recents())) : filtered();
+      openFrom(l, i, g ? g.feeds : null);
+    },
     feeds(gid) { view.open = view.open === gid ? "" : gid; drawHome(true); },
     kind(k) { view.kind = k; view.azShown = 0; view.open = ""; drawHome(true); },
     azMore() { view.azShown += PAGE; drawHome(true); },
