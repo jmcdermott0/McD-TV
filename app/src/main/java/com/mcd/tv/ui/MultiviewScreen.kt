@@ -998,9 +998,9 @@ internal fun MultiviewPanelSample() {
     val res by rememberLoad(Unit) { LiveOrganizer.indexFor(list) }
     val index = (res as? Load.Ok)?.value ?: return
     val slots = list.take(4).map { it.url }
-    Box(Modifier.width(960.dp).height(480.dp).background(Color.Black)) {
+    Box(Modifier.width(864.dp).height(480.dp).background(Color.Black)) {
         for (i in 0 until 4) {
-            val r = MultiviewGrid.rect(i, MultiviewGrid.BIG, 660f, 480f, 6f)
+            val r = MultiviewGrid.rect(i, MultiviewGrid.BIG, 564f, 480f, 6f)
             val m = Modifier.offset(x = r.x.dp, y = r.y.dp).size(width = r.w.dp, height = r.h.dp)
             if (i == 0) Box(m.background(McdColors.Raised), contentAlignment = Alignment.Center) { Text("ESPN (playing)", style = broadcastStyle(20.sp)) }
             else PausedTile(list[i], list[i].name, isSelected = i == 2, modifier = m)
