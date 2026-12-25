@@ -138,15 +138,14 @@ fun LivePlayerScreen(nav: Nav, index: Int) {
 
     // Guide: normally loaded by the channel list already (shared, cached); load it here too if not.
     LaunchedEffect(Unit) {
-        if (LiveSession.guide.isEmpty()) {
-            val url = M3u.guideUrl
-            if (url.isNotBlank()) {
-                val all = runCatching { M3u.load() }.getOrDefault(emptyList())
-                val g = Epg.load(url, all)
-                if (g.isNotEmpty()) LiveSession.guide = GuideExtra.withCached(g, all)
-                val x = GuideExtra.load(all)
-                if (x.isNotEmpty()) LiveSession.guide = GuideExtra.merge(LiveSession.guide, x)
-            }
+        // Not "only when empty": the extra guide alone may be there, with the provider's still loading.
+        val url = M3u.guideUrl
+        if (url.isNotBlank()) {
+            val all = runCatching { M3u.load() }.getOrDefault(emptyList())
+            val g = Epg.load(url, all)
+            if (g.isNotEmpty()) LiveSession.guide = GuideExtra.withCached(g, all)
+            val x = GuideExtra.load(all)
+            if (x.isNotEmpty()) LiveSession.guide = GuideExtra.merge(LiveSession.guide, x)
         }
     }
 

@@ -38,4 +38,11 @@ class MultiviewTileTest {
         assertTrue(MultiviewTile.reopenOnReturn(errored = true))
         assertFalse(MultiviewTile.reopenOnReturn(errored = false))
     }
+
+    @Test
+    fun onlyAnUnreadableAnswerIsOpenedAsMpegTs() {
+        assertTrue(MultiviewTile.retryAsTs(3002)) // manifest malformed
+        assertFalse(MultiviewTile.retryAsTs(2004)) // refused or busy (403, 409)
+        assertFalse(MultiviewTile.retryAsTs(4001)) // decoder
+    }
 }

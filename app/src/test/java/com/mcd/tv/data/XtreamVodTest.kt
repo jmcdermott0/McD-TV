@@ -257,4 +257,43 @@ class XtreamVodTest {
         assertTrue(iptv.none { StreamInfo.parse(it).cam })
         assertEquals("4K", StreamInfo.parse(iptv[3]).resolution)
     }
+
+    /** Movies answer and the series list fails (null = refused). */
+    private fun moviesOnlyApi(calls: MutableList<String>) = XtreamVod.Transport { url, _ ->
+        val action = url.substringAfter("action=", "sign-in")
+        calls += action
+        when (action) {
+            "get_vod_streams" -> XtreamVod.Reply(200, StringReader(list("get_vod_streams")))
+            "get_series" -> XtreamVod.Reply(502, null)
+            else -> XtreamVod.Reply(200, StringReader("""{"user_info":{"auth":1,"status":"Active"}}"""))
+        }
+    }
+
+    @Test
+    fun aFailedSeriesListTriesTheOtherRouteAndIsNeverSavedAsNoSeries() {
+        val relayCalls = ArrayList<String>()
+        val whole = XtreamVod.downloadIndex(acct, moviesOnlyApi(ArrayList()),
+            fakeApi(movies = list("get_vod_streams"), series = list("get_series"), calls = relayCalls),
+            M3u.Route.DIRECT, listOf("IPTVSmartersPro"), onDiag = {}, onRoute = {})!!
+        assertFalse(whole.seriesMissing)
+        assertTrue(whole.index.series.isNotEmpty())
+        val part = XtreamVod.downloadIndex(acct, moviesOnlyApi(ArrayList()), moviesOnlyApi(ArrayList()),
+            M3u.Route.DIRECT, listOf("IPTVSmartersPro"), onDiag = {}, onRoute = {})!!
+        assertTrue(part.seriesMissing)
+        assertTrue(part.index.movies.isNotEmpty())
+    }
+
+    @Test
+    fun aConnectionDroppedDuringSignInTriesTheOtherRoute() {
+        val broken = XtreamVod.Transport { _, _ ->
+            XtreamVod.Reply(200, object : java.io.Reader() {
+                override fun read(b: CharArray, off: Int, len: Int): Int = throw java.io.IOException("reset")
+                override fun close() {}
+            })
+        }
+        val got = XtreamVod.downloadIndex(acct, broken,
+            fakeApi(movies = list("get_vod_streams"), series = list("get_series"), calls = ArrayList()),
+            M3u.Route.DIRECT, listOf("IPTVSmartersPro"), onDiag = {}, onRoute = {})
+        assertNotNull(got)
+    }
 }

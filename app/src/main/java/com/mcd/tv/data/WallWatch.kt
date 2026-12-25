@@ -67,8 +67,10 @@ object WallWatch {
         10 -> "was closed by a person (force stop or swipe away)"
         11 -> "was closed by Android"
         12 -> "was closed by another app or the system"
-        13 -> "was closed because it was turned off"
-        14 -> "was closed when it was updated or a setting changed"
+        13 -> "was closed by Android for another reason"
+        14 -> "was frozen by Android in the background and closed"
+        15 -> "was closed when it was turned off or changed in Settings"
+        16 -> "was closed when it was updated"
         else -> "ended for an unknown reason"
     }
 

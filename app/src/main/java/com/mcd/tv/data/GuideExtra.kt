@@ -320,7 +320,7 @@ object GuideExtra {
                 if (out.isEmpty()) { failAt = t; return@withLock cache }
                 cache = out
                 cacheAt = t
-                cacheTtl = if (tries.any { it.error.isNotBlank() }) PARTIAL_MS else CACHE_MS
+                cacheTtl = if (tries.any { it.error.isNotBlank() || it.http !in 200..299 }) PARTIAL_MS else CACHE_MS
                 out
             }
         } catch (e: CancellationException) {

@@ -13,7 +13,7 @@ import org.json.JSONObject
  * Kept on this TV only (never synced), the last [KEEP] channels watched for more than 5 seconds.
  */
 object LiveStats {
-    private const val KEY = "live_stats"
+    private const val KEY = "live_health" // not "live_stats": Prefs keeps minutes per profile under that name and moves the bare key at start
     private const val KEEP = 12
 
     data class Session(

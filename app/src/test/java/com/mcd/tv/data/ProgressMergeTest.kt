@@ -64,4 +64,12 @@ class ProgressMergeTest {
         assertEquals(b, ProgressMerge.merge(a, b))
         assertTrue(ProgressMerge.changes(a, b))
     }
+
+    @Test
+    fun markedAsWatchedStaysWatchedNextToARealLength() {
+        val half = ProgressMerge.Rec(0, 0, 3_000_000, 7_200_000, 1_000)
+        val m = ProgressMerge.merge(half, ProgressMerge.Rec(0, 0, 1, 1, 10_000))
+        assertEquals(7_200_000L, m.positionMs)
+        assertEquals(7_200_000L, m.durationMs)
+    }
 }

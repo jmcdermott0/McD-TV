@@ -722,12 +722,24 @@ fanduel|FanDuel TV|sports||FANDUEL
   const LEAGUE_ORDER = { NFL: 0, NCAAF: 1, NBA: 2, MLB: 3, NHL: 4 };
   const LEAGUE_LABEL = { NFL: "NFL", NCAAF: "College Football", NBA: "NBA", MLB: "MLB", NHL: "NHL" };
   const TEAM_ALIAS = { "76ERS": ["SIXERS"] };
+  // College names nest: "Alabama" is not "Alabama St", "South Alabama" or "Texas A&M" (same lists as LiveHome.kt).
+  const OTHER_SCHOOL_AFTER = new Set(["ST", "STATE", "TECH", "A&M", "SOUTHERN", "OH", "OHIO", "MONROE", "MARTIN"]);
+  const OTHER_SCHOOL_BEFORE = new Set(["SOUTH", "NORTH", "EAST", "WEST", "EASTERN", "WESTERN", "NORTHERN", "SOUTHERN", "CENTRAL", "MIDDLE", "COASTAL"]);
+  function mentionsTeam(w, name, college) {
+    if (!name.length) return false;
+    for (let i = 0; i + name.length <= w.length; i++) {
+      if (name.some((x, k) => w[i + k] !== x)) continue;
+      if (!(college && (OTHER_SCHOOL_AFTER.has(w[i + name.length]) || OTHER_SCHOOL_BEFORE.has(w[i - 1])))) return true;
+    }
+    return false;
+  }
   /** A favorite team ({ league, name }) plays in this game. */
   function isMine(team, league, a, b) {
     if (team.league !== league) return false;
     const n = String(team.name || "").toUpperCase();
     const names = [n, ...(TEAM_ALIAS[n] || [])];
-    return [a, b].some((t) => { const w = words(t).join(" "); return names.some((x) => (" " + w + " ").includes(" " + words(x).join(" ") + " ")); });
+    const college = league === "NCAAF";
+    return [a, b].some((t) => { const w = words(t); return names.some((x) => mentionsTeam(w, words(x), college)); });
   }
 
   /**
@@ -947,7 +959,7 @@ const LV = (() => {
   }
   const AMPM = /(?:^|[^\d:])(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s*m\b\.?\s*(et|est|edt|ct|cst|cdt|mt|mst|mdt|pt|pst|pdt|uk|gmt|bst|utc)?\b/gi;
   const CLK24 = /(?:^|[^\d:])([01]?\d|2[0-3]):([0-5]\d)\s*(et|est|edt|ct|cst|cdt|mt|mst|mdt|pt|pst|pdt|uk|gmt|bst|utc)?\b/gi;
-  const DATES = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day)?\b\.?,?|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b/gi;
+  const DATES = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day)?\b\.?,?|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}(?:st|nd|rd|th)?\b/gi;
   const JUNK = /^[\s|:;,.\-–()[\]@]+|[\s|:;,.\-–()[\]@]+$/g;
   const NO_EVENT = /\b(?:no (?:event|game|stream)s?|off ?air|offline|tba|tbd|coming soon|not started|starts soon)\b/i;
   /**
@@ -1151,6 +1163,12 @@ const LV = (() => {
   /** M3u.parseLines: #EXTINF attributes and the URL line after them; /movie/ and /series/ entries are skipped.
    * Returns the channels plus counts of what was seen, so an empty result can say why (empty file, web page,
    * movies only) instead of one generic line. Counts only: never the playlist link or any entry's URL. */
+  /** The name starts after the first comma outside quotes ("Eagles at Cowboys, 1:00 PM ET" keeps its comma), as on the TV. */
+  function titleComma(line) {
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '"') quoted = !quoted; else if (c === "," && !quoted) return i; }
+    return quoted ? line.lastIndexOf(",") : -1;
+  }
   function parseM3u(text) {
     const out = [];
     const attr = /([a-zA-Z-]+)="([^"]*)"/g;
@@ -1166,7 +1184,7 @@ const LV = (() => {
         const a = {}; let m; attr.lastIndex = 0;
         while ((m = attr.exec(line))) a[m[1].toLowerCase()] = m[2];
         logo = (a["tvg-logo"] || "").trim(); group = (a["group-title"] || "").trim() || "Other";
-        const i = line.lastIndexOf(",");
+        const i = titleComma(line);
         pending = (i >= 0 ? line.slice(i + 1).trim() : "") || a["tvg-name"] || "Channel";
       } else if (line && !line.startsWith("#") && pending != null) {
         stats.entries++;
@@ -1738,16 +1756,24 @@ const LV = (() => {
     if (L.weekly) urls.push(`${ESPN}${L.path}/scoreboard?limit=300${L.extra}`);
     for (let k = L.weekly ? 0 : -1; !(quick && L.weekly) && k <= (quick ? 0 : L.weekly ? 1 : 3); k++) { if (quick && k < 0) continue; const d = new Date(); d.setDate(d.getDate() + k); urls.push(`${ESPN}${L.path}/scoreboard?limit=300&dates=${ymd(d)}${L.extra || ""}`); }
     const res = await Promise.all(urls.map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+    // Every request failed: keep the schedule already here and ask again in a minute.
+    if (!res.some(Boolean) && c && c.games.length) { c.at = Date.now() - (busy ? 0 : 540000); return c; }
     const byId = new Map(); let week = null;
     for (const j of res) { if (!j) continue; const p = parseGames(j, L); week = week || p.week; for (const g of p.games) byId.set(g.id, g); }
     const today0 = new Date(); today0.setHours(0, 0, 0, 0);
     const games = [...byId.values()].filter((g) => !(g.state === "post" && g.start < today0.getTime() - (L.weekly ? 4 * 864e5 : 0))).sort((a, b) => a.start - b.start);
-    return (SCHED[L.id] = { at: Date.now(), games, week, ok: res.some(Boolean), quick: !!quick });
+    return (SCHED[L.id] = { at: res.some(Boolean) ? Date.now() : Date.now() - 540000, games, week, ok: res.some(Boolean), quick: !!quick });
   }
   const words = (t) => String(t || "").toLowerCase().replace(/&/g, " and ").split(/[^a-z0-9+]+/).filter(Boolean);
   const PQ = new Map();
   function hasPhrase(w, p) { let q = PQ.get(p); if (!q) PQ.set(p, (q = words(p))); if (!q.length) return false; for (let i = 0; i + q.length <= w.length; i++) { let ok = true; for (let k = 0; k < q.length; k++) if (w[i + k] !== q[k]) { ok = false; break; } if (ok) return true; } return false; }
   const OTHER_SPORT = { football: /\b(nba|mlb|nhl|wnba|baseball|basketball|hockey|soccer|mls|premier)\b/, basketball: /\b(nfl|ncaaf|mlb|nhl|football|baseball|hockey|soccer|redzone)\b/, baseball: /\b(nfl|ncaaf|nba|nhl|football|basketball|hockey|soccer|redzone)\b/, hockey: /\b(nfl|ncaaf|nba|mlb|football|basketball|baseball|soccer|redzone)\b/, soccer: /\b(nfl|ncaaf|nba|mlb|nhl|basketball|baseball|hockey|redzone)\b/ };
+  // "CBS" is not "CBS Sports Network", "FOX" is not "FOX Sports 1", "ESPN" is not "ESPN 2" or "ESPN U".
+  const OTHER_NET = new Set(["sports", "sport", "news", "business", "deportes", "soccer", "weather", "u", "2", "3", "plus", "+", "classic"]);
+  function netPhrase(w, p) {
+    const q = words(p); if (q.length !== 1) return hasPhrase(w, p);
+    return w.some((x, i) => x === q[0] && !OTHER_NET.has(w[i + 1]));
+  }
   // ESPN network name -> channel-name phrases.
   const NETS = { CBS: ["cbs"], FOX: ["fox"], NBC: ["nbc"], ABC: ["abc"], ESPN: ["espn"], ESPN2: ["espn2", "espn 2"], ESPNU: ["espnu"], ESPNEWS: ["espnews"], "ESPN+": ["espn plus", "espn+"],
     FS1: ["fs1", "fox sports 1"], FS2: ["fs2", "fox sports 2"], "NFL Net": ["nfl network"], "NFL Network": ["nfl network"], NFLN: ["nfl network"], TNT: ["tnt"], TBS: ["tbs"], truTV: ["trutv", "tru tv"],
@@ -1778,7 +1804,7 @@ const LV = (() => {
         // Huntsville stations carry their network's games even when the name is only the call sign ("WHNT News 19").
         const hr = ch.home == null ? (ch.home = homeRank(ch.raw)) : ch.home;
         if (hr >= 0 && HOME_LOCALS[hr][1] === cn) { found.push(i); return; }
-        const w = chW(i); if (!phrases.some((p) => hasPhrase(w, p))) return; if (other.test(chT(i))) return; if (!NET_SECS.has(ch.sec) || /\b(news|business|deportes|kids|weather)\b/.test(chT(i))) return; if (foreign(ch.raw)) return; found.push(i);
+        const w = chW(i); if (!phrases.some((p) => netPhrase(w, p))) return; if (other.test(chT(i))) return; if (!NET_SECS.has(ch.sec) || /\b(news|business|deportes|kids|weather)\b/.test(chT(i))) return; if (foreign(ch.raw)) return; found.push(i);
       });
       found.forEach((i) => offer(i, 60 - order * 5 + (list[i].sid ? 3 : 0) + (list[i].sec === "Local" ? 4 : 0) + (list[i].home >= 0 ? 15 : 0), b));
     });
@@ -1941,11 +1967,13 @@ const LV = (() => {
     const g = $("#lvGrid"); if (!g) return;
     const H = buildHome();
     const y = window.scrollY;
+    // Each row's sideways position, so a guide that arrives does not throw the rows back to the start.
+    const left = new Map(keepScroll ? $$("#lvHome .lh-row", g).map((s) => [s.dataset.row, ($(".lh-strip", s) || {}).scrollLeft || 0]) : []);
     const kids = isKids();
     g.innerHTML = `<div id="lvHome">${kids ? "" : H.rows.map((r) => `<section class="lh-row" data-row="${r.id}"><h2>${esc(r.title)}</h2>${r.tiles.length
       ? `<div class="lh-strip">${r.tiles.map((t, n) => tileHtml(t, r.id, n)).join("")}</div>`
       : `<p class="lh-empty">${(EMPTY[r.id] || EMPTY.docs)()}</p>`}</section>`).join("")}${azHtml()}</div>`;
-    if (keepScroll) window.scrollTo(0, y);
+    if (keepScroll) { window.scrollTo(0, y); $$("#lvHome .lh-row", g).forEach((s) => { const x = left.get(s.dataset.row), el = $(".lh-strip", s); if (x && el) el.scrollLeft = x; }); }
     const d = $("#lvAZ", g);
     if (d) d.addEventListener("toggle", () => { if (view.azOpen !== d.open) { view.azOpen = d.open; drawHome(true); } });
     watchRows(g); wantFirst(g); wantHomeGuides();
@@ -2182,7 +2210,7 @@ const LV = (() => {
     const url = hlsUrl(ch.url);
     if (!url) { fail(LIVE_NO); return; }
     const mon = QF.monitor(Date.now()), bw = QF.estimator();
-    let segBr = [], stepped = ch !== picked, locked = false, prevUrl = "", lastH = 0;
+    let segBr = [], stepped = ch !== picked, locked = false, prevUrl = ch !== picked ? hlsUrl(picked.url) || "" : "", lastH = 0;
     const brNow = () => (segBr.length ? segBr.reduce((a, b) => a + b, 0) / segBr.length : 0) || ((hls && hls.levels && hls.levels[hls.currentLevel]) || {}).bitrate || 0;
     vid.addEventListener("waiting", () => { if (started && !vid.paused && !vid.seeking) mon.stall(Date.now()); });
     vid.addEventListener("playing", () => mon.resume(Date.now()));

@@ -756,6 +756,10 @@ object GameMatcher {
     }
 
     /** Where [p] starts in [w] (whole words, in order), or -1. College guard: "ohio" does not match "ohio state". */
+    /** College names nest: "Texas" is not "Texas A&M" ("texas a m" here), "Virginia" is not "West Virginia". */
+    private val OTHER_SCHOOL_AFTER = setOf("state", "st", "tech", "a", "southern", "oh", "ohio", "monroe", "martin")
+    private val OTHER_SCHOOL_BEFORE = setOf("south", "north", "east", "west", "eastern", "western", "northern", "southern", "central", "middle", "coastal")
+
     private fun find(w: Array<String>, p: Array<String>, college: Boolean): Int {
         if (p.isEmpty() || p.size > w.size) return -1
         var i = 0
@@ -764,7 +768,8 @@ object GameMatcher {
             for (k in p.indices) if (w[i + k] != p[k]) { ok = false; break }
             if (ok) {
                 val after = if (i + p.size < w.size) w[i + p.size] else ""
-                val blocked = college && (after == "state" || after == "st" || after == "tech") && p.none { it == after }
+                val before = if (i > 0) w[i - 1] else ""
+                val blocked = college && ((after in OTHER_SCHOOL_AFTER && p.none { it == after }) || before in OTHER_SCHOOL_BEFORE)
                 if (!blocked) return i
             }
             i++

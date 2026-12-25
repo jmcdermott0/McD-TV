@@ -33,6 +33,7 @@ data class StreamInfo(
     companion object {
         private val opt = setOf(RegexOption.IGNORE_CASE)
         private val res4k = Regex("(2160p|\\b4k\\b|\\buhd\\b)", opt)
+        private val pixels4k = Regex("(2160p|\\b4k\\b)", opt)
         private val res1080 = Regex("1080[pi]", opt)
         private val res720 = Regex("720p", opt)
         private val resSd = Regex("(480p|576p|360p|\\bsd\\b|dvdrip)", opt)
@@ -42,6 +43,8 @@ data class StreamInfo(
         private val webrip = Regex("web-?rip", opt)
         private val hdtv = Regex("(hdtv|pdtv|\\btvrip\\b)", opt)
         private val dvd = Regex("\\bdvd", opt)
+        /** A ".ts" file name ending is a container, not a telesync. */
+        private val tsFile = Regex("\\.ts(?=\\s|$)")
         private val camRx = Regex(
             "\\b(cam|camrip|hdcam|ts|hdts|telesync|tc|hdtc|telecine|scr|screener|dvdscr|bdscr)\\b",
             opt,
@@ -60,7 +63,8 @@ data class StreamInfo(
         fun parse(s: StreamSource): StreamInfo {
             val text = "${s.name} ${s.title}"
             val resolution = when {
-                res4k.containsMatchIn(text) -> "4K"
+                // "1080p.UHD.BluRay" is a 1080p file made from a 4K disc: the pixel count wins over "UHD".
+                res4k.containsMatchIn(text) && !(res1080.containsMatchIn(text) && !pixels4k.containsMatchIn(text)) -> "4K"
                 res1080.containsMatchIn(text) -> "1080p"
                 res720.containsMatchIn(text) -> "720p"
                 resSd.containsMatchIn(text) -> "SD"
@@ -68,7 +72,7 @@ data class StreamInfo(
                 s.quality == "480p" -> "SD"
                 else -> ""
             }
-            val cam = camRx.containsMatchIn(text)
+            val cam = camRx.containsMatchIn(tsFile.replace(text, " "))
             val source = when {
                 remux.containsMatchIn(text) -> "REMUX"
                 webrip.containsMatchIn(text) -> "WEBRip"

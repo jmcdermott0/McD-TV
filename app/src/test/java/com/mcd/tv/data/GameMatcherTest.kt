@@ -178,4 +178,14 @@ class GameMatcherTest {
         assertTrue(GameMatcher.match(listOf(game(League.NFL, packers, bears)), index, emptyMap()).isEmpty())
         assertEquals(0, GameMatcher.leagueChannels(League.NFL, index).size)
     }
+
+    @Test
+    fun collegeNamesInsideOtherSchoolsDoNotMatch() {
+        val channels = listOf(ch("NCAAF 05: Texas A&M vs Florida", "US| NCAAF"), ch("NCAAF 06: Oklahoma vs Texas", "US| NCAAF"),
+            ch("NCAAF 07: West Virginia vs Eastern Michigan", "US| NCAAF"))
+        val red = matches(game(League.NCAAF, team("Sooners", "Oklahoma", "OU", "Oklahoma"), team("Longhorns", "Texas", "TEX", "Texas")), channels)
+        assertEquals(listOf("NCAAF 06: Oklahoma vs Texas"), red.map { it.first })
+        val mv = matches(game(League.NCAAF, team("Wolverines", "Michigan", "MICH", "Michigan"), team("Cavaliers", "Virginia", "UVA", "Virginia")), channels)
+        assertTrue(mv.isEmpty())
+    }
 }

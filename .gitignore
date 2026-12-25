@@ -16,3 +16,4 @@ Claude outputs/
 node_modules/
 .netlify/
 tools/truecrime/qa/
+.wrangler/

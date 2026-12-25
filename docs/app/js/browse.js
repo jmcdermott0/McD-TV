@@ -585,7 +585,7 @@ function renderGrid(v, tok, kind, q) {
   let page = 0, busy = false, done = false; const seen = new Set();
   const wrap = $("#gridWrap", v), more = $("#moreBtn", v);
   async function load() {
-    if (busy || done) return; busy = true; more.textContent = "Loading…";
+    if (busy || done) return; busy = true; more.textContent = "Loading…"; let again = false;
     try {
       const items = await K.fetch(type, val, page + 1);
       if (tok !== routeTok) return;
@@ -597,12 +597,13 @@ function renderGrid(v, tok, kind, q) {
       if (!items.length || page >= 30) done = true;
       more.classList.toggle("hidden", done); more.textContent = "Load more";
       // Short pages (origin filter removed many): keep the screen full.
-      if (!done && document.documentElement.scrollHeight < window.innerHeight * 1.6) { busy = false; return load(); }
+      if (!done && document.documentElement.scrollHeight < window.innerHeight * 1.6) again = true;
     } catch (e) {
       if (tok !== routeTok) return;
       if (page === 0) wrap.innerHTML = `<p class="muted">${esc(e.message)}</p>`;
       more.textContent = "Try again"; more.classList.remove("hidden");
     } finally { busy = false; }
+    if (again) return load(); // only after this page is done, or two loads ask for the same page and one is skipped
   }
   more.addEventListener("click", load);
   if ("IntersectionObserver" in window) {
@@ -658,7 +659,7 @@ function renderSearch(v, tok, q0) {
       const ta = $("#tryAsk", out); if (ta) ta.addEventListener("click", () => { ask(q.trim()); askOut.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
     } catch (e) { if (my === qtok) out.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   }
-  input.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => run(input.value, false), 350); });
+  input.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { if (tok === routeTok) run(input.value, false); }, 350); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(searchTimer); run(input.value, true); input.blur(); } });
   $$("#askEx .chip", v).forEach((b) => b.addEventListener("click", () => { input.value = b.dataset.ex; run(b.dataset.ex, true); }));
   run(q0, !!q0);

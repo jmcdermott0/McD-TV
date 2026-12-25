@@ -190,6 +190,8 @@ async function importPhotos(req: Request, env: Env, url: URL): Promise<Response>
   const theirs = await oldPhotos(env, old)
   if (theirs === null) return json({ error: "old_site_refused" }, 502)
   const ours = new Set(await allPhotoIds(env))
+  // Photos deleted here stay deleted, also when a TV that moves late asks for the copy again.
+  for (const k of (await env.WALL.list({ prefix: "gone:" })).keys) ours.add(k.name.slice(5))
   const missing = theirs.filter((id) => !ours.has(id))
   let copied = 0
   const failed: string[] = []
@@ -297,6 +299,7 @@ async function photos(req: Request, env: Env, url: URL): Promise<Response> {
   }
   if (req.method === "DELETE" && id) {
     await env.WALL.delete("photo:" + id)
+    await env.WALL.put("gone:" + id, "1", { expirationTtl: 180 * 86400 })
     return json({ ok: true })
   }
   return json({ error: "method" }, 405)

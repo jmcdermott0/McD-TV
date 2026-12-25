@@ -92,6 +92,9 @@ object Epg {
 
     private fun why(e: Throwable): String = (e.javaClass.simpleName + ": " + (e.message ?: "")).take(160)
 
+    private const val CUT_OFF = "guide cut off: "
+    private const val CUT_OFF_MS = 15 * 60_000L
+
     /** The last good guide when it was for the same playlist, else nothing. */
     private fun lastGood(key: String): Map<String, List<Programme>> = if (key == cacheKey) current else emptyMap()
 
@@ -134,11 +137,13 @@ object Epg {
                     failAt = System.currentTimeMillis()
                     return@withLock lastGood(key)
                 }
-                current = guide
+                // Cut off part way: keep the fuller guide of the two, and ask again after [CUT_OFF_MS], not 6 hours.
+                val cutOff = lastError.startsWith(CUT_OFF)
+                current = if (cutOff && lastGood(key).size > guide.size) lastGood(key) else guide
                 cacheKey = key
-                cacheAt = System.currentTimeMillis()
+                cacheAt = System.currentTimeMillis() - if (cutOff) CACHE_MS - CUT_OFF_MS else 0L
                 failKey = ""
-                guide
+                current
             }
         } catch (e: CancellationException) {
             throw e
@@ -291,7 +296,7 @@ object Epg {
             throw e
         } catch (e: Exception) {
             // Malformed or cut-off guide: keep what was read so far.
-            lastError = "guide cut off: " + why(e)
+            lastError = CUT_OFF + why(e)
         }
         // Sort each channel's list and drop duplicates (a channel matched by two guide ids).
         val result = HashMap<String, List<Programme>>(out.size)
@@ -715,7 +720,7 @@ object LiveFill {
     private val CLK24 = Regex("(?:^|[^\\d:])([01]?\\d|2[0-3]):([0-5]\\d)\\s*$ZONE?\\b", RegexOption.IGNORE_CASE)
     private val DATES = Regex(
         "\\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day)?\\b\\.?,?|\\b\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?\\b|" +
-            "\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b",
+            "\\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b",
         RegexOption.IGNORE_CASE,
     )
     private val DATE_MD = Regex("\\b(\\d{1,2})/(\\d{1,2})(?:/\\d{2,4})?\\b")

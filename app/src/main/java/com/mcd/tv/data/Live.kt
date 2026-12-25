@@ -383,7 +383,10 @@ object M3u {
             val fresh = url == cacheUrl && System.currentTimeMillis() - cacheAt < 6 * 3600_000L
             if (fresh && !force && cache.isNotEmpty()) return@withLock cache
             val err = failError
-            if (!force && err != null && url == failUrl && System.currentTimeMillis() - failAt < FAIL_WAIT_MS) throw err
+            if (!force && err != null && url == failUrl && System.currentTimeMillis() - failAt < FAIL_WAIT_MS) {
+                if (url == cacheUrl && cache.isNotEmpty()) return@withLock cache
+                throw err
+            }
             // Another link (another account): its connection limit is learned again, never carried over.
             if (url != cacheUrl) maxConnections = 0
             try {
@@ -463,9 +466,6 @@ object M3u {
                 }
                 val counts = if (s != null) " (bytes ${s.chars}, entries ${s.entries}, movies/series skipped ${s.vodSkipped})" else ""
                 RecentErrors.note("Live TV found no live channels. $why$counts")
-                // A provider glitch must not take Live TV down inside a session that already has good
-                // channels: keep showing the last good list for this same link.
-                if (url == cacheUrl && cache.isNotEmpty()) return@withLock cache
                 throw Exception("The playlist loaded but had no live channels in it. $why")
             }
             cache = list; cacheUrl = url; cacheAt = System.currentTimeMillis(); guideUrl = guide
@@ -475,6 +475,12 @@ object M3u {
                 throw e
             } catch (e: Exception) {
                 failUrl = url; failAt = System.currentTimeMillis(); failError = e
+                // A provider glitch (refused, unreachable or empty) must not take Live TV down in a session that
+                // already has good channels: keep the last good list for this same link, and ask again later.
+                if (url == cacheUrl && cache.isNotEmpty()) {
+                    RecentErrors.note("Live TV could not refresh the channel list. The last good list is still in use.")
+                    return@withLock cache
+                }
                 throw e
             }
         }
