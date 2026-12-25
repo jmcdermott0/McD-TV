@@ -38,6 +38,13 @@ fi
 [ -x "$DIR/platform-tools/adb" ] || fail "adb is missing"
 echo "adb: $("$DIR/platform-tools/adb" version 2>&1 | head -1)"
 
+# --- the adb key the TVs already allow (made on this Mac in October 2026), so they do not ask again
+KEYSRC="$HOME/Documents/TV-strip/adb"
+if [ -s "$KEYSRC/adbkey" ]; then
+  mkdir -p "$DIR/adbkeys" && chmod 700 "$DIR/adbkeys"
+  cp -f "$KEYSRC/adbkey" "$DIR/adbkeys/tv.adb_key" && chmod 600 "$DIR/adbkeys/tv.adb_key" && echo "using the key the TVs already allow"
+fi
+
 # --- scripts
 for f in feed.sh update-tvs.sh serve.sh server.js release.mjs pubkey.mjs uninstall.sh; do cp -f "$SRC/$f" "$DIR/$f" || fail "copy $f"; done
 chmod +x "$DIR"/*.sh
