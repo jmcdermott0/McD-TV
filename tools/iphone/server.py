@@ -9,6 +9,8 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_HEAD(s): s.do_GET(True)
     def do_GET(s, head=False):
         p = s.path.split('?')[0]; LOG.write(f"{time.time()-T0:7.1f} {s.command} {p} range={s.headers.get('Range')} ua={s.headers.get('User-Agent')}\n")
+        if p.endswith('/2.m3u8'): return s.out(b'<html><body>Forbidden</body></html>', 'text/html', head, 403)
+        if p.endswith('/3.m3u8'): time.sleep(60); return
         if p.endswith('.m3u8'):
             k = int((time.time() - T0) / 2); n = len(SEGS)
             out = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', f'#EXT-X-MEDIA-SEQUENCE:{k}', f'#EXT-X-DISCONTINUITY-SEQUENCE:{k//n}']

@@ -1,13 +1,26 @@
-# The https side: a page like Jarvis's (Home Screen app) with one button per way of playing.
-import http.server, ssl, sys
-IP = sys.argv[1]; S = f'http://{IP}:8080'
-PAGE = f'''<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><link rel=manifest href=/m.json><title>JarvisTest</title>
-<body style="background:#050608;color:#2ee;font:20px sans-serif;padding:80px 20px"><p id=m></p>
-<button id=a style="padding:20px;margin:8px">LIVE</button><button id=b style="padding:20px;margin:8px">BLANK</button><button id=c style="padding:20px;margin:8px">MP4</button><button id=d style="padding:20px;margin:8px">MKV</button><button id=e style="padding:20px;margin:8px">TS</button>
-<script>m.textContent='standalone '+navigator.standalone+' secure '+isSecureContext;
-a.onclick=()=>location.href='{S}/live.m3u8';b.onclick=()=>window.open('{S}/live.m3u8','_blank');c.onclick=()=>location.href='{S}/movie.mp4';d.onclick=()=>location.href='{S}/movie.mkv';addEventListener('pageshow',e=>{{m.textContent+=' | shown'+(e.persisted?' (kept)':' (new)')+' n='+(sessionStorage.n=+(sessionStorage.n||0)+1)}});e.onclick=()=>location.href='{S}/movie.ts'</script>'''.encode()
+# The https side of the iPhone test: this branch's Jarvis web app, with its relay pointed here. The relay answers a small
+# channel list; the channels themselves come from server.py over plain http. /seed links the app to that provider.
+import http.server, json, ssl, sys, os, mimetypes, urllib.parse
+IP = sys.argv[1]; S = f'http://{IP}:8080'; ROOT = 'docs/app'
+CH = [(1, 'US| GOOD NEWS HD'), (2, 'US| REFUSED NEWS HD'), (3, 'US| SILENT NEWS HD')]
+def api(u):
+    a = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('action', [''])[0]
+    if a == '': return {'user_info': {'auth': 1, 'status': 'Active', 'allowed_output_formats': ['m3u8', 'ts']}}
+    if a == 'get_live_categories': return [{'category_id': '1', 'category_name': 'US| NEWS'}]
+    if a == 'get_live_streams': return [{'stream_id': i, 'name': n, 'category_id': '1', 'stream_icon': '', 'epg_channel_id': ''} for i, n in CH]
+    return {}
+SEED = f"""<!doctype html><title>JarvisTest</title><script>localStorage.clear();localStorage.setItem('mcdtv_web_profile','p1');localStorage.setItem('mcdtv_web_here','1');
+localStorage.setItem('mcdtv_web_ios_hint','1');localStorage.setItem('mcdtv_web_init',JSON.stringify({{tmdb_key:'x',ts:5,m3u_url:'{S}/get.php?username=u&password=p'}}));location.replace('/app/#/live')</script>""".encode()
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
-        b, t = (b'{"name":"JarvisTest","short_name":"JarvisTest","display":"standalone","start_url":"/","scope":"/"}', 'application/manifest+json') if s.path == '/m.json' else (PAGE, 'text/html')
-        s.send_response(200); s.send_header('Content-Type', t); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
+        u = urllib.parse.urlparse(s.path); q = urllib.parse.parse_qs(u.query)
+        if u.path == '/seed': return s.out(SEED, 'text/html')
+        if u.path == '/iptv': return s.out(json.dumps(api(q['u'][0])).encode(), 'application/json')
+        f = os.path.join(ROOT, u.path[5:] or 'index.html')
+        if u.path.startswith('/app/') and '..' not in f and os.path.isfile(f):
+            b = open(f, 'rb').read()
+            if f.endswith('core.js'): b = b.replace(b'https://jarvis-relay.jmcdermott0.workers.dev', f'https://{IP}:8443'.encode())
+            return s.out(b, 'application/manifest+json' if f.endswith('webmanifest') else mimetypes.guess_type(f)[0] or 'application/octet-stream')
+        s.out(b'no', 'text/plain', 404)
+    def out(s, b, t, c=200): s.send_response(c); s.send_header('Content-Type', t); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
 h = http.server.ThreadingHTTPServer(('0.0.0.0', 8443), H); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain('cert.pem', 'key.pem'); h.socket = c.wrap_socket(h.socket, server_side=True); h.serve_forever()

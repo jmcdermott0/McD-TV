@@ -300,7 +300,10 @@ function setPlaybackHTML() {
   const o = S.init && S.init.origin_filter;
   return `<section class="sgroup"><h2>Player app</h2>
       <p class="muted">Browsers can't play MKV files or DTS and Dolby sound. Jarvis hands those to this app. ${isMac ? `On a Mac: IINA, free at <a href="https://iina.io" target="_blank" rel="noopener">iina.io</a>.` : "VLC is free on the App Store. Infuse also works for movies and shows (it starts where you left off), but most files need Infuse Pro. Live TV channels always open in VLC."}</p>
-      <div class="rowf">${extPrefSelect("extPrefSet")}</div></section>
+      <div class="rowf">${extPrefSelect("extPrefSet")}</div>
+      ${isPhoneApple ? `<label for="hereSel" style="margin-top:14px;display:block">Live TV and your provider's movies open in</label>
+      <select id="hereSel"><option value="">The player app</option><option value="1"${hereOn() ? " selected" : ""}>This iPhone, inside Jarvis</option></select>
+      <p class="muted" style="margin-top:10px">Inside Jarvis: tap the picture, then X, to come back. MKV movies still open in the player app.</p>` : ""}</section>
     <section class="sgroup"><h2>Quality</h2>
       <label for="qualitySel">Video quality on this device</label>
       <select id="qualitySel" data-quality>${["auto", "4k", "1080"].map((v) => [v, QUALITY_NAME[v]]).map(([v, t]) => `<option value="${v}"${qualityMode() === v ? " selected" : ""}>${t}</option>`).join("")}</select>
@@ -405,6 +408,7 @@ function renderSettings(v) {
     os.value = S.originPref || "";
     os.addEventListener("change", (e) => { S.originPref = e.target.value; if (S.originPref) LS.set("mcdtv_web_origin", S.originPref); else LS.del("mcdtv_web_origin"); toast("Saved"); });
   }
+  const hs = $("#hereSel", v); if (hs) hs.addEventListener("change", () => { if (hs.value) LS.set(HERE_KEY, "1"); else LS.del(HERE_KEY); toast("Saved", "ok"); });
   const gx = $("#gxOn", v); if (gx) gx.addEventListener("change", (e) => {
     if (e.target.checked) LS.del(GX_OFF); else LS.set(GX_OFF, "1");
     LV.guideExtra(e.target.checked);
@@ -825,6 +829,7 @@ document.addEventListener("click", async (e) => {
     case "rmjarvis": if (confirm("Remove the Jarvis key from this device? Ask Jarvis then goes through your TV.")) { LS.set(JLOCAL, "0"); LS.del(JKEY); toast("Jarvis key removed from this device", "ok"); renderSettings($("#view")); } break;
     case "homelive": LV.playFav(d.k); break;
     case "contdel": CW.hide(type, id); onListsChanged(); toast(d.name + " is off Continue Watching on this device.", "ok", () => { CW.show(type, id); onListsChanged(); }); break;
+    case "livehere": LV.here(+d.idx); break;
     case "live": LV.playIn(+d.idx, d.g || ""); break;
     case "lvtile": LV.tile(d.row, +d.n); break;
     case "lvfeeds": LV.feeds(d.g); break;

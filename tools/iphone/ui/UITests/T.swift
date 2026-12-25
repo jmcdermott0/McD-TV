@@ -10,31 +10,27 @@ final class T: XCTestCase {
         repeat { for q in [a.buttons, a.cells, a.menuItems, a.staticTexts, a.otherElements] { let m = q.matching(p); for i in 0..<min(m.count, 4) { let e = m.element(boundBy: i); if e.isHittable { e.tap(); return true } } }; usleep(400_000) } while Date() < end
         return false
     }
-    func here() -> Bool { let t = web.staticTexts.matching(NSPredicate(format: "label CONTAINS 'standalone'")).firstMatch; if t.exists && t.isHittable { note("  Jarvis page: \(t.label)"); return true }; return false }
+    func here() -> Bool { let e = row("GOOD NEWS"); return e.exists && e.isHittable }
+    func row(_ t: String) -> XCUIElement { web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", t)).firstMatch }
     func testAll() {
         continueAfterFailure = true
-        let ip = (try! String(contentsOfFile: "/tmp/ip.txt", encoding: .utf8)).trimmingCharacters(in: .whitespacesAndNewlines)
-        saf.launch(); sleep(4); saf.open(URL(string: "https://\(ip):8443/")!); sleep(8); snap("safari", saf)
-        for k in 0..<4 {
-            if tap(saf, ["Share", "ShareButton"], 1) { note("share menu open"); break }
-            if tap(saf, ["xmark.circle.fill"], 1) || (saf.buttons["Close"].exists && tap(saf, ["Close"], 1)) { sleep(1) }
-            saf.buttons["MoreMenuButton"].firstMatch.tap(); sleep(2); snap("more\(k)", saf)
-        }
-        sleep(3); snap("share", saf)
-        if !tap(saf, ["Add to Home Screen"], 2) { tap(saf, ["View More", "More", "Show More"], 2); for _ in 0..<4 { if tap(saf, ["Add to Home Screen"], 1) { break }; saf.swipeUp() } }
-        sleep(3); snap("add", saf); note("added \(tap(saf, ["Add"], 4) || tap(sb, ["Add"], 2))"); sleep(4)
-        for (name, way) in [("JarvisTest", "LIVE"), ("JarvisTest", "BLANK"), ("ClipTest", "LIVE")] {
-            web.terminate(); XCUIDevice.shared.press(.home); sleep(3); let icon = sb.icons[name]
-            for _ in 0..<4 where !(icon.exists && icon.isHittable) { sb.swipeLeft(); sleep(1) }
-            guard icon.exists else { note("no icon \(name)"); snap("noicon", sb); continue }
-            icon.tap(); sleep(6); snap("\(way)-page", web); note("--- \(name) \(way) start \(here())")
-            guard web.buttons[way].waitForExistence(timeout: 5) else { note("no button"); continue }
-            web.buttons[way].tap(); sleep(10); snap("\(way)-playing", web)
-            web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap(); sleep(1); snap("\(way)-after-tap", web)
-            note("\(way) buttons on screen: " + web.buttons.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.label }.joined(separator: ", "))
-            if tap(web, ["Done", "Close", "Back", "Close Video"], 1) { sleep(3); snap("\(way)-after-done", web); note("\(way) Done/Close -> back \(here())") }
-            if !here() { web.coordinate(withNormalizedOffset: .init(dx: 0.0, dy: 0.7)).press(forDuration: 0.05, thenDragTo: web.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.7))); sleep(3); snap("\(way)-after-swipe", web); note("\(way) edge swipe -> back \(here())") }
-            if !here() { XCUIDevice.shared.press(.home); sleep(2); web.activate(); sleep(3); snap("\(way)-reopened", web); note("\(way) leave and reopen -> back \(here())") }
+        XCUIDevice.shared.press(.home); sleep(2); let icon = sb.icons["ClipTest"]
+        for _ in 0..<4 where !(icon.exists && icon.isHittable) { sb.swipeLeft(); sleep(1) }
+        icon.tap(); sleep(12); snap("open", web)
+        let f = web.searchFields.firstMatch
+        for name in ["GOOD NEWS", "REFUSED NEWS", "SILENT NEWS"] {
+            if !here() && f.waitForExistence(timeout: 10) { f.tap(); f.typeText("news\n"); sleep(3) }
+            snap("\(name)-list", web); note("--- \(name): list shown \(here())")
+            guard row(name).waitForExistence(timeout: 5) else { note("no row"); continue }
+            row(name).tap(); sleep(12); snap("\(name)-opened", web); note("\(name): still on the list \(here())")
+            for (way, act) in [("tap then X", { self.web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap(); sleep(1); self.snap("\(name)-controls", self.web); _ = self.tap(self.web, ["Done", "Close"], 2) }),
+                               ("edge swipe", { self.web.coordinate(withNormalizedOffset: .init(dx: 0.0, dy: 0.7)).press(forDuration: 0.05, thenDragTo: self.web.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.7))) }),
+                               ("leave and reopen", { XCUIDevice.shared.press(.home); sleep(2); self.web.activate() }),
+                               ("close the app and open it", { self.web.terminate(); sleep(1); XCUIDevice.shared.press(.home); sleep(1); self.sb.icons["ClipTest"].tap(); sleep(8); f.tap(); f.typeText("news\n") })] as [(String, () -> Void)] {
+                if here() { break }
+                act(); sleep(3); note("\(name): \(way) -> back \(here())")
+            }
+            snap("\(name)-end", web)
         }
     }
 }
