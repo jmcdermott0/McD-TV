@@ -1673,6 +1673,15 @@ const LV = (() => {
     if (b) b.innerHTML = next;
   }
   function paint(sid) { $$(`.lv-row[data-sid="${CSS.escape(String(sid))}"]`).forEach(paintRow); }
+  // Shows end while the page is open: every 15 s the rows on screen move to what is on now, and ask for a newer guide
+  // when theirs is old.
+  setInterval(() => {
+    if (document.hidden || st.status !== "ok" || !$("#lvGrid")) return;
+    const f = $("#lvGrid").getBoundingClientRect();
+    if (f.bottom < 0) return;
+    for (const r of $$("#lvGrid .lv-row")) { const b = r.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue; paintRow(r); if (st.xt && r.dataset.sid) want(r.dataset.sid); }
+    if ($("#lvHome") && Date.now() - homeAt > 60000) homeSoon();
+  }, 15000);
   /** Rows with no guide of their own, after a schedule arrives (the network's game can fill them now). */
   function paintNoGuide() {
     $$(".lv-row").forEach((row) => { const ch = st.list && st.list[+row.dataset.idx]; const c = ch && ch.sid && EPG.get(ch.sid); if (ch && (!ch.sid || !st.xt || (c && !epgList(ch, c).length))) paintRow(row); });
@@ -1976,7 +1985,7 @@ const LV = (() => {
       if (philly != null) want(st.list[philly].sid);
     }
   }
-  let homeT = 0;
+  let homeT = 0, homeAt = 0; // homeAt: when What's on was last drawn
   function homeSoon() { clearTimeout(homeT); homeT = setTimeout(() => { if (!view.sec && !view.q && $("#lvHome")) drawHome(true); }, 700); }
   const EMPTY = {
     myteams: () => teams().length ? "No games for your teams in the schedules loaded so far." : "Add your teams on the TV: Settings > Addons and Live TV > My teams.",
@@ -2015,7 +2024,7 @@ const LV = (() => {
   }
   function drawHome(keepScroll) {
     const g = $("#lvGrid"); if (!g) return;
-    const H = buildHome();
+    const H = buildHome(); homeAt = Date.now();
     const y = window.scrollY;
     // Each row's sideways position, so a guide that arrives does not throw the rows back to the start.
     const left = new Map(keepScroll ? $$("#lvHome .lh-row", g).map((s) => [s.dataset.row, ($(".lh-strip", s) || {}).scrollLeft || 0]) : []);
