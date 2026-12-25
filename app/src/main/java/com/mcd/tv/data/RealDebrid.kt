@@ -43,8 +43,6 @@ object RealDebrid {
         }
         val id = creds.s("client_id") ?: return false
         val secret = creds.s("client_secret") ?: return false
-        Prefs.rdClientId = id
-        Prefs.rdClientSecret = secret
         saveToken(
             JSONObject(
                 Http.postForm(
@@ -55,14 +53,16 @@ object RealDebrid {
                     ),
                 ),
             ),
+            id, secret,
         )
         return true
     }
 
-    private fun saveToken(o: JSONObject) {
-        Prefs.rdAccessToken = o.getString("access_token")
-        Prefs.rdRefreshToken = o.getString("refresh_token")
-        Prefs.rdExpiresAt = System.currentTimeMillis() + o.optLong("expires_in", 3600) * 1000 - 60_000
+    private fun saveToken(o: JSONObject, clientId: String = Prefs.rdClientId, clientSecret: String = Prefs.rdClientSecret) {
+        Prefs.saveRealDebrid(
+            clientId, clientSecret, o.getString("access_token"), o.getString("refresh_token"),
+            System.currentTimeMillis() + o.optLong("expires_in", 3600) * 1000 - 60_000,
+        )
     }
 
     private const val RECONNECT = "Real-Debrid needs reconnecting. Go to Settings > Playback."

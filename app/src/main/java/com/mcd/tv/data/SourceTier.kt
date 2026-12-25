@@ -52,14 +52,14 @@ object StreamSlots {
      * is the likely cause, and the fix is in the tile's options (hold OK: change the channel, or pick a smaller layout).
      */
     fun failNote(tiles: Int, max: Int): String =
-        if (max in 1 until tiles) "Your provider plays $max ${if (max == 1) "stream" else "streams"} at a time, and this tile did not get one. Hold OK to change it."
+        if (max in 1 until tiles) "Couldn't play this channel. Your provider plays $max ${if (max == 1) "stream" else "streams"} at a time, so another TV or phone may be using it."
         else "Couldn't play this channel. Your provider may limit how many streams play at once."
 
     /** One plain sentence under the meter. */
     fun note(tiles: Int, max: Int): String = when {
         max <= 0 -> "Many IPTV providers only allow one or two streams at the same time. If a tile can't play, try fewer channels."
         over(tiles, max) == 0 -> "Your provider plays $max ${if (max == 1) "stream" else "streams"} at a time. These channels fit."
-        max == 1 -> "Your provider plays 1 stream at a time. Only one of these channels can play; the others show Can't play."
-        else -> "Your provider plays $max streams at a time. ${over(tiles, max)} of these channels may not play."
+        max == 1 -> "Your provider plays 1 stream at a time. One of these channels plays; the others wait. Press OK on a tile to switch to it."
+        else -> "Your provider plays $max streams at a time. ${over(tiles, max)} of these channels wait. Press OK on a tile to switch to it."
     }
 }

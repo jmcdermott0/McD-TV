@@ -201,7 +201,7 @@ function renderHome(v, tok) {
   const L = lists();
   if (isKids()) { renderKidsHome(v, tok, L); return; }
   // What you were watching comes first, then the banner; with nothing to resume that row is hidden and the banner leads.
-  v.innerHTML = `${rowShell("continue", "Continue Watching", "#/list?tab=continue", true)}
+  v.innerHTML = `<section class="hidden" id="row-game"></section>${rowShell("continue", "Continue Watching", "#/list?tab=continue", true)}
     <section class="hero" id="hero"><div class="sk" style="position:absolute;inset:0;border-radius:0"></div></section>
     ${rowShell("picked", "Picked for " + profileName(S.profile || "p1"), "")}
     ${rowShell("because", "Because You Watched", "")}
@@ -236,7 +236,21 @@ function renderHome(v, tok) {
   fillRow("ps", () => api.popular("tv"), posterCard, tok);
   fillRow("top", () => api.top("movie"), posterCard, tok);
   fillRow("new", () => api.nowPlaying(), posterCard, tok);
-  setTimeout(() => homeLive(tok), 300); // after the page itself
+  setTimeout(() => { homeLive(tok); homeGame(tok); }, 300); // after the page itself
+}
+/** The game banner, as on the TV's Home: a favorite team's game that is on, or starts within half an hour. */
+let gameT = 0;
+async function homeGame(tok) {
+  clearTimeout(gameT);
+  const g = document.visibilityState === "visible" && !$("#lvPlayer") ? await LV.gameNow().catch(() => null) : undefined;
+  const r = $("#row-game"); if (tok !== routeTok || !r) return;
+  if (g) {
+    const score = g.live && g.mine.score !== "" && g.other.score !== "";
+    r.innerHTML = `<button class="gbn" type="button" data-act="homegame" data-id="${esc(g.id)}"><span class="gbn-top"><b class="${g.live ? "on" : ""}">${g.live ? "LIVE" : "SOON"}</b><small>${esc(["YOUR TEAM", g.league, g.cast, g.channel].filter(Boolean).join(" · "))}</small></span>
+      <span class="gbn-main"><strong>${esc(g.mine.nick || g.mine.short)} vs ${esc(g.other.nick || g.other.short)}</strong>${score ? `<em>${esc(g.mine.score)}<i>${esc(g.other.score)}</i></em>` : ""}</span><span class="gbn-st">${esc(g.status)} &#183; Tap to watch</span></button>`;
+  } else if (g === null) r.innerHTML = "";
+  if (g !== undefined) r.classList.toggle("hidden", !g);
+  gameT = setTimeout(() => homeGame(tok), g === null ? 600000 : 60000);
 }
 /** Favorite channels with what is on now, as on the TV's Home. The row shows only when the channel list is there. */
 async function homeLive(tok) {

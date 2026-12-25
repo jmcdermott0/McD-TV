@@ -74,7 +74,7 @@ const RD_ALLOWED: Array<[string, RegExp]> = [
 ]
 
 async function rd(req: Request, url: URL): Promise<Response> {
-  const h = corsFor(req.headers.get("origin"), "GET, POST, DELETE, OPTIONS", false, { "Access-Control-Allow-Headers": "Authorization, Content-Type" })
+  const h = corsFor(req.headers.get("origin"), "GET, POST, DELETE, OPTIONS", false, { "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Expose-Headers": "Retry-After" })
   if (!h) return new Response("Forbidden", { status: 403 })
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h })
   const path = url.pathname.replace(/^\/rd\//, "")
@@ -95,9 +95,10 @@ async function rd(req: Request, url: URL): Promise<Response> {
   } catch {
     return json(h, { error: "real_debrid_unreachable" }, 502)
   }
+  const wait = r.headers.get("retry-after")
   return new Response(r.status === 204 ? null : r.body, {
     status: r.status,
-    headers: { ...h, "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" },
+    headers: { ...h, ...(wait ? { "Retry-After": wait } : {}), "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" },
   })
 }
 
@@ -105,6 +106,28 @@ async function rd(req: Request, url: URL): Promise<Response> {
 
 // Player names providers commonly accept, most widely accepted first (same list as the TV app, data/Live.kt).
 const USER_AGENTS = ["IPTVSmartersPro", "okhttp/4.12.0", "VLC/3.0.20 LibVLC/3.0.20"]
+
+/** A name or address on a private network, written any way (URL has already turned 0x7f.1 and 2130706433 into dots). */
+function privateHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "")
+  if (host === "localhost" || /\.(localhost|internal|local)$/.test(host)) return true
+  if (host.includes(":")) return !/^[23]/.test(host) || /^2002:/.test(host) || /^64:ff9b:/.test(host) // only public IPv6 (2000::/3), and no wrapped IPv4
+  return /^(0|10|127)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)
+}
+
+/** Follows up to 4 redirects itself, so one can't lead to a private address. */
+async function publicFetch(target: URL, ua: string, signal: AbortSignal): Promise<Response> {
+  let at = target
+  for (let hop = 0; hop < 5; hop++) {
+    const r = await fetch(at.toString(), { headers: { "User-Agent": ua, Accept: "*/*" }, redirect: "manual", signal })
+    const to = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null
+    if (!to) return r
+    await r.body?.cancel().catch(() => {})
+    at = new URL(to, at)
+    if (!/^https?:$/.test(at.protocol) || privateHost(at.hostname)) throw new Error("redirect refused")
+  }
+  throw new Error("too many redirects")
+}
 
 async function iptv(req: Request, url: URL): Promise<Response> {
   const h = corsFor(req.headers.get("origin"), "GET, OPTIONS", false, { "Access-Control-Expose-Headers": "X-Jarvis-UA" })
@@ -119,8 +142,7 @@ async function iptv(req: Request, url: URL): Promise<Response> {
   if (!/^https?:$/.test(target.protocol) || !/\/player_api\.php$/.test(target.pathname) || !target.searchParams.get("username")) {
     return new Response("Not allowed", { status: 404, headers: h })
   }
-  const host = target.hostname
-  if (host === "localhost" || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.)/.test(host) || host.endsWith(".internal")) {
+  if (privateHost(target.hostname)) {
     return new Response("Not allowed", { status: 404, headers: h })
   }
 
@@ -134,7 +156,7 @@ async function iptv(req: Request, url: URL): Promise<Response> {
     const ctl = new AbortController()
     const timer = setTimeout(() => ctl.abort(), Math.min(left, 25_000))
     try {
-      r = await fetch(target.toString(), { headers: { "User-Agent": ua, Accept: "*/*" }, redirect: "follow", signal: ctl.signal })
+      r = await publicFetch(target, ua, ctl.signal)
     } catch {
       lastStatus = 502
       continue
@@ -164,13 +186,14 @@ async function iptv(req: Request, url: URL): Promise<Response> {
       r = new Response(readable, { status: r.status, headers: r.headers })
     }
     if (!r.ok) { lastStatus = r.status; continue }
-    // "&window=1" on a guide request: only what's on from now to six hours ahead (a full channel guide is ~150 KB).
+    // "&window=1" on a guide request: only what ended in the last 3 hours (a West feed
+    // reads the East table 3 hours later) to six hours ahead (a full channel guide is ~150 KB).
     if (wantWindow && target.searchParams.get("action") === "get_simple_data_table") {
       try {
         const j = (await r.json()) as { epg_listings?: Array<Record<string, unknown>> }
         const now = Date.now() / 1000
         const list = (j.epg_listings || [])
-          .filter((e) => Number(e.stop_timestamp) > now && Number(e.start_timestamp) < now + 6 * 3600)
+          .filter((e) => Number(e.stop_timestamp) > now - 3 * 3600 && Number(e.start_timestamp) < now + 6 * 3600)
           .map((e) => ({ title: e.title, start_timestamp: e.start_timestamp, stop_timestamp: e.stop_timestamp }))
         return new Response(JSON.stringify({ epg_listings: list }), {
           status: 200,
