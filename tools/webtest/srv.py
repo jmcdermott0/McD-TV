@@ -85,4 +85,4 @@ def live_playlist(name):
         if j%n==0 and j>k: out+=['#EXT-X-DISCONTINUITY','#EXT-X-MAP:URI="/qf/%s/init.mp4"'%name]
         out+=['#EXTINF:2.000,','/qf/%s/seg_%03d.m4s'%(name,j%n)]
     return '\n'.join(out)+'\n'
-http.server.ThreadingHTTPServer(('127.0.0.1',8781),H).serve_forever()
+http.server.ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('PORT','8781'))),H).serve_forever()
