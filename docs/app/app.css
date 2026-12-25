@@ -658,3 +658,4 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 #toast.on .undo{pointer-events:auto}
 #toast .undo{margin-left:14px;min-height:32px;padding:4px 12px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 #row-live .lh-tile{scroll-snap-align:start}
+#toast{width:max-content}
