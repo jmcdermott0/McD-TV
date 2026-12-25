@@ -793,9 +793,14 @@ private fun SearchPane(
     val firstGame = remember { FocusRequester() }
     // First result list is computed right away so Back from a channel can focus it again.
     var results by remember(index) { mutableStateOf(index.search(query, 200)) }
+    // By name, then by what is on now.
+    val find: suspend () -> IntArray = {
+        val at = System.currentTimeMillis()
+        withContext(Dispatchers.Default) { index.search(query, 200) { i -> Epg.nowNext(Epg.keyOf(index.channels[i]), guide, at).first?.title } }
+    }
     LaunchedEffect(index, query) {
         delay(300)
-        results = withContext(Dispatchers.Default) { index.search(query, 200) }
+        results = find()
     }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val firstResult = remember { FocusRequester() }
@@ -803,9 +808,9 @@ private fun SearchPane(
     /** Done typing (keyboard's Search/Done/Next, or DOWN): close the keyboard and move to the first channel. */
     val toResults: () -> Unit = {
         keyboard?.hide()
-        results = index.search(query, 200)
         val target = if (teamGames.isNotEmpty()) firstGame else firstResult
         scope.launch {
+            results = find()
             withFrameNanos { }
             withFrameNanos { }
             runCatching { target.requestFocus() }
@@ -824,7 +829,7 @@ private fun SearchPane(
             ),
             decorationBox = { inner ->
                 Box {
-                    if (query.isEmpty()) Text("Channel name… (press OK to type)", color = McdColors.Muted, fontSize = 18.sp)
+                    if (query.isEmpty()) Text("Channel or show… (press OK to type)", color = McdColors.Muted, fontSize = 18.sp)
                     inner()
                 }
             },
@@ -855,7 +860,7 @@ private fun SearchPane(
             )
         }
         when {
-            q.isEmpty() -> StatusText("Search all ${countText(index.size)} channels by name, or a team for its games.")
+            q.isEmpty() -> StatusText("Search all ${countText(index.size)} channels by name or by what is on now, or a team for its games.")
             results.isEmpty() -> StatusText("No channels match \"$q\".")
             else -> ChannelGrid(results, index, favSet, guide, now, hint, lastPlayed, restoreFocus, onPlay, onMenu, firstFocus = firstResult)
         }
