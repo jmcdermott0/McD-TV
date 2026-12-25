@@ -22,7 +22,7 @@ final class T: XCTestCase {
             if !here() && f.waitForExistence(timeout: 10) { f.tap(); f.typeText("news\n"); sleep(3) }
             snap("\(name)-list", web); note("--- \(name): list shown \(here())")
             guard row(name).waitForExistence(timeout: 5) else { note("no row"); continue }
-            row(name).tap(); sleep(12); snap("\(name)-opened", web); note("\(name): still on the list \(here())")
+            row(name).coordinate(withNormalizedOffset: .init(dx: 0.1, dy: 0.5)).tap(); sleep(12); snap("\(name)-opened", web); note("\(name): still on the list \(here())")
             for (way, act) in [("tap then X", { self.web.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap(); sleep(1); self.snap("\(name)-controls", self.web); _ = self.tap(self.web, ["Done", "Close"], 2) }),
                                ("edge swipe", { self.web.coordinate(withNormalizedOffset: .init(dx: 0.0, dy: 0.7)).press(forDuration: 0.05, thenDragTo: self.web.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.7))) }),
                                ("leave and reopen", { XCUIDevice.shared.press(.home); sleep(2); self.web.activate() }),

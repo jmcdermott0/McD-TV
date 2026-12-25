@@ -36,7 +36,7 @@ jobs:
           python3 tools/iphone/https.py $IP > out/https.txt 2>&1 &
           echo "$IP" > /tmp/ip.txt
           W="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/WebClips/A1B2C3D4E5F60718293A4B5C6D7E8F90.webclip"; mkdir -p "$W"
-          python3 -c "import plistlib,sys;plistlib.dump({'FullScreen':True,'IconIsPrecomposed':False,'IconIsScreenShotBased':False,'Title':'ClipTest','URL':'https://'+sys.argv[2]+':8443/seed','Orientations':0,'ScenelessBackgroundLaunch':False,'WebClipStatusBarStyle':'UIWebClipStatusBarStyleDefault'},open(sys.argv[1],'wb'))" "$W/Info.plist" $IP
+          python3 -c "import plistlib,sys;plistlib.dump({'FullScreen':True,'IconIsPrecomposed':False,'IconIsScreenShotBased':False,'Title':'ClipTest','URL':'https://'+sys.argv[2]+':8443/app/','Orientations':0,'ScenelessBackgroundLaunch':False,'WebClipStatusBarStyle':'UIWebClipStatusBarStyleDefault'},open(sys.argv[1],'wb'))" "$W/Info.plist" $IP
           xcrun simctl shutdown $UDID; xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID | tail -1
           brew install xcodegen > /dev/null 2>&1; cd tools/iphone/ui; xcodegen -q
           xcodebuild test -project T.xcodeproj -scheme T -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO > /tmp/shots/xcode.txt 2>&1; echo "xcode $?"; grep -E "RESULT|error:" /tmp/shots/xcode.txt | head -40

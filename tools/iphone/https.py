@@ -9,16 +9,16 @@ def api(u):
     if a == 'get_live_categories': return [{'category_id': '1', 'category_name': 'US| NEWS'}]
     if a == 'get_live_streams': return [{'stream_id': i, 'name': n, 'category_id': '1', 'stream_icon': '', 'epg_channel_id': ''} for i, n in CH]
     return {}
-SEED = f"""<!doctype html><title>JarvisTest</title><script>localStorage.clear();localStorage.setItem('mcdtv_web_profile','p1');localStorage.setItem('mcdtv_web_here','1');
-localStorage.setItem('mcdtv_web_ios_hint','1');localStorage.setItem('mcdtv_web_init',JSON.stringify({{tmdb_key:'x',ts:5,m3u_url:'{S}/get.php?username=u&password=p'}}));location.replace('/app/#/live')</script>""".encode()
+SEED = f"""<script>if(!localStorage.getItem('mcdtv_web_here')){{localStorage.setItem('mcdtv_web_profile','p1');localStorage.setItem('mcdtv_web_here','1');
+localStorage.setItem('mcdtv_web_ios_hint','1');localStorage.setItem('mcdtv_web_init',JSON.stringify({{tmdb_key:'x',ts:5,m3u_url:'{S}/get.php?username=u&password=p'}}));}}if(!location.hash)location.hash='#/live'</script>""".encode()
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
         u = urllib.parse.urlparse(s.path); q = urllib.parse.parse_qs(u.query)
-        if u.path == '/seed': return s.out(SEED, 'text/html')
         if u.path == '/iptv': return s.out(json.dumps(api(q['u'][0])).encode(), 'application/json')
         f = os.path.join(ROOT, u.path[5:] or 'index.html')
         if u.path.startswith('/app/') and '..' not in f and os.path.isfile(f):
             b = open(f, 'rb').read()
+            if f.endswith('index.html'): b = b.replace(b'<head>', b'<head>' + SEED, 1)
             if f.endswith('core.js'): b = b.replace(b'https://jarvis-relay.jmcdermott0.workers.dev', f'https://{IP}:8443'.encode())
             return s.out(b, 'application/manifest+json' if f.endswith('webmanifest') else mimetypes.guess_type(f)[0] or 'application/octet-stream')
         s.out(b'no', 'text/plain', 404)
