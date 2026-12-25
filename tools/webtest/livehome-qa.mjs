@@ -77,9 +77,8 @@ const ORDER = 'myteams,games,docs,military,tech,prime';
   if (lg.tiles.filter((t) => /^LIVE/i.test(t)).length !== 4) fails.push('A: expected 4 live games, got ' + lg.tiles.join(' | '));
   if (!r.az || r.az.open) fails.push('A: All Channels A-Z should be closed by default ' + JSON.stringify(r.az));
   // The Eagles tile plays Philadelphia's FOX station and lists the other feeds.
-  await r.p.click('.lh-row[data-row="myteams"] .lh-tile');
-  await r.p.waitForSelector('#lvFeed', { timeout: 10000 }).catch(() => {});
-  const feeds = await r.p.$$eval('#lvFeed option', (o) => o.map((x) => x.textContent + (x.selected ? ' (playing)' : ''))).catch(() => []);
+  // Read at the tap: the stand-in has no streams, so a moment later the player moves on to the next feed.
+  const feeds = await r.p.evaluate(() => { document.querySelector('.lh-row[data-row="myteams"] .lh-tile').click(); return [...document.querySelectorAll('#lvFeed option')].map((x) => x.textContent + (x.selected ? ' (playing)' : '')); });
   log('  Eagles feeds in the player:', feeds.join(' | '));
   if (!/WTXF Philadelphia.*\(playing\)/.test(feeds[0] || '')) fails.push('A: the Eagles tile did not open the Philadelphia station first: ' + feeds.join(' | '));
   if (SHOTS) await r.p.screenshot({ path: new URL('web-a-eagles-player-390.png', OUT).pathname });

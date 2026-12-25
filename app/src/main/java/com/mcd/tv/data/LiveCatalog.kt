@@ -88,6 +88,19 @@ internal object LiveSearch {
             .replace("&", " and ").replace(SIGNS, " ").trim()
 }
 
+/** Which feed of a network to open when one does not answer. */
+internal object LiveFeeds {
+    /** At most this many feeds are tried by themselves before the viewer is asked. */
+    const val MAX_TRIES = 3
+
+    /** The next feed after [playing] of [count] that was not in [tried] yet, or null: stop and say so. */
+    fun next(count: Int, playing: Int, tried: Set<Int>): Int? {
+        if (tried.size >= MAX_TRIES) return null
+        for (step in 1 until count) { val i = (playing + step) % count; if (i !in tried) return i }
+        return null
+    }
+}
+
 object LiveOrganizer {
     const val SPORTS = "Sports"
     const val NEWS = "News"

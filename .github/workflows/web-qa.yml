@@ -18,7 +18,7 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,6 +64,12 @@ jobs:
       - name: Kids profile (nothing outside G, PG and kids' shows) and shared favorites (never overwritten)
         working-directory: tools/webtest
         run: node kids-qa.mjs
+      - name: Live TV when things go wrong (provider down or slow, weak Wi-Fi, double taps, two tabs, dead channels)
+        working-directory: tools/webtest
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash mkstreams.sh
+          JOBS=3 node live-qa.mjs
       - name: Service worker (every file cached, opens offline, never mixes versions)
         working-directory: tools/webtest
         run: node sw-qa.mjs
