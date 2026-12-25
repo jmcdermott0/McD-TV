@@ -24,6 +24,8 @@ DIR="$HOME/Library/Application Support/JarvisServer"
 NODE="$HOME/Library/Application Support/JarvisGuide/node/bin"
 ADB="$DIR/platform-tools/adb"
 PKG="com.mcd.tv"
+# Keys the TVs already allow (install.sh), next to this Mac's own in ~/.android. Read when the adb server starts.
+export ADB_VENDOR_KEYS="$DIR/adbkeys"
 MODE="${1:-update}"
 LOG="$DIR/logs/tvupdate.log"
 mkdir -p "$DIR/logs" "$DIR/status" "$DIR/apk"
@@ -83,6 +85,7 @@ row() { # ip name model version state note
 }
 ash() { local ip="$1"; shift; tmo 25 "$ADB" -s "$ip:5555" shell "$@" </dev/null 2>/dev/null | tr -d '\r'; }
 
+"$ADB" kill-server >/dev/null 2>&1 # so the keys above are read
 say "latest release 0.2.$CODE; adb open on: $(tr '\n' ' ' <"$OPEN")"
 while read -r ip; do
   [ -n "$ip" ] || continue
