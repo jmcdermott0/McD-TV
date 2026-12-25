@@ -2466,6 +2466,7 @@ const LV = (() => {
     if (b) { b.remove(); homeSoon(); if (!leaving && history.state && history.state.lv) { leaving = true; history.back(); } } // Recently watched has a new first tile
     document.body.style.overflow = "";
   }
+  async function until(f, ms) { const t = Date.now(); while (!f() && Date.now() - t < ms) await new Promise((r) => setTimeout(r, 100)); }
   function openFrom(list, i, feeds) {
     let l = [...new Set(list)];
     if (l.length < 2 || !l.includes(i)) { // one search result: up and down go through every network
@@ -2499,6 +2500,21 @@ const LV = (() => {
     feeds(gid) { view.open = view.open === gid ? "" : gid; drawHome(true); },
     kind(k) { view.kind = k; view.azShown = 0; view.open = ""; drawHome(true); },
     azMore() { view.azShown += PAGE; drawHome(true); },
+    /** Home's Live TV row: favorite channels and what is on, in favorites order. [] when the list can't load. */
+    async favNow() {
+      const url = String((S.init && S.init.m3u_url) || "").trim(); if (!url) return [];
+      if (st.status !== "ok" || st.key !== url) {
+        if (!loading || loading.url !== url) { const job = { url, p: null }; job.p = load().finally(() => { if (loading === job) loading = null; }); loading = job; }
+        await loading.p;
+      }
+      if (st.status !== "ok") return [];
+      const ix = byKeys(lists().live.map(favKey)).slice(0, 20);
+      ix.forEach((i) => want(st.list[i].sid));
+      await until(() => ix.every((i) => !st.list[i].sid || EPG.get(st.list[i].sid)), 2500);
+      return ix.map((i) => { const p = nowOn(i); return { key: favKey(st.list[i].url), name: st.list[i].name, show: p ? p.title : "" }; });
+    },
+    /** A tap in that row: channel up and down go through the favorites. */
+    playFav(k) { const ix = byKeys(lists().live.map(favKey)), i = keyIdx().get(k); if (i != null) openFrom(ix, i, null); },
     /** For tests: the rows as built now. */
     homeNow() { return st.idx ? buildHome() : null; },
     /** Settings > Playback > Live TV guide changed. */

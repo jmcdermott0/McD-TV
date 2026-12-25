@@ -74,7 +74,8 @@ main#view{min-height:60vh}
 .hero p{color:#d0d7e4;margin:0 0 18px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:560px}
 .hero .actions{display:flex;gap:10px;flex-wrap:wrap}
 .hero .dots{position:absolute;right:var(--gut);bottom:20px;display:flex;gap:6px}
-.hero .dots button{width:22px;height:4px;border-radius:2px;border:0;background:rgba(255,255,255,.3);cursor:pointer;padding:0}
+.hero .dots button{width:26px;height:28px;border:0;background:none;cursor:pointer;padding:0}
+.hero .dots button::before{content:"";display:block;height:4px;background:rgba(255,255,255,.3)}
 @media (max-width:599px){.hero{height:72vh;min-height:460px}.hero .content{bottom:36px}.hero .dots{left:var(--gut);right:auto;bottom:14px}}
 
 /* ---------- rows ---------- */
@@ -344,7 +345,7 @@ nav.tabbar a.on{color:var(--accent)}nav.tabbar a.on svg{color:var(--accent);filt
 .hero .kicker{font-family:var(--disp);font-weight:500;font-size:10px;letter-spacing:2px;color:var(--accent)}
 .hero .meta,.tp-meta{color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600}
 .hero p,.overview,.bio{color:#cfe9f0}
-.hero .dots button{border-radius:0;height:3px;background:var(--line)}.hero .dots button.on{background:var(--accent)}
+.hero .dots button::before{height:3px;background:var(--line)}.hero .dots button.on::before{background:var(--accent)}
 .tagline{color:var(--accent)}
 
 /* cards: chamfered with a hairline, corner brackets and a cyan glow on hover / focus */
@@ -649,3 +650,11 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 .tier-S{background:#FFB020}.tier-A{background:#B98CFF}.tier-B{background:#3FA9FF}.tier-C{background:#8B95A5}
 .tier-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 8px;font-size:12px;color:var(--muted)}
 .tier-legend>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tier-legend .tier{font-size:12px;padding:2px 5px}
+
+/* Home: what you were watching leads, the banner follows at its own height. */
+.hero.below{margin-top:18px;height:min(56vh,520px);min-height:380px}
+#row-continue:first-child{margin-top:12px}
+.contx{position:absolute;top:0;left:0;width:44px;height:44px;border:0;background:none;color:#fff;font-size:22px;line-height:1;cursor:pointer;text-shadow:0 0 6px #000,0 0 6px #000}
+#toast.on .undo{pointer-events:auto}
+#toast .undo{margin-left:14px;min-height:32px;padding:4px 12px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+#row-live .lh-tile{scroll-snap-align:start}

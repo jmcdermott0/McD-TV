@@ -782,6 +782,8 @@ document.addEventListener("click", async (e) => {
     case "rdcancel": RDL.code = null; clearTimeout(RDL.timer); rdLoginUi(); break;
     case "rdout": if (confirm("Disconnect Real-Debrid on this device?")) { saveRdc(null); rdLoginUi(); toast("Real-Debrid disconnected on this device", "ok"); } break;
     case "rmjarvis": if (confirm("Remove the Jarvis key from this device? Ask Jarvis then goes through your TV.")) { LS.set(JLOCAL, "0"); LS.del(JKEY); toast("Jarvis key removed from this device", "ok"); renderSettings($("#view")); } break;
+    case "homelive": LV.playFav(d.k); break;
+    case "contdel": CW.hide(type, id); onListsChanged(); toast(d.name + " is off Continue Watching on this device.", "ok", () => { CW.show(type, id); onListsChanged(); }); break;
     case "live": LV.playIn(+d.idx, d.g || ""); break;
     case "lvtile": LV.tile(d.row, +d.n); break;
     case "lvfeeds": LV.feeds(d.g); break;

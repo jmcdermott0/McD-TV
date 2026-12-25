@@ -200,11 +200,13 @@ const TC = (() => {
 function renderHome(v, tok) {
   const L = lists();
   if (isKids()) { renderKidsHome(v, tok, L); return; }
-  v.innerHTML = `<section class="hero" id="hero"><div class="sk" style="position:absolute;inset:0;border-radius:0"></div></section>
-    ${rowShell("continue", "Continue Watching", "#/list?tab=continue", true)}
+  // What you were watching comes first, then the banner; with nothing to resume that row is hidden and the banner leads.
+  v.innerHTML = `${rowShell("continue", "Continue Watching", "#/list?tab=continue", true)}
+    <section class="hero" id="hero"><div class="sk" style="position:absolute;inset:0;border-radius:0"></div></section>
     ${rowShell("picked", "Picked for " + profileName(S.profile || "p1"), "")}
     ${rowShell("because", "Because You Watched", "")}
     ${rowShell("watchlist", "My Watchlist", "#/list")}
+    <section class="row hidden" id="row-live"></section>
     ${rowShell(TC.ID, TC.LABEL, "#/browse/" + TC.ID)}
     ${rowShell("trending", "Trending This Week", "#/browse/trending")}
     ${rowShell("pm", "Popular Movies", "#/browse/popular?type=movie")}
@@ -218,8 +220,8 @@ function renderHome(v, tok) {
   // Picked for <profile> leads Home, as on the TV (Recommender.kt); Trending only when there are no picks.
   const picks = pickedFor(S.profile || "p1", L).catch(() => []);
   const heroOk = (items, kicker) => { if (tok !== routeTok) return false; const b = items.filter((t) => t.backdrop).slice(0, 6); if (!b.length) return false; renderHero(b, tok, kicker); return true; };
-  picks.then((items) => { if (!heroOk(items, "Picked for " + who)) return trending.then((t) => heroOk(t)); })
-    .catch((e) => { const h = $("#hero"); if (h && tok === routeTok) h.innerHTML = `<div class="notice" style="padding-top:120px"><h2>Couldn't load</h2><p class="muted">${esc(e.message)}</p><button class="btn" data-act="reload">Try again</button></div>`; });
+  homeDead = picks.then((items) => { if (!heroOk(items, "Picked for " + who)) return trending.then((t) => heroOk(t)); }).then(() => false)
+    .catch((e) => { const h = $("#hero"); if (h && tok === routeTok) h.innerHTML = `<div class="notice" data-failed style="padding-top:120px"><h2>Couldn't load</h2><p class="muted">${esc(e.message)}${e.message === NO_NET ? " Home loads by itself when it is back." : ""}</p><button class="btn" data-act="reload">Try again</button></div>`; return true; });
   fillRow("picked", picks, posterCard, tok);
   const bw = becauseWatched(L);
   if (bw) {
@@ -228,12 +230,24 @@ function renderHome(v, tok) {
   }
   else { const r = $("#row-because"); if (r) r.classList.add("hidden"); }
   fillRow(TC.ID, TC.homeRow(), posterCard, tok); // the first 20 of the Browse > True Crime shelf
-  fillRow("trending", trending, posterCard, tok);
-  fillRow("pm", api.popular("movie"), posterCard, tok);
-  fillRow("ps", api.popular("tv"), posterCard, tok);
-  fillRow("top", api.top("movie"), posterCard, tok);
-  fillRow("new", api.nowPlaying(), posterCard, tok);
+  let first = trending;
+  fillRow("trending", () => { const p = first || api.trending("all"); first = null; return p; }, posterCard, tok);
+  fillRow("pm", () => api.popular("movie"), posterCard, tok);
+  fillRow("ps", () => api.popular("tv"), posterCard, tok);
+  fillRow("top", () => api.top("movie"), posterCard, tok);
+  fillRow("new", () => api.nowPlaying(), posterCard, tok);
+  setTimeout(() => homeLive(tok), 300); // after the page itself
 }
+/** Favorite channels with what is on now, as on the TV's Home. The row shows only when the channel list is there. */
+async function homeLive(tok) {
+  const r = $("#row-live"); if (!r || !lists().live.length || !(S.init && S.init.m3u_url)) return;
+  const l = await LV.favNow().catch(() => []);
+  if (tok !== routeTok || !r.isConnected || !l.length) return;
+  r.innerHTML = `<div class="row-h"><h2>Live TV &#183; Favorites</h2><a href="#/live">Live TV &#8250;</a></div><div class="scroller">${l.map((c) => `<button class="lh-tile" type="button" data-act="homelive" data-k="${esc(c.key)}">
+    <span class="lh-badge">${c.show ? "ON NOW" : ""}&#8203;</span><b>${esc(c.show || c.name)}</b><small>${esc(c.show ? c.name : "")}</small></button>`).join("")}</div>`;
+  r.classList.remove("hidden");
+}
+let homeDead = Promise.resolve(false); // Home's banner could not load: its message stands for every row
 // ---------- Picked for you ----------
 // Mirrors Recommender.kt on the TV: each profile has its own starting taste (Dad: war, crime, comedy, history,
 // stand-up, poker; Mom: her own favorites list; Kids: cartoons), plus what that profile watches and saves here.
@@ -333,8 +347,7 @@ function becauseWatched(L) {
 }
 /** Kids profile Home: family and animation rows, like the TV (US rated G or PG movies, TMDB's Kids genre for shows). */
 function renderKidsHome(v, tok, L) {
-  v.innerHTML = `<section class="hero" id="hero"><div class="sk" style="position:absolute;inset:0;border-radius:0"></div></section>
-    ${rowShell("continue", "Continue Watching", "#/list?tab=continue", true)}
+  v.innerHTML = `${rowShell("continue", "Continue Watching", "#/list?tab=continue", true)}<section class="hero" id="hero"><div class="sk" style="position:absolute;inset:0;border-radius:0"></div></section>
     ${rowShell("watchlist", "My Watchlist", "#/list")}
     ${rowShell("kfam", "Family Movies", "")}
     ${rowShell("kanim", "Animated Movies", "")}
@@ -351,7 +364,8 @@ function renderKidsHome(v, tok, L) {
   fillRow("kbest", api.kidsMovies(16, true), posterCard, tok);
 }
 function homeListRows(tok, L) {
-  const cr = $("#row-continue"), wr = $("#row-watchlist");
+  const cr = $("#row-continue"), wr = $("#row-watchlist"), hero = $("#hero");
+  if (hero) hero.classList.toggle("below", !!L.cont.length); // not first on the page: it does not slide under the header
   if (cr) { if (!L.cont.length) cr.classList.add("hidden"); else { cr.classList.remove("hidden"); fillRow("continue", refsToTitles(L.cont, 20), contCard, tok); } }
   if (wr) { if (!L.watchlist.length) wr.classList.add("hidden"); else { wr.classList.remove("hidden"); fillRow("watchlist", refsToTitles(L.watchlist, 20), posterCard, tok); } }
 }
@@ -375,8 +389,14 @@ function renderHero(items, tok, kicker) {
     dots.forEach((d, i) => d.classList.toggle("on", i === cur));
   };
   h.addEventListener("click", (e) => { const d = e.target.closest("[data-slide]"); if (d) { show(+d.dataset.slide); clearInterval(heroTimer); } });
+  let x0 = null;
+  h.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  h.addEventListener("touchend", (e) => {
+    const dx = x0 == null ? 0 : e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { show(cur + (dx < 0 ? 1 : -1)); clearInterval(heroTimer); }
+  }, { passive: true });
   if (items.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    heroTimer = setInterval(() => { if (tok !== routeTok) return clearInterval(heroTimer); if (!h.matches(":hover") && !h.contains(document.activeElement)) show(cur + 1); }, 8000);
+    heroTimer = setInterval(() => { if (tok !== routeTok) return clearInterval(heroTimer); if (!document.hidden && h.getBoundingClientRect().bottom > 120 && !h.matches(":hover") && !h.contains(document.activeElement)) show(cur + 1); }, 8000);
   }
 }
 function onListsChanged() {
