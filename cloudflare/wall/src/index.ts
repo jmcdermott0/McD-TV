@@ -1,6 +1,6 @@
 // Jarvis Wall on Cloudflare Workers (replaces the Netlify site jarvis-wall). Free plan, no card: one KV namespace.
 //
-// Same API the TV and the phone page use today:
+// The API for the TV, the phone page and the feed builder:
 //   GET    /api/feed?key=            merged calendar + weather (v2). Read or upload key.
 //   GET    /api/photos?key=          photo ids, newest first. Read or upload key.
 //   GET    /api/photos/<id>?key=     one JPEG. Read or upload key.
@@ -8,7 +8,6 @@
 //   DELETE /api/photos/<id>          remove one. Upload key.
 //   GET    /api/calendars            calendar list without links (+ suggested names). Upload key.
 //   PUT    /api/calendars            replace the list; a blank url keeps the saved link. Upload key.
-// New:
 //   POST   /api/adopt                a TV registers the house's Wall keys (hashes only). Proof: the old Netlify
 //                                    Wall key, which the old site still accepts, or an open admin window.
 //   POST   /api/import/photos        a TV copies photos from the old Netlify site, 8 per call, same ids.

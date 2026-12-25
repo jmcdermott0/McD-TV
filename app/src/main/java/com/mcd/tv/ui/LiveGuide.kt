@@ -62,7 +62,6 @@ import com.mcd.tv.data.Taste
 private const val SLOT_MS = 30 * 60_000L
 private val ChannelCol = 170.dp
 private val RowHeight = 54.dp
-private val GuideGold = Color(0xFFFFC94D)
 
 /** One block in a channel's row. [p] null = no guide info (or a gap). */
 private class GuideBlock(val p: Programme?, val start: Long, val end: Long, val match: Double, val playable: Boolean)
@@ -166,7 +165,6 @@ internal fun MyGuidePane(
                             val ch = index.channels[i]
                             val name = index.names[i]
                             GuideRow(
-                                ch = ch,
                                 name = name,
                                 favorite = ch.url in favSet,
                                 blocks = blocks,
@@ -217,12 +215,10 @@ private fun blocksFor(programmes: List<Programme>, start: Long, end: Long, match
 private fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
     Box(Modifier.fillMaxWidth().height(22.dp)) {
         // The current time: a bright mark here, a faint line down the rows (a bright line cut through the words).
-        if (now in start until end) {
-            Box(
-                Modifier.offset(x = ChannelCol + perMin * ((now - start) / 60_000f) - 1.dp).align(Alignment.BottomStart)
-                    .width(3.dp).height(8.dp).background(McdColors.Cyan),
-            )
-        }
+        Box(
+            Modifier.offset(x = ChannelCol + perMin * ((now - start) / 60_000f) - 1.dp).align(Alignment.BottomStart)
+                .width(3.dp).height(8.dp).background(McdColors.Accent),
+        )
     Row(Modifier.fillMaxSize()) {
         Spacer(Modifier.width(ChannelCol))
         var t = start
@@ -240,7 +236,6 @@ private fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
 
 @Composable
 private fun GuideRow(
-    ch: Channel,
     name: String,
     favorite: Boolean,
     blocks: List<GuideBlock>,
@@ -253,7 +248,6 @@ private fun GuideRow(
     onFocus: (GuideBlock?) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(RowHeight), verticalAlignment = Alignment.CenterVertically) {
-        // Channel cell.
         Row(
             Modifier.width(ChannelCol).fillMaxHeight().padding(end = 4.dp).clip(HudShapeSmall)
                 .background(McdColors.Card).padding(horizontal = 10.dp),
@@ -279,7 +273,6 @@ private fun GuideRow(
                     }
                 }
             }
-            // The current time.
             val x = perMin * ((now - start) / 60_000f)
             Box(Modifier.offset(x = x).width(1.dp).fillMaxHeight().background(McdColors.AccentBright.copy(alpha = 0.45f)))
         }
@@ -304,7 +297,7 @@ private fun GuideCell(
     val live = airing && b.p?.live == true
     val bg = when {
         isFocused -> McdColors.Accent.copy(alpha = 0.30f)
-        topic -> GuideGold.copy(alpha = 0.22f)
+        topic -> StarGold.copy(alpha = 0.22f)
         mine -> McdColors.Accent.copy(alpha = 0.14f)
         airing -> McdColors.Raised.copy(alpha = 0.85f)
         else -> McdColors.Card
@@ -312,7 +305,7 @@ private fun GuideCell(
     val edge = when {
         isFocused -> McdColors.AccentBright
         live -> McdColors.LiveRed.copy(alpha = 0.85f)
-        topic -> GuideGold
+        topic -> StarGold
         mine -> McdColors.Accent.copy(alpha = 0.7f)
         else -> McdColors.Line.copy(alpha = 0.5f)
     }
@@ -327,14 +320,7 @@ private fun GuideCell(
                 isFocused = it.isFocused
                 if (it.isFocused) onFocus(b) else if (was) onFocus(null)
             }
-            .onPreviewKeyEvent { e ->
-                if (e.key == Key.Menu) {
-                    if (e.type == KeyEventType.KeyUp) onMenu()
-                    true
-                } else {
-                    false
-                }
-            }
+            .onMenuKey(onMenu)
             .clip(HudShapeTiny)
             .background(bg)
             .border(if (isFocused) 2.dp else 1.dp, edge, HudShapeTiny)
@@ -352,7 +338,7 @@ private fun GuideCell(
                         (if (mine) "★ " else "") + (b.p?.title ?: "No guide info"),
                         color = when {
                             skip -> McdColors.Muted.copy(alpha = 0.6f)
-                            topic -> GuideGold
+                            topic -> StarGold
                             airing || isFocused -> McdColors.White
                             else -> McdColors.White.copy(alpha = 0.72f) // later shows sit back; what is on now reads first
                         },
@@ -433,12 +419,12 @@ private fun GuidePreview(f: FocusedShow?, now: Long) {
                 Text(whenText, style = hudLabelStyle(10.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (f.match >= 0.5) {
                     Spacer(Modifier.width(10.dp))
-                    Text(if (f.match >= 0.95) "★ YOUR TOPIC" else "★ FOR YOU", style = hudLabelStyle(10.sp, GuideGold))
+                    Text(if (f.match >= 0.95) "★ YOUR TOPIC" else "★ FOR YOU", style = hudLabelStyle(10.sp, StarGold))
                 }
             }
             Text(
                 p?.title ?: "No guide info",
-                style = broadcastStyle(22.sp, if (f.match >= 0.95) GuideGold else McdColors.White),
+                style = broadcastStyle(22.sp, if (f.match >= 0.95) StarGold else McdColors.White),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             val nx = f.next
@@ -458,12 +444,9 @@ private fun GuidePreview(f: FocusedShow?, now: Long) {
             }
             if (onNow && p != null && !p.untimed && p.end > p.start) {
                 // How far along it is: start time, a bar, end time, then what follows.
-                val part = ((now - p.start).toFloat() / (p.end - p.start)).coerceIn(0f, 1f)
                 Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(guideTime(p.start), style = hudDisplayStyle(11.sp, McdColors.Muted, 0.5.sp))
-                    Box(Modifier.padding(horizontal = 8.dp).width(260.dp).height(3.dp).background(McdColors.Line)) {
-                        Box(Modifier.fillMaxWidth(part).fillMaxHeight().background(McdColors.Cyan))
-                    }
+                    ProgrammeBar(p, now, McdColors.Line, Modifier.padding(horizontal = 8.dp).width(260.dp))
                     Text(guideTime(p.end), style = hudDisplayStyle(11.sp, McdColors.Muted, 0.5.sp))
                     if (nx != null && !endsSoon) {
                         Spacer(Modifier.width(14.dp))
@@ -473,4 +456,10 @@ private fun GuidePreview(f: FocusedShow?, now: Long) {
             }
         }
     }
+}
+
+/** Menu acts on key up; both halves of the press are consumed. */
+internal fun Modifier.onMenuKey(onMenu: () -> Unit): Modifier = onPreviewKeyEvent { e ->
+    if (e.key == Key.Menu && e.type == KeyEventType.KeyUp) onMenu()
+    e.key == Key.Menu
 }

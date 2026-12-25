@@ -90,7 +90,6 @@ private fun DetailBody(nav: Nav, d: Details) {
     val playFocus = remember { FocusRequester() }
     val context = LocalContext.current
 
-    // TV: resume the last episode watched, else S1E1.
     // Where this profile left off on any device (resume sync), before Play / Resume is pressed.
     LaunchedEffect(Unit) { com.mcd.tv.data.ResumeCloud.pull() }
     val cloud = com.mcd.tv.data.ResumeCloud.version

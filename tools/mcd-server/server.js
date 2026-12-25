@@ -26,13 +26,10 @@ function send(res, code, body) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(s), 'Cache-Control': 'no-store' })
   res.end(s)
 }
-if (require.main === module) {
-  http.createServer((req, res) => {
-    const p = (req.url || '').split('?')[0]
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' })
-    if (p === '/health') return send(res, 200, { ok: true, name: 'mcd-server' })
-    if (p === '/status.json') return send(res, 200, status())
-    return send(res, 404, { error: 'not found' })
-  }).listen(PORT, '0.0.0.0')
-}
-module.exports = { status }
+http.createServer((req, res) => {
+  const p = (req.url || '').split('?')[0]
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' })
+  if (p === '/health') return send(res, 200, { ok: true, name: 'mcd-server' })
+  if (p === '/status.json') return send(res, 200, status())
+  return send(res, 404, { error: 'not found' })
+}).listen(PORT, '0.0.0.0')

@@ -52,42 +52,29 @@ jobs:
       - name: Install Playwright Chromium
         working-directory: tools/webtest
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Start the mock server (it stays up for every step below)
+        working-directory: tools/webtest
+        run: |
+          python3 srv.py > /tmp/srv.log 2>&1 &
+          curl -sf -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8781/index.html
       - name: Headless checks (390 px and 1280 px)
         working-directory: tools/webtest
-        run: |
-          python3 srv.py &
-          sleep 1
-          node qa.mjs
+        run: node qa.mjs
       - name: Kids profile (nothing outside G, PG and kids' shows) and shared favorites (never overwritten)
         working-directory: tools/webtest
-        run: |
-          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
-          sleep 1
-          node kids-qa.mjs
+        run: node kids-qa.mjs
       - name: Service worker (every file cached, opens offline, never mixes versions)
         working-directory: tools/webtest
-        run: |
-          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
-          sleep 1
-          node sw-qa.mjs
+        run: node sw-qa.mjs
       - name: Live TV rows in the browser (guide snapshots, pinned Philadelphia games, feeds, A-Z, search)
         working-directory: tools/webtest
-        run: |
-          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
-          sleep 1
-          node livehome-qa.mjs
+        run: node livehome-qa.mjs
       - name: True Crime in the browser (Home row and Browse grid from the real TMDB capture)
         working-directory: tools/webtest
-        run: |
-          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
-          sleep 1
-          node truecrime-qa.mjs
+        run: node truecrime-qa.mjs
       - name: Odds board in the browser (real ESPN lines, pre-game and live; none on Kids)
         working-directory: tools/webtest
-        run: |
-          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
-          sleep 1
-          node odds-qa.mjs
+        run: node odds-qa.mjs
       - name: True Crime screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -104,16 +91,10 @@ jobs:
           if-no-files-found: ignore
       - name: Extra guide for free streaming channels (real i.mjh.nz excerpt; provider guide keeps its rows)
         working-directory: tools/webtest
-        run: |
-          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
-          sleep 1
-          node guide-extra-qa.mjs
+        run: node guide-extra-qa.mjs
       - name: Throttled quality fallback test (real HLS, 6 Mbps 4K and 1.9 Mbps 1080p, Chrome network throttling)
         working-directory: tools/webtest
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           bash mkstreams.sh
-          # The server from the step above may still be up (same code; it reads the streams on each request).
-          curl -s -o /dev/null http://127.0.0.1:8781/index.html || (python3 srv.py &)
-          sleep 1
           node qf-net.mjs

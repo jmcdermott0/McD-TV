@@ -169,7 +169,7 @@ private fun EndHint(text: String, focused: Boolean) {
 private fun TogglePill(on: Boolean, focused: Boolean) {
     val track = if (on) McdColors.Accent else McdColors.Line.copy(alpha = 0.6f)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(onOff(on).uppercase(), style = hudLabelStyle(11.sp, if (focused) McdColors.AccentBright else McdColors.Muted))
+        Text(if (on) "ON" else "OFF", style = hudLabelStyle(11.sp, if (focused) McdColors.AccentBright else McdColors.Muted))
         Spacer(Modifier.width(Space.S))
         Box(
             Modifier.width(44.dp).height(24.dp).clip(CircleShape).background(track).padding(3.dp),
@@ -261,8 +261,6 @@ fun RailItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
     }
 }
 
-// ------------------------------------------------------------------ dialogs
-
 /** Shared dialog frame: dark glass card in the middle of the screen. */
 @Composable
 private fun DialogCard(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
@@ -314,7 +312,6 @@ private class ImeEditText(ctx: Context, initial: String, maxLength: Int) : andro
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
         imeOptions = EditorInfo.IME_ACTION_DONE
         setTextColor(McdColors.White.toArgb())
-        setHintTextColor(McdColors.Muted.toArgb())
         textSize = 22f
         background = null
         val pad = (16 * resources.displayMetrics.density).toInt()

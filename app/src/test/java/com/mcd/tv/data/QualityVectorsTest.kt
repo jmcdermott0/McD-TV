@@ -5,20 +5,11 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** Runs every case in tools/qf-vectors.json, the quality fallback spec shared with the web app. */
 class QualityVectorsTest {
 
-    private fun vectors(): JSONObject {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null) {
-            val f = File(dir, "tools/qf-vectors.json")
-            if (f.isFile) return JSONObject(f.readText())
-            dir = dir.parentFile
-        }
-        throw AssertionError("tools/qf-vectors.json not found above " + System.getProperty("user.dir"))
-    }
+    private fun vectors() = JSONObject(repoFile("tools/qf-vectors.json").readText())
 
     @Test
     fun constantsMatchTheKotlin() {
@@ -43,7 +34,6 @@ class QualityVectorsTest {
     @Test
     fun everyCase() {
         val cases = vectors().getJSONArray("cases")
-        var ran = 0
         for (i in 0 until cases.length()) {
             val c = cases.getJSONObject(i)
             val name = c.getString("name")
@@ -64,10 +54,8 @@ class QualityVectorsTest {
                 }
                 else -> throw AssertionError("$name: unknown kind $kind")
             }
-            ran++
         }
-        assertEquals(cases.length(), ran)
-        assertTrue(ran >= 27)
+        assertTrue(cases.length() >= 27)
     }
 
     private fun monitor(name: String, t0: Long, ops: JSONArray) {

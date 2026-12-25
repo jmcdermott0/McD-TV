@@ -10,7 +10,7 @@ import org.junit.Test
 class SourceQueueTest {
 
     private fun src(title: String, url: String? = null, hash: String? = null, fileIdx: Int? = null) =
-        StreamSource("Addon", "Addon 1080p", title, url, hash, fileIdx, "", "", 0.0, null, false)
+        StreamSource("Addon", "Addon 1080p", title, url, hash, fileIdx, "", "", 0.0, false)
 
     @Test
     fun nextIsTheFollowingSource() {
@@ -23,13 +23,11 @@ class SourceQueueTest {
     fun lastSourceHasNoNext() {
         val list = listOf(src("a", url = "http://x/a"), src("b", url = "http://x/b"))
         assertNull(SourceQueue.next(list, 1))
-        assertEquals(0, SourceQueue.remaining(list, 1))
     }
 
     @Test
     fun emptyListHasNoNext() {
         assertNull(SourceQueue.next(emptyList(), -1))
-        assertEquals(0, SourceQueue.remaining(emptyList(), -1))
     }
 
     @Test
@@ -70,18 +68,6 @@ class SourceQueueTest {
             src("c", url = "http://x/c"),
         )
         assertEquals(3, SourceQueue.next(list, 1))
-    }
-
-    @Test
-    fun remainingCountsWhatIsLeftWithoutDuplicates() {
-        val list = listOf(
-            src("a", url = "http://x/a"),
-            src("b", url = "http://x/b"),
-            src("b again", url = "http://x/b"),
-            src("c", url = "http://x/c"),
-        )
-        assertEquals(2, SourceQueue.remaining(list, 0))
-        assertEquals(3, SourceQueue.remaining(list, -1))
     }
 
     @Test

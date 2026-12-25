@@ -34,21 +34,11 @@ data class GameOdds(
     val homeMl: String,
     /** Soccer three-way moneyline. */
     val drawMl: String = "",
-    val openHomeSpread: String = "",
-    val openTotal: String = "",
-    val openAwayMl: String = "",
-    val openHomeMl: String = "",
 ) {
     val hasSpread: Boolean get() = homeSpread.isNotEmpty() || awaySpread.isNotEmpty()
     val hasTotal: Boolean get() = total.isNotEmpty()
     val hasMoneyline: Boolean get() = homeMl.isNotEmpty() && awayMl.isNotEmpty()
     val isEmpty: Boolean get() = !hasSpread && !hasTotal && !hasMoneyline
-
-    /** How far the home spread moved since it opened (now minus open): -2.0 when -2.5 became -4.5. Null = unknown. */
-    val homeSpreadMove: Double? get() = Odds.diff(homeSpread, openHomeSpread)
-
-    /** How far the total moved since it opened: -9.0 when 48.5 became 39.5. */
-    val totalMove: Double? get() = Odds.diff(total, openTotal)
 
     /**
      * Each side's win chance in whole percent from the moneylines, with the book's margin taken out
@@ -89,24 +79,14 @@ object Odds {
     /** Core odds provider id of DraftKings' in-game lines. */
     const val LIVE_PROVIDER_ID = "200"
 
-    // ---------------------------------------------------------------- formatting
-
     /** American odds in book style: 235.0 -> "+235", "-150" -> "-150", 100 -> "+100", "EVEN" -> "EVEN". */
     fun american(v: Any?): String {
-        val s = when (v) {
-            null, JSONObject.NULL -> return ""
-            is Number -> {
-                val d = v.toDouble()
-                if (d.isNaN() || d == 0.0) return ""
-                val n = d.roundToInt()
-                return if (n > 0) "+$n" else "$n"
-            }
-            else -> v.toString().trim()
-        }
+        if (v == null || v == JSONObject.NULL) return ""
+        val s = v.toString().trim()
         if (s.isEmpty() || s == "null") return ""
         if (s.equals("even", ignoreCase = true) || s.equals("ev", ignoreCase = true)) return "EVEN"
         val d = s.toDoubleOrNull() ?: return ""
-        if (d == 0.0) return ""
+        if (d.isNaN() || d == 0.0) return ""
         val n = d.roundToInt()
         return if (n > 0) "+$n" else "$n"
     }
@@ -150,12 +130,6 @@ object Odds {
         else -> s.toDoubleOrNull()
     }
 
-    fun diff(now: String, open: String): Double? {
-        val a = num(now) ?: return null
-        val b = num(open) ?: return null
-        return a - b
-    }
-
     /** Implied chance (0..1) of American odds, margin included: -225 -> 0.692, +185 -> 0.351. */
     fun implied(american: String): Double? {
         val a = num(american) ?: return null
@@ -171,20 +145,10 @@ object Odds {
         val h = implied(homeMl) ?: return null
         val d = if (drawMl.isEmpty()) 0.0 else implied(drawMl) ?: 0.0
         val sum = a + h + d
-        if (sum <= 0.0) return null
         val away = (a / sum * 100).roundToInt()
         val draw = (d / sum * 100).roundToInt()
         return WinChance(away = away, home = 100 - away - draw, draw = draw)
     }
-
-    /** "+2" / "-9" / "+0.5" for a line move; empty when it did not move. */
-    fun moveText(move: Double?): String {
-        if (move == null || abs(move) < 0.01) return ""
-        val body = fmtNum(abs(move))
-        return if (move > 0) "+$body" else "-$body"
-    }
-
-    // ---------------------------------------------------------------- scoreboard (pre-game)
 
     /** The top book's lines from a scoreboard competition (its "odds" array). Null when the game has none. */
     fun fromScoreboard(comp: JSONObject): GameOdds? {
@@ -195,7 +159,6 @@ object Odds {
         val tot = o.optJSONObject("total")
         val ml = o.optJSONObject("moneyline")
         fun cur(obj: JSONObject?, side: String, key: String) = obj?.optJSONObject(side)?.optJSONObject("close")?.opt(key)
-        fun open(obj: JSONObject?, side: String, key: String) = obj?.optJSONObject(side)?.optJSONObject("open")?.opt(key)
 
         var homeSpread = line(cur(ps, "home", "line"), signed = true)
         var awaySpread = line(cur(ps, "away", "line"), signed = true)
@@ -227,10 +190,6 @@ object Odds {
             awayMl = awayMl,
             homeMl = homeMl,
             drawMl = drawMl,
-            openHomeSpread = line(open(ps, "home", "line"), signed = true),
-            openTotal = line(open(tot, "over", "line"), signed = false),
-            openAwayMl = american(open(ml, "away", "odds")),
-            openHomeMl = american(open(ml, "home", "odds")),
         )
         return odds.takeUnless { it.isEmpty }
     }
@@ -249,8 +208,6 @@ object Odds {
         }
         return pick
     }
-
-    // ---------------------------------------------------------------- core odds (live)
 
     /** ESPN core odds URL for one event. [Game.league] path "football/nfl" -> sports/football/leagues/nfl. */
     fun coreUrl(g: Game): String {
@@ -277,9 +234,7 @@ object Odds {
         val home = o.optJSONObject("homeTeamOdds")
         val away = o.optJSONObject("awayTeamOdds")
         fun teamCur(t: JSONObject?, key: String) = t?.optJSONObject("current")?.optJSONObject(key)?.opt("american")
-        fun teamOpen(t: JSONObject?, key: String) = t?.optJSONObject("open")?.optJSONObject(key)?.opt("american")
         val cur = o.optJSONObject("current")
-        val op = o.optJSONObject("open")
 
         var homeSpread = line(teamCur(home, "pointSpread"), signed = true)
         var awaySpread = line(teamCur(away, "pointSpread"), signed = true)
@@ -307,10 +262,6 @@ object Odds {
             awayMl = awayMl,
             homeMl = homeMl,
             drawMl = drawMl,
-            openHomeSpread = line(teamOpen(home, "pointSpread"), signed = true),
-            openTotal = line(op?.optJSONObject("total")?.opt("american"), signed = false),
-            openAwayMl = american(teamOpen(away, "moneyLine")),
-            openHomeMl = american(teamOpen(home, "moneyLine")),
         )
         return odds.takeUnless { it.isEmpty }
     }

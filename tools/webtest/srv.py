@@ -1,6 +1,6 @@
 # Mock Xtream Codes server for the web app tests: serves docs/app and a tiny fake channel list and guide.
 # Run: python3 tools/webtest/srv.py  (http://127.0.0.1:8781)
-import http.server, json, time, base64, urllib.parse, os, sys
+import http.server, json, time, base64, urllib.parse, os
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','docs','app')
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s,*a,**k): super().__init__(*a, directory=ROOT, **k)
@@ -23,25 +23,24 @@ class H(http.server.SimpleHTTPRequestHandler):
                 b=lambda t: base64.b64encode(t.encode()).decode()
                 st=now-1200; d={'epg_listings':[{'title':b('SportsCenter Live Edition'),'start_timestamp':str(st),'stop_timestamp':str(st+3600)},{'title':b('NFL Live'),'start_timestamp':str(st+3600),'stop_timestamp':str(st+7200)}]}
             else: d={}
-            body=json.dumps(d).encode(); s.send_response(200); s.send_header('Content-Type','application/json'); s.send_header('Content-Length',str(len(body))); s.end_headers(); s.wfile.write(body); return
+            return s.send(json.dumps(d).encode(),'application/json')
         # Quality fallback test channels (username qf): real HLS streams from mkstreams.sh, served as live.
         if u.path.startswith('/live/qf/'):
             sid=u.path.rsplit('/',1)[-1].split('.')[0]
             name=QF_STREAMS.get(sid)
-            if name=='multi': return s.text(QF_MASTER,'application/vnd.apple.mpegurl')
-            if name: return s.text(live_playlist(name),'application/vnd.apple.mpegurl')
+            if name=='multi': return s.send(QF_MASTER.encode(),'application/vnd.apple.mpegurl')
+            if name: return s.send(live_playlist(name).encode(),'application/vnd.apple.mpegurl')
         if u.path.startswith('/qf/'):
             parts=u.path.split('/')
-            if len(parts)==4 and parts[3]=='live.m3u8': return s.text(live_playlist(parts[2]),'application/vnd.apple.mpegurl')
+            if len(parts)==4 and parts[3]=='live.m3u8': return s.send(live_playlist(parts[2]).encode(),'application/vnd.apple.mpegurl')
             if len(parts)==4 and parts[2] in ('uhd','fhd') and parts[3].replace('.','').replace('_','').isalnum():
                 f=os.path.join(STREAMS,parts[2],parts[3])
                 if os.path.isfile(f):
-                    body=open(f,'rb').read(); s.send_response(200); s.send_header('Content-Type','video/iso.segment' if f.endswith('.m4s') else 'video/mp4')
-                    s.send_header('Content-Length',str(len(body))); s.send_header('Cache-Control','no-store'); s.end_headers(); s.wfile.write(body); return
+                    return s.send(open(f,'rb').read(),'video/iso.segment' if f.endswith('.m4s') else 'video/mp4')
             s.send_response(404); s.end_headers(); return
         return super().do_GET()
-    def text(s,t,ct):
-        body=t.encode(); s.send_response(200); s.send_header('Content-Type',ct); s.send_header('Content-Length',str(len(body))); s.send_header('Cache-Control','no-store'); s.end_headers(); s.wfile.write(body)
+    def send(s,body,ct):
+        s.send_response(200); s.send_header('Content-Type',ct); s.send_header('Content-Length',str(len(body))); s.send_header('Cache-Control','no-store'); s.end_headers(); s.wfile.write(body)
 STREAMS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'streams')
 QF_CHANNELS=[{'stream_id':i,'name':n,'category_id':'1','stream_icon':'','epg_channel_id':''} for i,n in [(101,'US| ESPN 4K'),(102,'US| ESPN FHD'),(103,'US| FOX 4K'),(104,'US| CNN')]]
 QF_STREAMS={'101':'uhd','102':'fhd','103':'multi','104':'fhd'}

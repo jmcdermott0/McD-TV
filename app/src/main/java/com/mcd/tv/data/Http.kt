@@ -32,11 +32,11 @@ object Http {
         withContext(Dispatchers.IO) { request("DELETE", url, headers, null) }
 
     suspend fun postForm(url: String, fields: Map<String, String>, headers: Map<String, String> = emptyMap()): String =
-        withContext(Dispatchers.IO) { request("POST", url, headers, form(fields)) }
+        withContext(Dispatchers.IO) { request("POST", url, headers + ("Content-Type" to "application/x-www-form-urlencoded"), form(fields)) }
 
     /** POST a plain-text body (used for the ntfy relay). */
     suspend fun postText(url: String, body: String): String =
-        withContext(Dispatchers.IO) { request("POST", url, mapOf("Content-Type" to "text/plain"), body, raw = true) }
+        withContext(Dispatchers.IO) { request("POST", url, mapOf("Content-Type" to "text/plain"), body) }
 
     /**
      * POST a JSON body with extra [headers] (API keys etc.). [timeoutMs] sets the read timeout for this call.
@@ -44,7 +44,7 @@ object Http {
      */
     suspend fun postJson(url: String, body: String, headers: Map<String, String> = emptyMap(), timeoutMs: Int? = null): String =
         withContext(Dispatchers.IO) {
-            request("POST", url, headers + ("Content-Type" to "application/json"), body, raw = true, timeoutMs = timeoutMs)
+            request("POST", url, headers + ("Content-Type" to "application/json"), body, timeoutMs = timeoutMs)
         }
 
     private fun request(
@@ -52,7 +52,6 @@ object Http {
         url: String,
         headers: Map<String, String>,
         body: String?,
-        raw: Boolean = false,
         timeoutMs: Int? = null,
     ): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -60,13 +59,11 @@ object Http {
             c.requestMethod = method
             c.connectTimeout = if (timeoutMs != null) minOf(15_000, timeoutMs) else 15_000
             c.readTimeout = timeoutMs ?: 25_000
-            c.instanceFollowRedirects = true
             c.setRequestProperty("User-Agent", UA)
             c.setRequestProperty("Accept", "application/json")
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
             if (body != null) {
                 c.doOutput = true
-                if (!raw) c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
                 c.outputStream.use { it.write(body.toByteArray()) }
             }
             val code = c.responseCode

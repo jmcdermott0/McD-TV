@@ -27,7 +27,4 @@ object MultiviewTile {
         phase == Phase.PLAYING -> Step(Phase.RETRYING, Act.RETRY_LATER)
         else -> Step(Phase.FAILED, Act.NONE)
     }
-
-    /** The app came back to the front: must the tile be prepared again? ([errored]: the player holds an error or is idle.) */
-    fun reopenOnReturn(errored: Boolean): Boolean = errored
 }

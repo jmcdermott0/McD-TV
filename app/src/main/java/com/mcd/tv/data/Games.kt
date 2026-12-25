@@ -31,61 +31,51 @@ enum class League(
     val sport: Sport,
     /** Football: ESPN lists games by week; everything else by day. */
     val weekly: Boolean,
-    /** Extra scoreboard query (college: all FBS games instead of the featured few). */
+    /** Added to ESPN requests as written (college: all FBS games instead of the featured few). */
     val extraQuery: String,
     /** Months (1-12) the league normally plays; used to show the league before its schedule loads. */
     val months: Set<Int>,
-    /** Words and phrases (lowercase) that name the league in channel names and the guide. */
-    val keywords: List<String>,
     /** Phrases naming whole-league channels (RedZone, NFL Network...) for the "League channels" row. */
     val leagueChannels: List<String>,
 ) {
     NFL(
         "NFL", "NFL", "🏈", "football/nfl", Sport.FOOTBALL, true, "",
         setOf(9, 10, 11, 12, 1, 2),
-        listOf("nfl", "redzone", "red zone", "sunday ticket", "nfl network", "game pass"),
         listOf("nfl redzone", "redzone", "red zone", "nfl network", "nfl net", "nfl channel", "sunday ticket", "nfl game pass", "nfl plus", "sky sports nfl"),
     ),
     NCAAF(
-        "College Football", "COLLEGE FOOTBALL", "🏈", "football/college-football", Sport.FOOTBALL, true, "groups=80",
+        "College Football", "COLLEGE FOOTBALL", "🏈", "football/college-football", Sport.FOOTBALL, true, "&groups=80",
         setOf(8, 9, 10, 11, 12, 1),
-        listOf("ncaaf", "college football", "cfb", "ncaa football"),
         listOf("sec network", "acc network", "big ten network", "btn", "espnu", "cbs sports network", "cbssn", "longhorn network", "college football", "ncaaf"),
     ),
     NBA(
         "NBA", "NBA", "🏀", "basketball/nba", Sport.BASKETBALL, false, "",
         setOf(10, 11, 12, 1, 2, 3, 4, 5, 6),
-        listOf("nba", "nba tv", "league pass"),
         listOf("nba tv", "nba league pass", "league pass"),
     ),
     MLB(
         "MLB", "MLB", "⚾", "baseball/mlb", Sport.BASEBALL, false, "",
         setOf(3, 4, 5, 6, 7, 8, 9, 10),
-        listOf("mlb", "mlb network", "mlb tv", "extra innings"),
         listOf("mlb network", "mlb tv", "mlb big inning", "big inning", "extra innings"),
     ),
     NHL(
         "NHL", "NHL", "🏒", "hockey/nhl", Sport.HOCKEY, false, "",
         setOf(10, 11, 12, 1, 2, 3, 4, 5, 6),
-        listOf("nhl", "nhl network", "center ice"),
         listOf("nhl network", "nhl center ice", "center ice"),
     ),
     WNBA(
         "WNBA", "WNBA", "🏀", "basketball/wnba", Sport.BASKETBALL, false, "",
         setOf(5, 6, 7, 8, 9, 10),
         listOf("wnba"),
-        listOf("wnba"),
     ),
     MLS(
         "MLS", "MLS", "⚽", "soccer/usa.1", Sport.SOCCER, false, "",
         setOf(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
-        listOf("mls", "mls season pass"),
         listOf("mls season pass", "mls"),
     ),
     EPL(
         "Premier League", "PREMIER LEAGUE", "⚽", "soccer/eng.1", Sport.SOCCER, false, "",
         setOf(8, 9, 10, 11, 12, 1, 2, 3, 4, 5),
-        listOf("premier league", "epl"),
         listOf("premier league", "epl", "sky sports premier league"),
     ),
     ;
@@ -193,13 +183,6 @@ object MyTeams {
     fun isMine(g: Game, teams: List<FavoriteTeam>): Boolean =
         teams.any { it.league == g.league && (it.matches(g.home) || it.matches(g.away)) }
 
-    /** [games] with favorite-team games first; both parts keep their order. */
-    fun pinned(games: List<Game>, teams: List<FavoriteTeam>): List<Game> {
-        if (teams.isEmpty()) return games
-        val (mine, rest) = games.partition { isMine(it, teams) }
-        return mine + rest
-    }
-
     /** Favorite-team games across leagues that are live or still to come: live first, then by start time. */
     fun collect(schedules: Collection<Schedule>, teams: List<FavoriteTeam>): List<Game> {
         if (teams.isEmpty()) return emptyList()
@@ -256,14 +239,13 @@ object Games {
     private fun day(cal: Calendar): String = SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.time)
 
     private suspend fun fetch(league: League): Schedule {
-        val extra = if (league.extraQuery.isNotEmpty()) "&" + league.extraQuery else ""
         val byId = LinkedHashMap<String, Game>()
         var week: String? = null
         var firstError: Exception? = null
         if (league.weekly) {
             // Without dates ESPN answers with the current week (Thursday to Monday for the NFL).
             try {
-                val body = Http.get("$BASE${league.path}/scoreboard?limit=300$extra", timeoutMs = 20_000)
+                val body = Http.get("$BASE${league.path}/scoreboard?limit=300${league.extraQuery}", timeoutMs = 20_000)
                 val (games, w) = withContext(Dispatchers.Default) { parse(body, league) }
                 week = w
                 games.forEach { byId[it.id] = it }
@@ -280,7 +262,7 @@ object Games {
             days.map { d ->
                 async {
                     try {
-                        val body = Http.get("$BASE${league.path}/scoreboard?limit=300&dates=$d$extra", timeoutMs = 20_000)
+                        val body = Http.get("$BASE${league.path}/scoreboard?limit=300&dates=$d${league.extraQuery}", timeoutMs = 20_000)
                         Result.success(withContext(Dispatchers.Default) { parse(body, league) })
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
@@ -434,8 +416,7 @@ object Games {
     /** Every team in [league] (Settings > My teams), A to Z by short name. One request per league, kept until the app closes. */
     suspend fun teams(league: League): List<TeamLine> {
         synchronized(teamCache) { teamCache[league] }?.let { return it }
-        val extra = if (league.extraQuery.isNotEmpty()) "&" + league.extraQuery else ""
-        val body = Http.get("$BASE${league.path}/teams?limit=500$extra", timeoutMs = 20_000)
+        val body = Http.get("$BASE${league.path}/teams?limit=500${league.extraQuery}", timeoutMs = 20_000)
         val list = withContext(Dispatchers.Default) { parseTeams(body) }
         if (list.isNotEmpty()) synchronized(teamCache) { teamCache[league] = list }
         return list
@@ -1035,9 +1016,9 @@ object GameMatcher {
             }
         }
         // Channels named for the league in sports groups ("NFL 01", "USA NFL Game 3").
-        val primary = words(league.keywords.first())
-        if (primary.size == 1) {
-            ct.wi.forEachDoc(primary[0]) { i ->
+        // The Premier League is left out: "epl" is one of its phrases above.
+        if (league != League.EPL) {
+            ct.wi.forEachDoc(league.name.lowercase()) { i ->
                 if (ct.sportsCtx[i] && i !in score) score[i] = 10
             }
         }

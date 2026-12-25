@@ -39,30 +39,11 @@ This key lets each new APK install over the old one.
 
 If the run shows a red X: click the run, click **build**, copy the red error text, and send it to Claude.
 
-## Part 4. Install on the Fire Stick
+## Part 4. Install and update
 
-Do steps 1 to 4 one time only.
+Follow [jmcdermott0.github.io/McD-TV/install.html](https://jmcdermott0.github.io/McD-TV/install.html). It also covers Real-Debrid.
 
-1. On the Fire Stick home screen, search for **Downloader** (orange icon). Install it.
-2. Go to **Settings > My Fire TV**.
-   - If you do not see **Developer Options**: open **About**, select your device name 7 times, then press BACK.
-3. Open **Developer Options > Install unknown apps**.
-4. Set **Downloader** to **ON**.
-5. Open **Downloader**. In the URL box, type:
-   `jmcdermott0.github.io/McD-TV/get`
-6. Select **Go**. The download starts.
-7. Select **Install**, then **Open**. The intro plays.
-8. Downloader asks to delete the APK file. Select **Delete**. The app stays installed.
-
-Tip: Downloader saves the URL. Next time, open Downloader and select the same URL.
-
-## Part 5. Update the app later
-
-1. Ask Claude for a change. Claude makes it as a pull request, checks it and merges it. GitHub builds a new release.
-2. Each TV finds the release by itself. A Google TV installs it without asking. A Fire TV shows **Update Jarvis** on Home: select it and press **Install**.
-3. To update by hand, open Downloader and download the same address again.
-
-## Part 6. Connect your sources (on the TV)
+## Part 5. Connect your sources (on the TV)
 
 1. Get a free TMDB API key: sign up at **themoviedb.org**, then open **Settings > API** and request a key.
 2. On the TV, open **Settings > Open Phone Setup**. The TV shows a web address.
@@ -70,8 +51,6 @@ Tip: Downloader saves the URL. Next time, open Downloader and select the same UR
 4. Paste the TMDB key. Tap **Save to TV**.
 5. Paste an addon link (a `manifest.json` URL) and tap **Save to TV**. Repeat for each addon.
 6. Optional: paste your Live TV playlist URL (M3U).
-7. Press BACK on the remote. Open **Settings > Connect Real-Debrid**.
-8. On your phone, open **real-debrid.com/device** and enter the code the TV shows.
 
 ## Test the player
 

@@ -25,9 +25,6 @@ object HouseJoinRules {
     /** The 32-byte key that seals the invite. */
     fun keyBytes(code: String): ByteArray = sha("jarvis-join-key|$code")
 
-    /** A code is exactly 8 digits. */
-    fun validCode(code: String): Boolean = code.length == 8 && code.all { it in '0'..'9' }
-
     /** The house id and key from an invite ([type] "house_invite", [house] "<id>.<key>"), or null when it is not one. */
     fun invite(type: String, house: String): Pair<String, String>? {
         if (type != "house_invite") return null

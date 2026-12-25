@@ -30,34 +30,11 @@ MAIN="$ROOT/app/src/main/java/com/mcd/tv/data"
 TEST_ROOT="$ROOT/app/src/test/java"
 STUBS="$ROOT/tools/jvm-stubs"
 OUT="$ROOT/app/build/local-unit-tests"
-MAIN_FILES=(Endpoints.kt WallAuth.kt JarvisReply.kt LiveCatalog.kt LiveHome.kt Live.kt Games.kt StreamInfo.kt Epg.kt Http.kt Taste.kt SourceQueue.kt BabyCountdown.kt RdErrors.kt RdFilter.kt RdLimiter.kt SeekAccumulator.kt StillWatching.kt ContinueRules.kt LiveFavMerge.kt TvLink.kt XtreamVod.kt TvIdentity.kt NowPlaying.kt RecentErrors.kt WallCycle.kt WallFireplace.kt KeepAwake.kt WallWatch.kt PlaybackRescue.kt SourceHealth.kt ProgressMerge.kt HistoryEras.kt TrueCrime.kt Holiday.kt HolidayIntro.kt QualityFallback.kt Wall.kt WallFeed.kt WallSpotlight.kt PhotoCodec.kt DailyPicks.kt WatchListRow.kt)
+MAIN_FILES=(Endpoints.kt WallAuth.kt JarvisReply.kt LiveCatalog.kt LiveHome.kt Live.kt Games.kt StreamInfo.kt Epg.kt Http.kt Taste.kt SourceQueue.kt BabyCountdown.kt RdErrors.kt RdFilter.kt RdLimiter.kt SeekAccumulator.kt StillWatching.kt ContinueRules.kt LiveFavMerge.kt TvLink.kt XtreamVod.kt TvIdentity.kt NowPlaying.kt RecentErrors.kt WallCycle.kt WallFireplace.kt KeepAwake.kt WallWatch.kt PlaybackRescue.kt SourceHealth.kt ProgressMerge.kt HistoryEras.kt TrueCrime.kt Holiday.kt HolidayIntro.kt QualityFallback.kt Wall.kt WallFeed.kt WallSpotlight.kt PhotoCodec.kt DailyPicks.kt WatchListRow.kt StreamDiag.kt GuideExtra.kt GuideDiag.kt HouseHost.kt LiveLineup.kt Chapters.kt PlayNext.kt SourcePick.kt SleepTimer.kt Captions.kt Odds.kt BrowseHubs.kt KidsRule.kt HouseKeys.kt HistoryStore.kt VodBuffer.kt StartRules.kt UpdateRules.kt MultiviewTile.kt HouseJoinRules.kt WallFeedAge.kt SourceTier.kt HomeBanner.kt VoicePolicy.kt VoiceLines.kt WallVoice.kt VoiceMachine.kt FishTts.kt VoiceCache.kt)
 # Profile sync's pure store (CRDT, packing, budgets) under data/sync/.
 SYNC_FILES=(ProfileStore.kt)
-# Live TV: what a stream link really answered (pure parts, tests in StreamDiagTest).
-MAIN_FILES+=(StreamDiag.kt)
 # Pure UI logic (no Compose) under ui/.
 UI_FILES=(SettingsModel.kt)
-# Live TV's extra guide for free streaming channels (pure parser, tests in GuideExtraTest).
-MAIN_FILES+=(GuideExtra.kt GuideDiag.kt HouseHost.kt)
-# Live TV: My Guide's curated lineup (tests in LiveLineupTest).
-MAIN_FILES+=(LiveLineup.kt)
-# Play Next at credits: chapter parser and the card rules (tests in PlayNextTest).
-MAIN_FILES+=(Chapters.kt PlayNext.kt)
-# State machines (STATE-MACHINES.md): pure phase types (tests in SourcePickTest).
-MAIN_FILES+=(SourcePick.kt SleepTimer.kt)
-# Captions default to English: the pure decider (tests in CaptionsTest).
-MAIN_FILES+=(Captions.kt)
-# Game lines (spread, total, moneyline) from ESPN: pure parser (tests in OddsTest).
-MAIN_FILES+=(Odds.kt)
-# Browse: the Explore tiles per profile (tests in BrowseHubsTest).
-MAIN_FILES+=(BrowseHubs.kt KidsRule.kt)
-# House copy rule: additive keys a copy without them never removes (tests in HouseKeysTest).
-MAIN_FILES+=(HouseKeys.kt)
-# December 2026: history file move, movie buffer on 1 GB sticks, start rules, updater rules, Multiview tile phase,
-# house join rules (tests of the same names).
-MAIN_FILES+=(HistoryStore.kt VodBuffer.kt StartRules.kt UpdateRules.kt MultiviewTile.kt HouseJoinRules.kt WallFeedAge.kt SourceTier.kt HomeBanner.kt)
-# Jarvis voice: policy, words, Wall schedule, state machine, cache and service request (tests in VoiceRulesTest, VoiceMachineTest, WallVoiceTest).
-MAIN_FILES+=(VoicePolicy.kt VoiceLines.kt WallVoice.kt VoiceMachine.kt FishTts.kt VoiceCache.kt)
 
 say() { echo "[unit-tests] $*" >&2; }
 die() { say "ERROR: $*"; exit 1; }
@@ -145,7 +122,7 @@ for f in "${UI_FILES[@]}"; do SRC+=("$ROOT/app/src/main/java/com/mcd/tv/ui/$f");
 for f in "${SYNC_FILES[@]}"; do SRC+=("$MAIN/sync/$f"); done
 SRC+=("$OUT/gen/StreamSource.kt" "$STUBS/kotlin/PrefsStub.kt")
 if [ -n "${TEST_GLOB:-}" ]; then
-  mapfile -t TESTS < <(cd "$TEST_ROOT" && compgen -G "$TEST_GLOB" | sed "s|^|$TEST_ROOT/|")
+  mapfile -t TESTS < <(cd "$TEST_ROOT" && compgen -G "$TEST_GLOB" | sed "s|^|$TEST_ROOT/|"; echo "$TEST_ROOT/com/mcd/tv/data/RepoFile.kt")
 else
   mapfile -t TESTS < <(find "$TEST_ROOT" -name '*.kt' | sort)
 fi

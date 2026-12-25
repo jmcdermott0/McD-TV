@@ -30,7 +30,6 @@ public class JSONObject {
         map.putAll(((JSONObject) v).map);
     }
 
-    public int length() { return map.size(); }
     public boolean has(String key) { return map.containsKey(key); }
     public boolean isNull(String key) { return NULL.equals(map.get(key)); }
     public Iterator<String> keys() { return map.keySet().iterator(); }
@@ -74,8 +73,6 @@ public class JSONObject {
     public boolean getBoolean(String key) { Boolean b = JSONParser.bool(get(key)); if (b == null) throw new JSONException("not a boolean: " + key); return b; }
     public JSONObject getJSONObject(String key) { Object v = get(key); if (v instanceof JSONObject) return (JSONObject) v; throw new JSONException("not an object: " + key); }
     public JSONArray getJSONArray(String key) { Object v = get(key); if (v instanceof JSONArray) return (JSONArray) v; throw new JSONException("not an array: " + key); }
-
-    public static String quote(String s) { return JSONParser.quote(s); }
 
     @Override public String toString() {
         StringBuilder sb = new StringBuilder("{");

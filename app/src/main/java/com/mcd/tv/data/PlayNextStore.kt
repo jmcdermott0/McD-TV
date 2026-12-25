@@ -58,9 +58,6 @@ object PlayNextStore {
         }
     }
 
-    @Synchronized
-    fun forgetAll() = Prefs.putJson(LEARNED, "{}")
-
     fun learnedCount(): Int = learnedAll().let { o -> o.keys().asSequence().count { CreditsLearn.learned(samples(it)) != null } }
 
     /** In memory only: an episode left in its credits, waiting for the next one to start. */
@@ -87,14 +84,9 @@ object PlayNextStore {
             append(", ")
             append(if (chapters == 1) "1 chapter" else "$chapters chapters")
             if (note.isNotBlank()) append(" ($note)")
-            if (creditsAtMs >= 0) append(", credits '${creditsTitle.take(30)}' at ${clock(creditsAtMs)}")
-            append(if (atMs >= 0) ", card at ${clock(atMs)} of ${clock(durationMs)} (${source})" else ", card at the end")
+            if (creditsAtMs >= 0) append(", credits '${creditsTitle.take(30)}' at ${SeekAccumulator.clock(creditsAtMs)}")
+            append(if (atMs >= 0) ", card at ${SeekAccumulator.clock(atMs)} of ${SeekAccumulator.clock(durationMs)} (${source})" else ", card at the end")
         }
-    }
-
-    fun clock(ms: Long): String {
-        val s = (ms / 1000).coerceAtLeast(0)
-        return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
     }
 
     fun log(): List<LogEntry> = runCatching {
@@ -110,18 +102,16 @@ object PlayNextStore {
 
     @Synchronized
     fun note(e: LogEntry) {
-        runCatching {
-            val list = (listOf(e) + log()).take(LOG_KEEP)
-            val a = JSONArray()
-            list.forEach {
-                a.put(
-                    JSONObject().put("at", it.at).put("t", it.title.take(60)).put("c", it.container).put("n", it.chapters)
-                        .put("ct", it.creditsTitle.take(40)).put("cm", it.creditsAtMs).put("s", it.source).put("am", it.atMs)
-                        .put("d", it.durationMs).put("note", it.note),
-                )
-            }
-            Prefs.putJson(LOG, a.toString())
+        val list = (listOf(e) + log()).take(LOG_KEEP)
+        val a = JSONArray()
+        list.forEach {
+            a.put(
+                JSONObject().put("at", it.at).put("t", it.title.take(60)).put("c", it.container).put("n", it.chapters)
+                    .put("ct", it.creditsTitle.take(40)).put("cm", it.creditsAtMs).put("s", it.source).put("am", it.atMs)
+                    .put("d", it.durationMs).put("note", it.note),
+            )
         }
+        Prefs.putJson(LOG, a.toString())
     }
 
     /** For the house "tv_guide" report: counts and the last few lines. No links, no logins. */

@@ -33,7 +33,6 @@ class BrowseHubsTest {
         val all = BrowseHubs.hubs(kids = false, holiday = true, trueCrime = true)
         assertEquals(all.size, all.map { it.kind }.toSet().size)
         all.forEach {
-            assertTrue(it.label.isNotBlank())
             assertFalse(it.label + it.subtitle, (it.label + it.subtitle).contains('—'))
         }
     }

@@ -3,7 +3,6 @@ package com.mcd.tv.data
 import com.mcd.tv.data.ProgressMerge.Rec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The conflict rules for one title's saved progress (ProgressMerge): latest wins, never regress, length never shrinks. */
@@ -30,9 +29,8 @@ class ProgressMergeTest {
         val tv = Rec(0, 0, death, runtime, 50_000)
         val stale = Rec(0, 0, 150 * min, runtime, 1_000) // an old message replayed after the TV was off
         assertEquals(tv, ProgressMerge.merge(tv, stale))
-        assertFalse(ProgressMerge.changes(tv, stale))
         // The same save seen twice (clocks a little off): no change.
-        assertFalse(ProgressMerge.changes(tv, tv.copy(at = tv.at + 800)))
+        assertEquals(tv, ProgressMerge.merge(tv, tv.copy(at = tv.at + 800)))
     }
 
     @Test
@@ -62,6 +60,5 @@ class ProgressMergeTest {
         val a = Rec(0, 0, 60 * min, runtime, 1_000)
         val b = Rec(0, 0, 61 * min, 199 * min, 50_000)
         assertEquals(b, ProgressMerge.merge(a, b))
-        assertTrue(ProgressMerge.changes(a, b))
     }
 }

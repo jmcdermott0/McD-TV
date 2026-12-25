@@ -1,7 +1,6 @@
 "use strict";
 // Jarvis web app, title-play.js. Titles and playback: Title page, Play here, addons, Real-Debrid, resume, Sources, Player, Person, My List.
-// One of the classic scripts that docs/app/index.html loads in order; they share one global scope, as when
-// they were a single <script>. Top-level code here may only use what an earlier file or this file defines.
+// Classic scripts, loaded in order, share one global scope: top-level code may only use what this or an earlier file defines.
 // const BUILD lives in index.html. Change it with: node tools/webtest/bump-build.mjs
 
 // ---------- Title page ----------
@@ -105,16 +104,13 @@ function playTrailer() {
   box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${k}?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 
-// =====================================================================================
 // Play here: plays on this phone or computer with your own addons and Real-Debrid account,
 // the same way the TV does (Addons.kt, StreamInfo.kt, RealDebrid.kt).
-// =====================================================================================
 
 // >>> StreamInfo port (mirrors Addons.parse and StreamInfo.kt; unit-tested in node)
 const SI = (() => {
   const qualityRx = /(2160p|4k|1080p|720p|480p)/i;
   const sizeRx = /([0-9]+(?:\.[0-9]+)?)\s?(GB|MB)/i;
-  const seedRx = /\u{1F464}\s?([0-9]+)/u; // the person emoji some addons put before the seeder count
   const res4k = /(2160p|\b4k\b|\buhd\b)/i;
   const res1080 = /1080[pi]/i;
   const res720 = /720p/i;
@@ -156,12 +152,10 @@ const SI = (() => {
       (url != null && name.includes("RD") && !/download/i.test(name));
     const fi = o.fileIdx;
     const fileIdx = fi == null || fi === "" || !isFinite(+fi) ? null : Math.trunc(+fi);
-    const seed = seedRx.exec(title);
-    const hdrs = (((o.behaviorHints || {}).proxyHeaders || {}).request) || {};
     return {
       addon, name: name.replace(/\n/g, " "), title, url, infoHash: str(o, "infoHash"), fileIdx,
-      quality: q, sizeText: sm ? sm[0] : "", sizeGb, seeders: seed ? parseInt(seed[1], 10) : null, cached,
-      headers: hdrs, season: season == null ? null : season, episode: episode == null ? null : episode,
+      quality: q, sizeText: sm ? sm[0] : "", sizeGb, cached,
+      season: season == null ? null : season, episode: episode == null ? null : episode,
     };
   }
 
@@ -264,10 +258,9 @@ const SI = (() => {
 
   /** StreamInfo.arrange: what the list shows, and what it hides (CAM / TS, files over the size limit). */
   function arrange(list, episode, opts) {
-    const o = opts || {};
-    const limit = episode ? (o.maxEpisodeGb == null ? 12 : o.maxEpisodeGb) : (o.maxMovieGb == null ? 40 : o.maxMovieGb);
+    const limit = episode ? opts.maxEpisodeGb : opts.maxMovieGb;
     const visible = [], hidden = [];
-    for (const r of ranked(list, o.slow)) (r.info.cam || (limit > 0 && r.info.sizeGb > limit) ? hidden : visible).push(r);
+    for (const r of ranked(list, opts.slow)) (r.info.cam || (limit > 0 && r.info.sizeGb > limit) ? hidden : visible).push(r);
     return { visible, hidden };
   }
 
@@ -542,11 +535,7 @@ async function rdCall(method, path, fields, retried) {
   if (rdToken()) {
     const res = await rdFetch(method, "rest/1.0" + path, fields, rdToken());
     if (res.status === 401) throw fatal("Real-Debrid refused your API token. Replace it in Settings > Real-Debrid.");
-    if (!res.ok) {
-      const e = rdError(res);
-      e.status = res.status;
-      throw e;
-    }
+    if (!res.ok) throw rdError(res);
     stampOk("rdt");
     return res.o;
   }
@@ -554,11 +543,7 @@ async function rdCall(method, path, fields, retried) {
   const res = await rdFetch(method, "rest/1.0" + path, fields, rdc.t);
   if (res.status === 401 && !retried) { await rdRefresh(); return rdCall(method, path, fields, true); }
   if (res.status === 401) throw fatal(RECONNECT);
-  if (!res.ok) {
-    const e = rdError(res);
-    e.status = res.status;
-    throw e;
-  }
+  if (!res.ok) throw rdError(res);
   stampOk("rdc");
   return res.o; // null for 204 (no content)
 }
@@ -837,7 +822,6 @@ async function playCandidates(res) {
   if (!hls && isMp4) add(res.direct, "direct");
   add(full("liveMP4"), "mp4");
   if (!hls) add(full("h264WebM"), "webm");
-  // Safari (iPhone, iPad, Mac) plays MP4 and MOV files only: an MKV would spin forever.
   // Browsers play MP4 and MOV files. MKV (and DTS or Dolby audio) spins or plays silent: a player app takes those.
   if (isMp4) add(res.direct, "direct");
   return out; // empty: nothing this browser can play (go() offers VLC and Infuse instead)
@@ -870,8 +854,7 @@ function setPos(m, p, d) {
 }
 
 // ---------- Sources page (#/sources/type/id?s=&e=) ----------
-// The quality letter at the left of a source row: the same rule as the TV (data/SourceTier.kt). It comes from the
-// same facts as the stars it replaced, so the order of the list does not change.
+// The quality letter at the left of a source row: the same rule as the TV (data/SourceTier.kt).
 const TIER_LEGEND = { S: "4K HDR, REMUX", A: "1080p disc, WEB-DL", B: "WEBRip, HDTV", C: "720p and below" };
 function srcTier(f) {
   if (f.stars >= 5) return "S";
@@ -991,7 +974,6 @@ async function renderSources(v, tok, type, id, q) {
   let busy = false;
   const lock = (on) => { busy = on; bestBtn.disabled = on; $$(".src", listEl).forEach((b) => { b.disabled = on; }); };
   async function go(s, o) {
-    if (s.iptv) { showIptv(s); return true; }
     const res = await resolveHere(s, meta, { alive: () => tok === routeTok, ...(o || {}) });
     if (tok !== routeTok) return true;
     // The file's own length against the title's (209 minutes for The Irishman): a cut-off file betrays itself
@@ -1015,17 +997,15 @@ async function renderSources(v, tok, type, id, q) {
     // Big files (4K, or 15 GB and up): Real-Debrid's phone version can take ages to start, so they go straight
     // to the player app, which plays the original at full quality.
     const fi = SI.info(s);
-    if (res.direct && (fi.resolution === "4K" || (fi.sizeGb || 0) >= 15)) { showExternal(res, s, true); return true; }
+    if (fi.resolution === "4K" || (fi.sizeGb || 0) >= 15) { showExternal(res, s, true); return true; }
     if (!cands.length) {
-      if (!res.direct) throw new Error("This source has no playable link");
       showExternal(res, s);
       return true;
     }
-    const f = SI.info(s);
     S.playing = { key: posKey(meta), meta, cands, back: location.hash.replace(/([?&])best=1&?/, "$1").replace(/[?&]$/, ""), direct: res.direct || "",
       tk, srcKey: keyOf.get(s) || "",
-      line: [f.resolution, f.source, f.sizeLabel, s.addon].filter(Boolean).join(" · "),
-      res: f.resolution || "", stepDown: (alive) => lowerCopy(s, alive) };
+      line: [fi.resolution, fi.source, fi.sizeLabel, s.addon].filter(Boolean).join(" · "),
+      res: fi.resolution || "", stepDown: (alive) => lowerCopy(s, alive) };
     location.hash = `#/play/${type}/${id}` + (type === "tv" ? `?s=${season}&e=${episode}` : "");
     return true;
   }
@@ -1048,7 +1028,6 @@ async function renderSources(v, tok, type, id, q) {
   }
   /** The file is ready but this browser can't play it (MKV on iPhone): hand it to a player app. */
   function showExternal(res, s, big) {
-    const u = encodeURIComponent(res.direct);
     const ext = (String(res.filename || "").split(".").pop() || "MKV").toUpperCase();
     say("");
     const box = document.createElement("div");
@@ -1061,8 +1040,8 @@ async function renderSources(v, tok, type, id, q) {
     box.innerHTML = `<h2>${auto === "ask" ? "Ready. Open it in a player app" : "Opening in " + EXT_NAME[auto] + "…"}</h2>
       <p class="muted">${big ? `Big file (${esc([SI.info(s).resolution, SI.info(s).sizeLabel].filter(Boolean).join(", "))}): it starts faster and looks best in a player app.` : `${esc(SI.info(s).sizeLabel || "")} ${esc(ext)} file. Browsers can't play ${esc(ext)}.`} ${isMac ? `IINA (free at <a href="https://iina.io" target="_blank" rel="noopener">iina.io</a>) plays it, sound and all.` : "VLC (free on the App Store) plays it, sound and all."}</p>${pick}
       <div class="rowf" style="margin-top:10px;flex-wrap:wrap;gap:8px">
-        ${isMac ? `<a class="btn small primary" href="iina://weblink?url=${u}">Open in IINA</a>` : `<a class="btn small primary" href="vlc-x-callback://x-callback-url/stream?url=${u}">Open in VLC</a>
-        <a class="btn small" id="extInfuse" href="infuse://x-callback-url/play?url=${u}">Open in Infuse</a>`}
+        ${isMac ? `<a class="btn small primary" href="${extUrl("iina", res.direct)}">Open in IINA</a>` : `<a class="btn small primary" href="${extUrl("vlc", res.direct)}">Open in VLC</a>
+        <a class="btn small" id="extInfuse" href="${extUrl("infuse", res.direct)}">Open in Infuse</a>`}
         <button class="btn small" type="button" id="extCopy">Copy link</button>
         ${res.rdId ? `<a class="btn small" href="https://real-debrid.com/streaming-${encodeURIComponent(res.rdId)}" target="_blank" rel="noopener">Real-Debrid player</a>` : ""}
       </div>
@@ -1345,7 +1324,6 @@ function qlog(e) {
   const a = readJSON(QLOG_KEY), list = Array.isArray(a) ? a : [];
   list.unshift(Object.assign({ t: Date.now() }, e));
   LS.set(QLOG_KEY, JSON.stringify(list.slice(0, 40)));
-  try { console.info("[quality] " + JSON.stringify(e)); } catch {}
 }
 /** "8:41 PM ESPN: 4K to 1080p (3 freezes in a minute). Connection 5.1 Mbps, stream 18.0 Mbps." */
 function qlogLine(e) {
@@ -1386,8 +1364,8 @@ function renderPlayer(v, tok, type, id, q) {
   const m = P.meta;
   document.title = m.label + " | Jarvis";
   // The original file in a player app: the way out when the in-app version won't start.
-  const vlcBtn = P.direct ? (isMac ? `<a class="btn small primary" href="iina://weblink?url=${encodeURIComponent(P.direct)}">Open in IINA</a>`
-    : `<a class="btn small primary" href="vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(P.direct)}">Open in VLC</a>`) : "";
+  const vlcBtn = P.direct ? (isMac ? `<a class="btn small primary" href="${extUrl("iina", P.direct)}">Open in IINA</a>`
+    : `<a class="btn small primary" href="${extUrl("vlc", P.direct)}">Open in VLC</a>`) : "";
   const bd = m.backdrop ? ` poster="${IMG}w1280${esc(m.backdrop)}"` : "";
   v.innerHTML = `<div class="player">
     <div class="pl-top"><a class="pl-back" href="${esc(P.back)}" aria-label="Back to sources">&#8249; Back</a>

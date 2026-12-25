@@ -1,7 +1,6 @@
 "use strict";
 // Jarvis web app, browse.js. Browse: True Crime, Home, Picked for you, watchlist queue, Browse, Search, Ask Jarvis.
-// One of the classic scripts that docs/app/index.html loads in order; they share one global scope, as when
-// they were a single <script>. Top-level code here may only use what an earlier file or this file defines.
+// Classic scripts, loaded in order, share one global scope: top-level code may only use what this or an earlier file defines.
 // const BUILD lives in index.html. Change it with: node tools/webtest/bump-build.mjs
 
 // ---------- True Crime ----------
@@ -110,7 +109,7 @@ const TC = (() => {
   const TTL = 15 * 60000, MAX = 60, KW_MAX = 600;
   let mem = null, building = null;
   const NOT_KIDS_MOVIE = "16,10751,14,878,27", NOT_KIDS_TV = "16,10762,10765"; // HistoryHub.NOT_KIDS_*
-  const load = (k) => { try { return JSON.parse(LS.get(k) || "{}") || {}; } catch { return {}; } };
+  const load = (k) => readJSON(k) || {};
   const save = (k, o) => { try { LS.set(k, JSON.stringify(o)); } catch {} };
   /** TMDB keyword ids for exact names, kept on this device (0 = TMDB has none). */
   async function kwIds(names) {
@@ -259,10 +258,9 @@ const STARTERS = {
 const TV_GENRE = { 10752: 10768, 14: 10765, 878: 10765, 28: 10759, 12: 10759 };
 const canonGenre = (g) => ({ 10768: 10752, 10765: 14, 10759: 28 })[g] || g;
 const STARTER_CACHE = "mcdtv_web_starters";
-const normName = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 async function starterRefs(pid) {
   const list = STARTERS[pid]; if (!list) return [];
-  let cache = {}; try { cache = JSON.parse(LS.get(STARTER_CACHE) || "{}") || {}; } catch {}
+  const cache = readJSON(STARTER_CACHE) || {};
   let changed = false;
   const got = await mapPool(list, 4, async ([type, name, year]) => {
     const k = type + "|" + name + "|" + (year || "");
@@ -270,7 +268,7 @@ async function starterRefs(pid) {
       const yp = year ? (type === "movie" ? { primary_release_year: year } : { first_air_date_year: year }) : {};
       let res = (await tmdb(`/search/${type}`, { query: name, include_adult: "false", ...yp })).results || [];
       if (!res.length && year) res = (await tmdb(`/search/${type}`, { query: name, include_adult: "false" })).results || [];
-      const hit = res.find((o) => normName(o.title || o.name) === normName(name)) || res[0];
+      const hit = res.find((o) => TCR.norm(o.title || o.name) === TCR.norm(name)) || res[0];
       cache[k] = hit ? hit.id : 0; changed = true;
     }
     return cache[k] ? { type, id: +cache[k] } : null;
@@ -385,10 +383,9 @@ function onListsChanged() {
   const { path } = parseRoute();
   const name = path[0] || "home";
   if (name === "home" && $("#row-continue")) {
-    // Rebuild only the two list rows.
     const c = $("#row-continue"), w = $("#row-watchlist");
-    if (c) c.outerHTML = rowShell("continue", "Continue Watching", "#/list?tab=continue", true);
-    if (w) w.outerHTML = rowShell("watchlist", "My Watchlist", "#/list");
+    c.outerHTML = rowShell("continue", "Continue Watching", "#/list?tab=continue", true);
+    w.outerHTML = rowShell("watchlist", "My Watchlist", "#/list");
     homeListRows(routeTok, lists());
   } else if (name === "list") route();
   else if (name === "live") LV.redraw();
@@ -671,7 +668,6 @@ const ASK_EXAMPLES = [
   "Space movie where they travel through a wormhole to save humanity",
   "Show about a chemistry teacher who starts making drugs",
 ];
-const ASK_RING = `<svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="11.5" fill="none" stroke="#00E5FF" stroke-opacity=".25" stroke-width="4"/><circle cx="16" cy="16" r="11.5" fill="none" stroke="#00E5FF" stroke-width="1.4"/><circle cx="16" cy="16" r="4" fill="#00E5FF" fill-opacity=".25"/><circle cx="16" cy="16" r="2" fill="#7DF9FF"/></svg>`;
 const ASK_OFF = "Your TV is off or not answering. Ask Jarvis needs it on, or turn on \"Use Jarvis on this device\" in Settings.";
 let askTok = 0;
 /** Sends {cmd:"ask"} to the TV (after a quick check that it is on) and waits up to 40 s for its {type:"ask"} reply. */

@@ -32,8 +32,6 @@ object BadSources {
 
     fun flags(titleKey: String): List<SourceHealth.Flag> = SourceHealth.decode(all().optString(titleKey).ifBlank { null })
 
-    fun flagged(titleKey: String): Set<String> = flags(titleKey).map { it.key }.toSet()
-
     /** Flagged files with their shared score (times reported), for [SourceHealth.demote]. */
     fun scores(titleKey: String): Map<String, Int> = flags(titleKey).associate { it.key to it.n }
 
@@ -81,7 +79,7 @@ object BadSources {
     }
 
     private fun url(key: ByteArray) =
-        "$ENDPOINT?h=${ResumeCloud.enc(ResumeCloud.tag(key, "house"))}&p=${ResumeCloud.enc(ResumeCloud.tag(key, "badsrc"))}"
+        "$ENDPOINT?h=${Http.enc(ResumeCloud.tag(key, "house"))}&p=${Http.enc(ResumeCloud.tag(key, "badsrc"))}"
 
     private fun fetch(key: ByteArray, titleKey: String): List<SourceHealth.Flag> {
         val c = URL(url(key)).openConnection() as HttpURLConnection

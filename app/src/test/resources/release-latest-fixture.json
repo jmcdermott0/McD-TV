@@ -1,29 +1,22 @@
 {
  "tag_name": "v0.2.268",
- "name": "Jarvis v0.2.268",
- "draft": false,
- "prerelease": false,
- "published_at": "2026-12-18T18:04:50Z",
  "assets": [
   {
    "name": "Jarvis.apk",
    "size": 8102070,
    "digest": "sha256:af30a7662769d042dc5296a48aa3ae71d70a43acce87f8dc0d0858cc655008eb",
-   "content_type": "application/vnd.android.package-archive",
    "browser_download_url": "https://github.com/jmcdermott0/McD-TV/releases/download/v0.2.268/Jarvis.apk"
   },
   {
    "name": "McD-TV-v0.2.268.apk",
    "size": 8102070,
    "digest": "sha256:af30a7662769d042dc5296a48aa3ae71d70a43acce87f8dc0d0858cc655008eb",
-   "content_type": "application/vnd.android.package-archive",
    "browser_download_url": "https://github.com/jmcdermott0/McD-TV/releases/download/v0.2.268/McD-TV-v0.2.268.apk"
   },
   {
    "name": "McD-TV.apk",
    "size": 8102070,
    "digest": "sha256:af30a7662769d042dc5296a48aa3ae71d70a43acce87f8dc0d0858cc655008eb",
-   "content_type": "application/vnd.android.package-archive",
    "browser_download_url": "https://github.com/jmcdermott0/McD-TV/releases/download/v0.2.268/McD-TV.apk"
   }
  ]

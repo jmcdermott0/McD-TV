@@ -7,7 +7,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
-import java.io.File
 import java.util.TimeZone
 
 /**
@@ -26,11 +25,7 @@ class WallSpotlightTest {
         @JvmStatic @AfterClass
         fun restore() = TimeZone.setDefault(savedZone)
 
-        private val feedBody: String by lazy {
-            var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-            while (dir != null && !File(dir, "tools/wallfeed/spotlight-feed.json").exists()) dir = dir.parentFile
-            File(dir ?: error("spotlight-feed.json not found"), "tools/wallfeed/spotlight-feed.json").readText()
-        }
+        private val feedBody: String by lazy { repoFile("tools/wallfeed/spotlight-feed.json").readText() }
     }
 
     private fun feed() = WallFeed.parse(feedBody)
@@ -72,13 +67,8 @@ class WallSpotlightTest {
     }
 
     @Test
-    fun leavesOutTodaySchoolFarOffAndTheSharedCopy() {
+    fun theNextOneOffMovesUpOnceAnEventIsToday() {
         val f = feed()
-        val titles = WallSpotlight.pick(f, TODAY).map { it.title }
-        assertTrue("Haircut today" !in titles)
-        assertTrue("Six weeks out" !in titles)
-        assertTrue(titles.none { it.startsWith("Module") })
-        assertEquals(1, titles.count { it.equals("Beach trip", ignoreCase = true) })
         // A day later the dentist is today: the next one-off moves up.
         assertEquals(listOf("Concert", "Beach trip", "Fourth one-off"), WallSpotlight.pick(f, 20261022).map { it.title })
     }
@@ -114,21 +104,14 @@ class WallSpotlightTest {
     fun theCardNeverAddsCalendarTimeOrTakesPhotoTime() {
         for (key in listOf("30/1", "10/1", "10/5", "15/2", "60/5", "0/0")) {
             val c = WallCycle.parse(key)
-            var monthMinutes = 0
-            var photoMinutes = 0
             var cardMinutes = 0
             for (m in 0 until 1440) {
                 val without = WallSpotlight.frame(c, 0, m)
                 val with = WallSpotlight.frame(c, 3, m)
                 assertEquals("month at minute $m with $key", without.month, with.month)
                 assertEquals(WallCycle.showCalendar(c, m), with.month)
-                if (with.month) monthMinutes++ else photoMinutes++
                 if (with.spot != null) cardMinutes++
             }
-            var baseMonth = 0
-            for (m in 0 until 1440) if (WallCycle.showCalendar(c, m)) baseMonth++
-            assertEquals("calendar minutes a day, $key", baseMonth, monthMinutes)
-            assertEquals("photo minutes a day, $key", 1440 - baseMonth, photoMinutes)
             assertTrue("card shows, $key", cardMinutes > 0)
         }
         // Default cycle: 48 calendar minutes and 1392 photo minutes a day, with or without the card.

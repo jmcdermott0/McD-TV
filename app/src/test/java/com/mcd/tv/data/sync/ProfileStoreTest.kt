@@ -25,8 +25,6 @@ class ProfileStoreTest {
         assertEquals(msg, a.digest(), b.digest())
     }
 
-    // ---------------- basic LWW and tombstones ----------------
-
     @Test
     fun deleteBeatsOlderAdd() {
         val c = CollectionState(SyncSpec.WATCHLIST)
@@ -84,18 +82,6 @@ class ProfileStoreTest {
         c.raiseFloor(SyncSpec.SEED_TS + 5)
         assertFalse(c.seed("movie:3", "{c}", SyncSpec.SEED_TS + 5, "A"))
     }
-
-    @Test
-    fun deltaSince() {
-        val c = CollectionState(SyncSpec.HISTORY)
-        c.offer(Entry.of("a", "1", t0, false, "A"))
-        c.offer(Entry.of("b", "1", t0 + 10, false, "A"))
-        c.offer(Entry.of("c", "1", t0 + 20, false, "A"))
-        assertEquals(listOf("c", "b"), c.since(t0).map { it.key })
-        assertTrue(c.since(t0 + 20).isEmpty())
-    }
-
-    // ---------------- merge laws ----------------
 
     private fun randomStore(r: Random, origin: String, ops: Int, clock: Long): ProfileStore {
         val s = ProfileStore("p1")
@@ -223,8 +209,6 @@ class ProfileStoreTest {
         }
     }
 
-    // ---------------- pruning ----------------
-
     @Test
     fun historyCapKeepsNewestAndIgnoresOldArrivals() {
         val c = CollectionState(SyncSpec.HISTORY)
@@ -307,12 +291,9 @@ class ProfileStoreTest {
         assertTrue(a.collection(SyncSpec.WATCHLIST)!!.get("movie:1")!!.deleted)
     }
 
-    // ---------------- digests ----------------
-
     @Test
     fun digestIsStableAndOrderIndependent() {
         val entries = (0 until 50).map { Entry.of("tv:$it", "{\"n\":$it}", t0 + it, it % 7 == 0, "dev${it % 3}") }
-            .map { if (it.deleted) Entry.of(it.key, null, it.ts, true, it.origin) else it }
         val x = CollectionState(SyncSpec.FAVORITES).apply { merge(entries) }
         val y = CollectionState(SyncSpec.FAVORITES).apply { merge(entries.shuffled(Random(3))) }
         assertEquals(x.digest(), y.digest())
@@ -322,7 +303,6 @@ class ProfileStoreTest {
             merge(listOf(Entry.of("movie:1", "{}", 1_700_000_000_000L, false, "abc"), Entry.of("tv:2", null, 1_700_000_000_001L, true, "xyz")))
         }
         assertEquals(EXPECTED_FIXED_DIGEST, fixed.digest())
-        assertEquals(CollectionState(SyncSpec.META).digest(), CollectionState(SyncSpec.META).digest())
         // Any change shows.
         val z = copy(x)
         z.offer(Entry.of("tv:1", "{}", t0 + 999, false, "dev9"))
@@ -355,8 +335,6 @@ class ProfileStoreTest {
         assertTrue(fp.floorOnly)
         assertTrue(fp.buckets.isEmpty())
     }
-
-    // ---------------- packing ----------------
 
     @Test
     fun packerRespectsBudgetAndOrder() {

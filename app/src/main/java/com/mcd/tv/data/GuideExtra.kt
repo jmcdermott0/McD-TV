@@ -88,8 +88,6 @@ object GuideExtra {
     /** Keys of a guide display name ("Law & Crime" -> [lawandcrime]). No lineup tag is dropped here. */
     fun sourceKeys(name: String): List<String> = core(RAISED.replace(name, ""))
 
-    // ---------------------------------------------------------------- pure steps
-
     /** Name key -> the channel keys ([Epg.keyOf]) that want it. */
     fun wanted(channels: List<Channel>): HashMap<String, MutableList<String>> {
         val out = HashMap<String, MutableList<String>>()
@@ -143,13 +141,7 @@ object GuideExtra {
             }
         }
         val result = HashMap<String, List<Programme>>(out.size)
-        for ((k, list) in out) {
-            list.sortBy { it.start }
-            val clean = ArrayList<Programme>(list.size)
-            var last = Long.MIN_VALUE
-            for (p in list) if (p.start != last) { clean.add(p); last = p.start }
-            result[k] = clean
-        }
+        for ((k, list) in out) result[k] = list.sortedBy { it.start }.distinctBy { it.start }
         if (result.isNotEmpty()) {
             for (list in wanted.values) list.removeAll { result.containsKey(it) }
         }
@@ -260,8 +252,6 @@ object GuideExtra {
         }
     }
 
-    // ---------------------------------------------------------------- download and cache
-
     private val lock = Mutex()
     @Volatile private var cacheSig = ""
     @Volatile private var cacheAt = 0L
@@ -338,7 +328,6 @@ object GuideExtra {
             // The house server is on the home network: answer fast or not at all.
             c.connectTimeout = if (url.endsWith(":${HouseHost.PORT}/huntsville.xml.gz")) 4_000 else 20_000
             c.readTimeout = 60_000
-            c.instanceFollowRedirects = true
             http[0] = c.responseCode
             if (http[0] !in 200..299) return emptyMap()
             val counted = object : java.io.FilterInputStream(c.inputStream) {

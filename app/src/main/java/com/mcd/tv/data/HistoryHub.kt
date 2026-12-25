@@ -36,16 +36,12 @@ object HistoryHub {
     /** Bump when the saved keyword format changes. 4: every title's keywords (the exclusions need them). */
     private const val CLASS_VERSION = 4
 
-    private fun keyOf(t: Title) = "${t.type}:${t.id}"
-
     /** The History row on Home: every profile except Kids whose Settings > Taste likes History or War (Dad by default). */
     fun homeRowFor(profile: String = Prefs.activeProfile): Boolean {
         if (profile == Prefs.KIDS_PROFILE) return false
         val likes = Recommender.choicesJson(profile).optJSONArray("likeGenres") ?: return false
         return (0 until likes.length()).any { likes.optInt(it) == HistoryEras.HISTORY || likes.optInt(it) == HistoryEras.WAR }
     }
-
-    // ---------------------------------------------------------------- shelf cache (memory)
 
     private class Cached(val titles: List<Title>, val at: Long)
     private val shelves = HashMap<String, Cached>()
@@ -59,8 +55,6 @@ object HistoryHub {
         if (list.isNotEmpty()) synchronized(shelves) { shelves[k] = Cached(list, now) }
         return list
     }
-
-    // ---------------------------------------------------------------- lookups kept on the TV
 
     internal fun loadMap(key: String): JSONObject = runCatching { JSONObject(Prefs.json(key).ifBlank { "{}" }) }.getOrDefault(JSONObject())
 
@@ -140,8 +134,6 @@ object HistoryHub {
         return id
     }
 
-    // ---------------------------------------------------------------- keywords of each title
-
     private val kwCache = LinkedHashMap<String, List<String>>()
     @Volatile private var kwLoaded = false
 
@@ -193,12 +185,10 @@ object HistoryHub {
         return titles.distinctBy(::keyOf).map { t ->
             CatalogTitle(
                 keyOf(t), t.name, t.year.toIntOrNull() ?: 0, t.genreIds.toSet(), kws[keyOf(t)].orEmpty(),
-                t.language, t.votes, t.rating, american(t), keyOf(t) in kb,
+                t.language, t.votes, t.rating, t.allowedByOrigin(OriginFilter.US), keyOf(t) in kb,
             )
         }
     }
-
-    // ---------------------------------------------------------------- filters
 
     /** "Not for me" titles, and titles whose keywords or name hit a Settings > Taste "Topics to skip" word. */
     internal fun blocked(profile: String): (Title, List<String>) -> Boolean {
@@ -212,10 +202,6 @@ object HistoryHub {
             }
         }
     }
-
-    internal fun american(t: Title) = if (t.originCountries.isNotEmpty()) "US" in t.originCountries else t.language == "en"
-
-    // ---------------------------------------------------------------- shelves
 
     internal const val NOT_KIDS_MOVIE = "16,10751,14,878,27"
     internal const val NOT_KIDS_TV = "16,10762,10765"
@@ -331,7 +317,7 @@ object HistoryHub {
         fun credit(t: Title, jobs: List<String>) = Credit(keyOf(t), t.name, t.releaseDate, t.genreIds.toSet(), jobs, t.votes)
         val credits = p.crew.map { (t, jobs) -> credit(t, jobs.split(", ")) }
         val all = HistoryEras.withPinned(credits, pins.map { (pin, t) -> pin to credit(t, emptyList()) })
-        return HistoryEras.kenBurnsOrder(all, today()).mapNotNull(byKey::get)
+        return HistoryEras.kenBurnsOrder(all, Tmdb.today()).mapNotNull(byKey::get)
     }
 
     /** The hand-pinned Ken Burns titles found on TMDB (name and first year, a year either side). */
@@ -366,8 +352,6 @@ object HistoryHub {
         val hidden = Library.hidden(profile).map(::keyOf).toSet()
         return kenBurnsAll().filter { keyOf(it) !in hidden }
     }
-
-    private fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
 
     /** Home's History row: Ken Burns. The same for every profile; it never depends on what was watched. */
     suspend fun homeRow(profile: String = Prefs.activeProfile): Pair<String, List<Title>>? =

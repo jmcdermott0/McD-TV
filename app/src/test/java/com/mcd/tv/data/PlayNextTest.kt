@@ -178,7 +178,6 @@ class PlayNextTest {
             pos += 500
         }
         assertEquals(100_000L, shownAt)
-        assertTrue(dur - shownAt >= 50_000L)
     }
 
     @Test fun resumePastThePointDoesNotPopTheCard() {

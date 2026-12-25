@@ -32,7 +32,7 @@ Settings (keys, addons, playlist, Real-Debrid) were already shared by the house 
   You add a movie to My List
   Library saves it  --> ProfileSync records
                         {key, value, time, TV id}
-                        waits 3 s, encrypts  -->  topic mcdtv-<house>-house  -->  decrypts, merges
+                        waits 5 s, encrypts  -->  topic mcdtv-<house>-house  -->  decrypts, merges
                                                   (random bytes only)            rebuilds My List
   Phone (web app)
   "Add to My List" --> paired TV --> same path as above
@@ -71,7 +71,7 @@ Settings (keys, addons, playlist, Real-Debrid) were already shared by the house 
 - Message count: see "Household message budget" below.
 - Devices: designed for 10 TVs. 20 should still work. Beyond that, the 0 to 10 second answer wait should grow.
 - Clocks: "newer wins" uses each TV's clock. A TV whose clock is minutes off can lose a race against another TV's change made at nearly the same time. A TV always wins over anything it has already seen, even with a wrong clock.
-- Phones: the web app talks to the TV it was paired with. That TV must be on for the phone to read or save profile data.
+- Phones: the web app reads profile data from the house, so no TV has to be on. My List edits wait on the phone until its paired TV answers.
 - Screens do not refresh live: a change from another TV shows the next time you open that screen.
 
 ## Household message budget
@@ -102,22 +102,16 @@ Filling a new TV: one message every 20 seconds. A typical profile (50 titles wat
 
 - Pure merge core: `data/sync/ProfileStore.kt` (no Android code, unit tested on a plain JVM).
 - Android glue: `data/sync/ProfileSync.kt` (hooks in Library and Prefs, files in `filesDir/profile_sync`, messages on the house topic).
-- Hooks: Library (history, episode progress, My List, Favorites, hidden, Background Noise), Prefs (Live TV favorites, profile names, account import).
-- HouseSync: carries the new messages, pauses profile sync while joining or during "Copy once", and starts a hash check when a TV joins.
-- "Who's watching" shows "Profiles sync with N other TVs in your house."
-- Message budgets: per TV token bucket, house budget, 429 backoff (shared with settings sharing), grouped sends, spread out answers.
 - Tests: `app/src/test/java/com/mcd/tv/data/sync/ProfileStoreTest.kt` (17 tests) and `SyncPolicyTest.kt` (7 tests).
 
 ## Phase 2 ideas
 
-- Names for each TV ("Living room", "Bedroom") shown in Settings and on the Control page.
 - "Who's watching" remembers the last profile used on each TV, and can skip the picker when only one person uses that TV.
 - Optional 4 digit PIN per profile.
 - Kids lock: the Kids profile cannot open Settings or switch to an adult profile without the PIN.
 - Sync Live TV recents and the last channel.
 - Live screen refresh when another TV changes the profile you are looking at.
 - A "Sync now" button and a small status page (last sync time per TV, messages used today).
-- Let the web app read profile data from any TV of the house, not only its paired TV.
 
 ## Test plan
 

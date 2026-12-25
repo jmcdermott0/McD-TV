@@ -19,9 +19,7 @@ class SourceHealthTest {
     private val hashB = "b".repeat(40)
 
     private fun src(title: String, url: String? = null, hash: String? = null, fileIdx: Int? = null) =
-        StreamSource("Torrentio", "Torrentio 1080p", title, url, hash, fileIdx, "", "", 0.0, null, true)
-
-    // ------------------------------------------------------------- keys
+        StreamSource("Torrentio", "Torrentio 1080p", title, url, hash, fileIdx, "", "", 0.0, true)
 
     @Test
     fun sameFileHasTheSameKeyOnEveryDevice() {
@@ -56,8 +54,6 @@ class SourceHealthTest {
         assertEquals("tv:1399:1:2", SourceHealth.titleKey("tv", 1399, 1, 2))
     }
 
-    // ------------------------------------------------------------- incomplete
-
     @Test
     fun stopFarShortOfTheRuntimeIsIncomplete() {
         assertTrue(SourceHealth.incomplete(death, SourceHealth.expectedMs(death, runtime)))
@@ -84,8 +80,6 @@ class SourceHealthTest {
         assertEquals(runtime, SourceHealth.progressDurationMs(death, 0L, runtime))
         assertEquals(death, SourceHealth.progressDurationMs(death, 0L, 0L))
     }
-
-    // ------------------------------------------------------------- flags
 
     @Test
     fun flagsMergeOnePerFileNewestFirst() {
@@ -129,9 +123,9 @@ class SourceHealthTest {
     @Test
     fun flaggedFilesGoLast() {
         val list = listOf(src("A", hash = hashA), src("B", hash = hashB), src("C", url = "http://c"))
-        val out = SourceHealth.demote(list, setOf("h:$hashA"), SourceHealth::key)
+        val out = SourceHealth.demote(list, mapOf("h:$hashA" to 1), SourceHealth::key)
         assertEquals(listOf("B", "C", "A"), out.map { it.title })
-        assertEquals(list, SourceHealth.demote(list, emptySet(), SourceHealth::key))
+        assertEquals(list, SourceHealth.demote(list, emptyMap(), SourceHealth::key))
     }
 
     // ------------------------------------------------------------- watching on several devices
@@ -141,13 +135,10 @@ class SourceHealthTest {
         val progress get() = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
     }
 
-    /**
-     * A device stops playback: what it saves and whether it flags the file. [forGood]: the source ended or
-     * stalled for good there (a pause or Back is not).
-     */
-    private fun stop(atMs: Long, sourceDurMs: Long, flags: MutableList<SourceHealth.Flag>, source: StreamSource, forGood: Boolean): Saved {
+    /** The source ends or stalls for good on a device: what it saves and whether it flags the file. */
+    private fun stop(atMs: Long, sourceDurMs: Long, flags: MutableList<SourceHealth.Flag>, source: StreamSource): Saved {
         val expected = SourceHealth.expectedMs(sourceDurMs, runtime)
-        if (forGood && SourceHealth.incomplete(atMs, expected)) {
+        if (SourceHealth.incomplete(atMs, expected)) {
             flags += SourceHealth.Flag(SourceHealth.key(source), atMs, 1L)
         }
         return Saved(atMs, SourceHealth.progressDurationMs(sourceDurMs, runtime))
@@ -160,7 +151,7 @@ class SourceHealthTest {
         val shared = mutableListOf<SourceHealth.Flag>()
 
         // Web app: the cut-off file ends at 34:50 (its own length).
-        val saved = stop(death, death, shared, broken, forGood = true)
+        val saved = stop(death, death, shared, broken)
         assertEquals(death, saved.pos)
         assertEquals(runtime, saved.dur)
         assertFalse(ContinueRules.finished(saved.progress)) // still in Continue Watching, not "watched"
@@ -168,7 +159,7 @@ class SourceHealthTest {
 
         // Cloud: flag JSON goes through as the web wrote it.
         val onTv = SourceHealth.decode(SourceHealth.encode(shared, 2L))
-        val flagged = onTv.map { it.key }.toSet()
+        val flagged = onTv.associate { it.key to it.n }
 
         // TV: the same torrent comes as a hash here. It ranks first, but the flag puts it last.
         val tvList = listOf(src("The Irishman 1080p", hash = hashA), good)
@@ -178,30 +169,5 @@ class SourceHealthTest {
         // The position is the title's: the good source starts at 34:50.
         val start = PlaybackRescue.resumeTarget(saved.pos, SourceHealth.expectedMs(runtime, runtime, saved.dur))
         assertEquals(death, start)
-    }
-
-    @Test
-    fun tvStallsAtTheBreakWebSkipsTheFile() {
-        // TV: the file says 3:29:00 but stops for good at 34:50. TV flags it and saves 34:50 of 3:29:00.
-        val broken = src("x", hash = hashA)
-        val shared = mutableListOf<SourceHealth.Flag>()
-        val saved = stop(death, runtime, shared, broken, forGood = true)
-        assertEquals(Saved(death, runtime), saved)
-        assertEquals(listOf("h:$hashA"), shared.map { it.key })
-        // Web: the same torrent as a Real-Debrid link is the same file: listed last.
-        val webBroken = src("x", url = "https://addon.example/rd/$hashA/1/x.mkv")
-        val order = SourceHealth.demote(listOf(webBroken, src("y", hash = hashB)), shared.map { it.key }.toSet(), SourceHealth::key)
-        assertEquals("y", order.first().title)
-    }
-
-    @Test
-    fun goodSourceEverywhereNeedsNoFlag() {
-        val shared = mutableListOf<SourceHealth.Flag>()
-        // Web pauses at 1:10:00 on a full-length file; TV resumes there with whatever source it picks.
-        val saved = stop(70 * min, runtime, shared, src("x", hash = hashA), forGood = false)
-        assertTrue(shared.isEmpty())
-        assertEquals(70 * min, PlaybackRescue.resumeTarget(saved.pos, SourceHealth.expectedMs(runtime - min, runtime, saved.dur)))
-        // A spot at the very end of the title starts over.
-        assertEquals(0L, PlaybackRescue.resumeTarget(runtime - 5_000, SourceHealth.expectedMs(runtime, runtime)))
     }
 }

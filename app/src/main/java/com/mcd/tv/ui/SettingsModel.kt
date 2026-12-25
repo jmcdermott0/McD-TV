@@ -109,7 +109,5 @@ val EPISODE_LIMITS = listOf(4, 8, 12, 20, 0)
 
 fun sizeLimitLabel(gb: Int) = if (gb <= 0) "No limit" else "$gb GB"
 
-fun onOff(on: Boolean) = if (on) "On" else "Off"
-
 /** "Dad's", "Kids'". */
 fun possessive(name: String) = if (name.endsWith("s", ignoreCase = true)) "$name'" else "$name's"

@@ -1,10 +1,5 @@
 // Jarvis Wall feed builder: calendars (iCal) + weather -> one JSON feed (v2) for the wall TV.
-// Ported unchanged in behavior from wall/netlify/functions/feed.mts (Netlify).
-//
-// Where it runs:
-//  - McD-Server (Node, builder/build-feed.mjs) every 5 minutes. This is the default. The Workers Free plan
-//    allows 10 ms of CPU per invocation, and ical.js needs 25 ms to several seconds on real calendars.
-//  - The Wall Worker's cron (src/index.ts), only when SELF_BUILD = "1". That needs the Workers Paid plan.
+// Run by builder/build-feed.mjs, not in the Worker: the Workers Free plan allows 10 ms of CPU and ical.js needs more.
 //
 // v2: each event from a repeating series (RRULE, RDATE or a moved repeat) carries r: 1.
 // The TV uses it for the Heads-up card, which only calls out one-off events.

@@ -65,7 +65,6 @@ import kotlinx.coroutines.delay
  * plays muted and the holiday track (res/raw/holiday_intro.ogg, built by tools/holiday/make_holiday_intro.py to the
  * video's beats) is the only sound. Over the picture: two layers of soft snow and "Merry Christmas" at the second
  * flash. If the track cannot play, the video's own sound comes back, so the intro is never silent.
- * Holiday mode off: nothing here changes, the intro is exactly the original (its sound, no snow).
  */
 private const val INTRO_MAX_MS = 8_000L // safety net: never hold the user here longer than this
 

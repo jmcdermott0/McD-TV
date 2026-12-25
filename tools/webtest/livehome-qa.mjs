@@ -61,8 +61,7 @@ async function run(name, { at, games, width = 390, profile = 'p1', fresh = false
   const sw = await p.evaluate(() => document.documentElement.scrollWidth);
   if (width === 390 && sw > 390) fails.push(`${name}: page wider than the phone (${sw})`);
   if (shot && SHOTS) await p.screenshot({ path: new URL(shot, OUT).pathname, fullPage: false });
-  const res = { rows, az, p, ctx, errs };
-  return res;
+  return { rows, az, p, ctx, errs };
 }
 const ids = (r) => r.rows.map((x) => x.id).join(',');
 const ORDER = 'myteams,games,docs,military,tech,prime';

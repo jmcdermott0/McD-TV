@@ -29,22 +29,11 @@ object SourceQueue {
      * so a duplicate never plays the same broken stream again. [current] = -1 starts at the top.
      */
     fun next(list: List<StreamSource>, current: Int): Int? {
-        if (list.isEmpty()) return null
         val tried = list.subList(0, (current + 1).coerceIn(0, list.size)).map { sameFileKey(it) }.toHashSet()
         for (i in (current + 1).coerceAtLeast(0) until list.size) {
             if (sameFileKey(list[i]) !in tried) return i
         }
         return null
-    }
-
-    /** How many sources are left to try after [current] (same rules as [next]). */
-    fun remaining(list: List<StreamSource>, current: Int): Int {
-        var n = 0
-        var i = current
-        while (true) {
-            i = next(list, i) ?: return n
-            n++
-        }
     }
 
     private fun sameFileKey(s: StreamSource): String = when {

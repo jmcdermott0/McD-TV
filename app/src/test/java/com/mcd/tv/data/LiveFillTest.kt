@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Guide borrowing keys, event-channel titles, the network's game and Huntsville first (same cases as the web app). */
+/** Guide borrowing keys, event-channel titles, the network's game and Huntsville stations (same cases as the web app). */
 class LiveFillTest {
 
     /** Epoch ms for a wall time in US Eastern during daylight time (UTC-4), as in October. */
@@ -21,8 +21,6 @@ class LiveFillTest {
     }
 
     private val now = edt(10, 16) // Saturday Oct 10 2026, 4:00 PM Eastern
-
-    // ---------------------------------------------------------------- guide keys
 
     @Test
     fun guideKeyJoinsNumbersAndDropsTags() {
@@ -43,8 +41,6 @@ class LiveFillTest {
         assertEquals("hbo west", LiveFill.guideKey("HBO (Pacific)"))
         assertEquals("hbo west", LiveFill.guideKey("HBO (W)"))
     }
-
-    // ---------------------------------------------------------------- Huntsville and networks
 
     @Test
     fun huntsvilleStations() {
@@ -75,20 +71,6 @@ class LiveFillTest {
         assertEquals("SECN", LiveFill.castNetwork("SEC Network"))
         assertEquals("CW", LiveFill.castNetwork("The CW"))
     }
-
-    @Test
-    fun localSectionListsHuntsvilleFirst() {
-        var n = 0
-        fun ch(name: String) = Channel(name, null, "US| LOCALS", "http://host/${n++}.ts")
-        val index = LiveOrganizer.build(
-            listOf(ch("US| CBS 2 New York"), ch("US| FOX 54 WZDX Huntsville"), ch("US| NBC 4"), ch("US| CBS 19 WHNT Huntsville"), ch("US| ABC 7")),
-        )
-        val local = index.sections.first { it.name == LiveOrganizer.LOCAL }
-        val names = local.items.map { index.names[it] }
-        assertEquals(listOf("CBS 19 WHNT Huntsville", "FOX 54 WZDX Huntsville", "CBS 2 New York", "NBC 4", "ABC 7"), names)
-    }
-
-    // ---------------------------------------------------------------- event channels
 
     @Test
     fun parsesEventTitleTimeAndLength() {
@@ -145,8 +127,6 @@ class LiveFillTest {
         assertNull(LiveFill.eventProgramme("NCAAF 05: No Event", "", now))
         assertNull(LiveFill.eventProgramme("NFL 04: Bills vs Jets 12:00PM ET", "", now)) // over at 3:30
     }
-
-    // ---------------------------------------------------------------- the network's game
 
     private fun team(short: String) = TeamLine(short, short, short, short.take(3).uppercase(), short, short, null, "", "")
 

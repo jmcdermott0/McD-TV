@@ -13,7 +13,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -34,26 +33,20 @@ import kotlin.math.sin
 
 /**
  * Jarvis palette, "Night Ops": near-black ground, hard chamfered edges, one cold arc-cyan accent for focus and
- * progress, red only for live. Property names are kept from the first theme so every screen picks up the look:
- * Red / RedBright / RedDark map to the cyan accents, Navy / NavyLight to the dark ground.
+ * progress, red only for live.
  */
 object McdColors {
     val Navy = Color(0xFF050607)       // page background (darkest)
     val NavyLight = Color(0xFF12151A)  // raised surfaces, focused rows
     val Card = Color(0xF00B0D10)       // panels and cards at rest (#0B0D10 at 94%)
     val Line = Color(0xFF232932)       // hairlines and outlines
-    val Red = Color(0xFF2EE6FF)        // primary accent: arc cyan (name kept for compatibility)
-    val RedBright = Color(0xFF8FF3FF)  // bright accent: focus brackets, glows
+    val Accent = Color(0xFF2EE6FF)     // primary accent: arc cyan
+    val AccentBright = Color(0xFF8FF3FF) // bright accent: focus brackets, glows
     val RedDark = Color(0xFF0E4A55)    // deep accent
-    val Cyan = Color(0xFF2EE6FF)
     val White = Color(0xFFEEF1F5)      // primary text
     val Muted = Color(0xFF8B95A5)      // labels and secondary text
 
-    /** Accent aliases for new code. */
-    val Accent = Red
-    val AccentBright = RedBright
     val Raised = NavyLight
-    val Dim = Line
 
     /** Text on cyan and red fills. */
     val Ink = Color(0xFF050607)

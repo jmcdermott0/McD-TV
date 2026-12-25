@@ -192,8 +192,7 @@ sealed interface CaptionAction {
  * The screen calls [onTracks] on every track change and [onUserChange] when the caption menu changed the
  * selection, then does the [CaptionAction] and shows [state].
  */
-class CaptionDefault(mode: String, carried: Captions.Choice? = null) {
-    private val mode = Captions.cleanMode(mode)
+class CaptionDefault(private val mode: String, carried: Captions.Choice? = null) {
     private var pending: Captions.Choice? = carried
     private var user = carried != null
     private var userOff = carried == Captions.Choice.Off

@@ -6,6 +6,8 @@ import fs from 'node:fs';
 const B='http://127.0.0.1:8781/index.html';
 const b = await chromium.launch(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {});
 const now=Date.now();
+const rb=(n)=>{ const a=new Uint8Array(n); globalThis.crypto.getRandomValues(a); return Buffer.from(a).toString('base64url'); };
+const J={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'};
 const team=(loc,nick,ab,ha,score)=>({homeAway:ha,score,team:{displayName:loc+' '+nick,shortDisplayName:nick,name:nick,location:loc,abbreviation:ab,logo:''}});
 const sb={week:{number:6},events:[
  {id:'1',date:new Date(now-3600e3).toISOString(),status:{type:{state:'in',shortDetail:'Q3 5:12'}},competitions:[{competitors:[team('Dallas','Cowboys','DAL','home','17'),team('New York','Giants','NYG','away','10')],broadcasts:[{names:['ESPN']}]}]},
@@ -48,7 +50,6 @@ for (const w of [390,1280]) {
   const lhRows=await p.$$eval('.lh-row',r=>r.map(x=>x.dataset.row).join(','));
   log(w,'live rows',lhRows,'A-Z closed',await p.$eval('#lvAZ',d=>!d.open).catch(()=>'missing'));
   if(lhRows!=='myteams,games,docs,military,tech,prime') fails.push(`${w} live rows: "${lhRows}"`);
-  if(await p.$('#lvChips .chip[data-sec="Sports"]')) fails.push(`${w} the old Sports chip is still shown`);
   for (const s of ['Favorites','']) { await p.click(`#lvChips .chip[data-sec="${s}"]`).catch(e=>fails.push(`${w} chip "${s}" missing`)); await p.waitForTimeout(300); log(w,'sec',s||"What's on",'rows',await p.$$eval('.lv-row,.lh-tile',r=>r.length)); }
   // Games rail
   const nfl=await p.$('#lvChips .chip[data-sec="game:NFL"]'); if(!nfl) fails.push(`${w} NFL games chip missing`); else {
@@ -62,7 +63,6 @@ for (const w of [390,1280]) {
     log(w,'open game channels',ch); if(!/ESPN/.test(ch)) fails.push(`${w} live game did not list ESPN: "${ch}"`);
     const h=await hsc(p); if(w===390&&h.sw>h.iw) fails.push(`${w} games overflow ${h.sw} ${h.wide}`);
   }
-  for (const L of ['NBA','NHL','EPL']) { const c=await p.$(`#lvChips .chip[data-sec="game:${L}"]`); log(w,'empty league chip',L,c?'still present':'removed'); }
   for (const L of ['WNBA','MLS','EPL']) if(await p.$(`#lvChips .chip[data-sec="game:${L}"]`)) fails.push(`${w} ${L} schedule chip shown`);
   // Favorites star toggle, on a channel in All Channels A-Z
   await p.click('#lvChips .chip[data-sec=""]'); await p.waitForTimeout(300);
@@ -120,8 +120,6 @@ for (const w of [390,1280]) {
   let rows=0; try{ rows=Object.keys(JSON.parse(saved).rows).length; }catch{}
   log('epg cache rows',rows,'bytes',saved.length); if(!rows) fails.push('guide cache not saved'); if(/password|username/.test(saved)) fails.push('guide cache holds the playlist login');
   await p.reload(); await p.waitForTimeout(1500);
-  const loading=await p.$$eval('.lv-row',r=>r.filter(x=>/Loading guide/.test(x.innerText)).length);
-  log('rows still loading after relaunch',loading);
   await ctx.route('**/live/**',()=>{}); // the stream never answers, so only the blocked play() is tested
   await p.click('.lh-tile:not([disabled])'); await p.waitForTimeout(1500);
   const tap=await p.$eval('#lvTap',e=>!e.classList.contains('hidden')).catch(()=>false);
@@ -152,7 +150,6 @@ for (const w of [390,1280]) {
 // Find my TVs: the house link from the Control page's "mcdtv_tvs", then "tv_who" on the house topic and the TVs'
 // "tv_link" answers (mocked here, encrypted with a test house key) relink the phone and update "mcdtv_tvs".
 {
-  const rb=(n)=>{ const a=new Uint8Array(n); globalThis.crypto.getRandomValues(a); return Buffer.from(a).toString('base64url'); };
   const HID='qahouse'+Date.now().toString(36), HK=rb(32), house=HID+'.'+HK;
   const OLD={id:'oldfiretvaa22',key:rb(32)}, NEW={id:'newfiretvbb22',key:rb(32)}, GTV={id:'googletvcc22',key:rb(32)};
   const keysAll=[HK,OLD.key,NEW.key,GTV.key];
@@ -213,7 +210,6 @@ for (const w of [390,1280]) {
 // TV names, now playing and the TV picker: two TVs in "mcdtv_tvs" with device ids; "tv_status" messages on the house
 // topic (mocked, encrypted with the house key) show what each TV plays; the header pill opens the picker.
 {
-  const rb=(n)=>{ const a=new Uint8Array(n); globalThis.crypto.getRandomValues(a); return Buffer.from(a).toString('base64url'); };
   const HID='qahouse'+Date.now().toString(36), HK=rb(32), house=HID+'.'+HK;
   const LR={id:'livingroomaa22',key:rb(32)}, OF={id:'officetvbbb222',key:rb(32)};
   let reply='';
@@ -258,7 +254,6 @@ for (const w of [390,1280]) {
 // and off TVs show when they were last seen. The Control page (served from docs/index.html) fills Your other TVs
 // from Find my TVs with the house link the web app saved, even when its own TV does not answer.
 {
-  const rb=(n)=>{ const a=new Uint8Array(n); globalThis.crypto.getRandomValues(a); return Buffer.from(a).toString('base64url'); };
   const HID='qahouse'+Date.now().toString(36), HK=rb(32), house=HID+'.'+HK;
   const LR={id:'livingroomaa22',key:rb(32)}, OF={id:'officetvbbb222',key:rb(32)}, W1={id:'wallstickcc222',key:rb(32)}, W2={id:'deckstickdd222',key:rb(32)};
   const tvs=[
@@ -324,7 +319,6 @@ for (const w of [390,1280]) {
 {
   const hashes=Array.from({length:10},(_,i)=>(i.toString(16)+'abcdef0123456789').repeat(3).slice(0,40));
   const streams=hashes.map((h,i)=>({name:'QA RD download 1080p',title:`Qa.Movie.1999.1080p.BluRay.x264.Q${i}\n💾 ${2+i/10} GB`,infoHash:h,fileIdx:0}));
-  const J={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'};
   async function rdPage(rd){
     const env=await mk({width:390,height:844}); const {ctx,p}=env; const calls=[];
     await ctx.route(/^https:\/\/api\.themoviedb\.org\/3\/movie\/603/,r=>r.fulfill({status:200,headers:J,body:JSON.stringify({id:603,title:'QA Movie',imdb_id:'tt0133093',runtime:120,release_date:'1999-03-31'})}));
@@ -417,11 +411,10 @@ for (const w of [390,1280]) {
   }
 }
 // Your IPTV provider's movies and shows: the relay's /iptv route answers player_api calls from
-// tools/webtest/xtream-vod-fixture.json (real shapes). TMDB, one addon and the RD routes are mocked too.
+// the Kotlin tests' xtream-vod-fixture.json (real shapes). TMDB, one addon and the RD routes are mocked too.
 {
-  const FX=JSON.parse(fs.readFileSync(new URL('./xtream-vod-fixture.json', import.meta.url),'utf8'));
+  const FX=JSON.parse(fs.readFileSync(new URL('../../app/src/test/resources/xtream-vod-fixture.json', import.meta.url),'utf8'));
   const USER='qaIptvUserZ7', PASS='qaIptvPassQ9', M3U=`http://iptv.qa.test:8080/get.php?username=${USER}&password=${PASS}&type=m3u_plus`;
-  const J={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'};
   const {ctx,p,errs}=await mk({width:390,height:844}); const iv=[], rd=[];
   await ctx.route(/^https:\/\/api\.themoviedb\.org\/3\/movie\/398978/,r=>r.fulfill({status:200,headers:J,body:JSON.stringify({id:398978,title:'The Irishman',imdb_id:'tt1302006',runtime:209,release_date:'2019-11-01'})}));
   await ctx.route(/^https:\/\/api\.themoviedb\.org\/3\/tv\/57532/,r=>r.fulfill({status:200,headers:J,body:JSON.stringify({id:57532,name:'PAW Patrol',first_air_date:'2013-08-12',external_ids:{imdb_id:'tt3121722'},episode_run_time:[22],seasons:[{season_number:1,episode_count:26}]})}));
@@ -560,12 +553,11 @@ for (const w of [390,1280]) {
     const fl=SH.flagged('movie:398978');
     const order=SH.demote([src('1080p',{infoHash:A}),src('720p',{infoHash:B2})],fl,(s)=>'h:'+s.infoHash);
     out.order=order.map(s=>s.title);
-    out.savedDur=SH.progressDur(death,runtime); out.resume=(death<SH.expected(runtime,runtime,out.savedDur)-10000)?death:0;
     return out;
   });
   const want={keyHash:'h:'+'a'.repeat(40),keyLink:'h:'+'a'.repeat(40),keyUrl:'u:895c204c8f5b450e',noQueryHash:null,title:['movie:398978','tv:1399:1:2'],
     inc:[true,true,false,false,false,false],dur:[209*60000,208*60000,209*60000,(34*60+50)*1000],
-    tvFlag:[{k:'h:'+'a'.repeat(40),s:(34*60+50)*1000,at:1760000000000,n:1}],order:['720p','1080p'],savedDur:209*60000,resume:(34*60+50)*1000};
+    tvFlag:[{k:'h:'+'a'.repeat(40),s:(34*60+50)*1000,at:1760000000000,n:1}],order:['720p','1080p']};
   for (const k of Object.keys(want)) if (JSON.stringify(r[k])!==JSON.stringify(want[k])) fails.push(`source health ${k}: got ${JSON.stringify(r[k])} want ${JSON.stringify(want[k])}`);
   log('source health', fails.filter(f=>f.startsWith('source health')).length ? 'FAIL' : 'ok');
   if(errs.length) fails.push(...errs.map(e=>`source health pageerror ${e}`));
@@ -631,7 +623,6 @@ for (const w of [390,1280]) {
 // TV's "photos" in web_init: the same version confirms it, an old TV changes nothing, a removal elsewhere applies,
 // and a photo set elsewhere is fetched in pieces. The picture is a gradient drawn here, never a real photo.
 {
-  const rb=(n)=>{ const a=new Uint8Array(n); globalThis.crypto.getRandomValues(a); return Buffer.from(a).toString('base64url'); };
   const LR={id:'photostvaa2222',key:rb(32)};
   const posts=[];
   const {ctx,p,errs}=await mk({width:390,height:844});

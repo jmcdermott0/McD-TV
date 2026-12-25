@@ -69,8 +69,6 @@ object TrueCrime {
         "wrongful imprisonment", "murder trial", "crime documentary",
     )
 
-    // ---------------------------------------------------------------- marquee titles
-
     /**
      * Famous titles placed by hand (names and years as TMDB lists them, read on 2026-10-28). The
      * documentaries lead the shelf in this order; the dramas are always kept and ranked with the rest.
@@ -118,8 +116,6 @@ object TrueCrime {
 
     private fun marqueeFor(t: CatalogTitle) = marqueeFor(t.type, t.name, t.year)
 
-    // ---------------------------------------------------------------- what counts
-
     private fun matches(kw: String, term: String) = kw == term || " $kw ".contains(" $term ")
     private fun anyMatch(kws: List<String>, terms: List<String>) = kws.any { k -> terms.any { matches(k, it) } }
     private fun kwsOf(t: CatalogTitle) = t.keywords.map(HistoryEras::norm).filter { it.isNotEmpty() }
@@ -152,8 +148,6 @@ object TrueCrime {
         return if (real && t.genres.none { it == COMEDY || it == ROMANCE }) "drama" else null
     }
 
-    fun isTrueCrime(t: CatalogTitle): Boolean = reason(t) != null
-
     /** Within the shelf: votes, rating, American-made, then documentaries and marquee dramas a step up. */
     fun score(t: CatalogTitle): Double {
         val m = marqueeFor(t)
@@ -171,7 +165,7 @@ object TrueCrime {
         val kept = pool.distinctBy { it.key }
             .groupBy { HistoryEras.normName(it.name) + "|" + it.year }.values
             .map { same -> same.firstOrNull { marqueeFor(it) != null } ?: same.maxByOrNull { it.votes }!! }
-            .filter(::isTrueCrime)
+            .filter { reason(it) != null }
         fun lead(t: CatalogTitle): Int? = marqueeFor(t)?.takeIf { it.doc }?.let(MARQUEE::indexOf)
         val (led, rest) = kept.partition { lead(it) != null }
         return led.sortedBy { lead(it) }.map { it.key } +

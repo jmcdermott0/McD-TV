@@ -105,7 +105,7 @@ private suspend fun loadBrowse(kids: Boolean, profile: String): BrowseData = cor
     fun arts(l: List<Title>) = l.mapNotNull { it.backdrop }
     val coll = async { if (kids) emptyList<String>() else safe({ Tmdb.collection(POPULAR_COLLECTIONS.first()).let { c -> listOfNotNull(c.backdrop) + c.parts.mapNotNull { it.backdrop } } }, emptyList<String>()) }
     val hist = async { if (kids) emptyList<String>() else safe({ arts(com.mcd.tv.data.HistoryHub.shelf(HubSection.entries.first().id, profile)) }, emptyList<String>()) }
-    val hol = async { if (com.mcd.tv.data.HolidayHub.showFor()) safe({ arts(com.mcd.tv.data.HolidayHub.shelf(profile)) }, emptyList<String>()) else emptyList<String>() }
+    val hol = async { if (com.mcd.tv.data.HolidayHub.active()) safe({ arts(com.mcd.tv.data.HolidayHub.shelf(profile)) }, emptyList<String>()) else emptyList<String>() }
     // Kids: these tiles take art from the kids lists below instead (no grown-up backdrops).
     val gen = async { if (kids) emptyList<String>() else safe({ arts(Tmdb.byGenre("movie", 28, false)) }, emptyList<String>()) }
     val yr = async { if (kids) emptyList<String>() else safe({ arts(Tmdb.byYear("movie", java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) - 1)) }, emptyList<String>()) }
@@ -129,7 +129,7 @@ private suspend fun loadBrowse(kids: Boolean, profile: String): BrowseData = cor
         HubKind.LANGUAGE to if (kids) arts(trending).drop(2) else lang.await(),
         HubKind.NOISE to arts(shows),
     )
-    val order = BrowseHubs.hubs(kids, com.mcd.tv.data.HolidayHub.showFor(), com.mcd.tv.data.TrueCrimeHub.showFor(profile)).map { it.kind }
+    val order = BrowseHubs.hubs(kids, com.mcd.tv.data.HolidayHub.active(), com.mcd.tv.data.TrueCrimeHub.showFor(profile)).map { it.kind }
     val art = BrowseHubs.assignArt(order, candidates)
     BrowseData(trending, fresh, top, shows, trueCrime, art)
 }
@@ -160,7 +160,7 @@ private fun BrowseHubContent(nav: Nav, profile: String, kids: Boolean) {
     val hidden = remember(libVersion) { Library.hidden().map { "${it.type}-${it.id}" }.toSet() }
     fun List<Title>.visible() = filterNot { "${it.type}-${it.id}" in hidden }
     val hubs = remember(kids) {
-        BrowseHubs.hubs(kids, com.mcd.tv.data.HolidayHub.showFor(), com.mcd.tv.data.TrueCrimeHub.showFor(profile))
+        BrowseHubs.hubs(kids, com.mcd.tv.data.HolidayHub.active(), com.mcd.tv.data.TrueCrimeHub.showFor(profile))
     }
     var retry by rememberSaveable { mutableStateOf(0) }
     val load by rememberLoad(profile, retry) { loadBrowse(kids, profile) }

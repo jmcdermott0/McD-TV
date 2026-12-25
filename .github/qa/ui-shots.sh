@@ -23,4 +23,3 @@ for s in $SCREENS; do
   echo "shot $n"
 done
 adb logcat -d -s AndroidRuntime:E | tail -40 > shots-out/crashes.txt
-exit 0

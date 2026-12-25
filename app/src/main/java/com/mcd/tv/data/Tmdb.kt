@@ -34,6 +34,8 @@ data class Title(
 fun Title.basicFeatures(): Features =
     Features("$type:$id", genreIds.toSet(), emptySet(), emptySet(), year.toIntOrNull() ?: 0, rating, votes, language)
 
+internal fun keyOf(t: Title) = "${t.type}:${t.id}"
+
 /** Where titles may come from. Set in Settings or the web page. */
 enum class OriginFilter(val key: String, val label: String) {
     ALL("all", "All countries"),
@@ -112,8 +114,6 @@ data class Details(
     val similar: List<Title>,
     val seasons: List<SeasonInfo>,
     val nextEpisode: Episode?,
-    /** US subscription services carrying this title (e.g. Netflix), from TMDB / JustWatch. */
-    val providers: List<Service> = emptyList(),
     /** YouTube video key of the title's trailer (or teaser), if TMDB lists one. */
     val trailerKey: String? = null,
     /** Movie franchise (TMDB belongs_to_collection), if any. */
@@ -401,9 +401,8 @@ object Tmdb {
         }
         val arr = get("/search/$type", params).optJSONArray("results") ?: return null
         val all = forKids((0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> parse(o, type) } })
-        fun norm(x: String) = x.lowercase().filter { it.isLetterOrDigit() }
-        val want = norm(name)
-        return all.firstOrNull { norm(it.name) == want } ?: if (exact) null else all.firstOrNull()
+        val want = HistoryEras.normName(name)
+        return all.firstOrNull { HistoryEras.normName(it.name) == want } ?: if (exact) null else all.firstOrNull()
     }
 
     /**
@@ -464,7 +463,6 @@ object Tmdb {
     }
     suspend fun nowPlaying(page: Int = 1): List<Title> =
         if (kids()) discover("movie", mapOf("primary_release_date.gte" to java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() - 180L * 86_400_000L))), page) else list("/movie/now_playing", "movie", region() + ("page" to page.toString()))
-    suspend fun search(q: String) = list("/search/multi", null, mapOf("query" to q, "include_adult" to "false"))
 
     /** TMDB TV genres for News, Reality and Talk. */
     private val GUEST_GENRES = setOf(10763, 10764, 10767)
@@ -547,6 +545,8 @@ object Tmdb {
         return parseList(arr, type, rated = kids)
     }
 
+    internal fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
     /**
      * A streaming service's current US catalog (TMDB, from JustWatch data, kept current daily).
      * newest = true: most recent releases first (only titles already out, with a few votes).
@@ -554,9 +554,8 @@ object Tmdb {
     suspend fun byService(type: String, providerId: Int, page: Int = 1, newest: Boolean = false): List<Title> {
         val p = mutableMapOf("with_watch_providers" to providerId.toString(), "watch_region" to "US", "with_watch_monetization_types" to "flatrate")
         if (newest) {
-            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-            if (type == "movie") { p["sort_by"] = "primary_release_date.desc"; p["primary_release_date.lte"] = today }
-            else { p["sort_by"] = "first_air_date.desc"; p["first_air_date.lte"] = today }
+            if (type == "movie") { p["sort_by"] = "primary_release_date.desc"; p["primary_release_date.lte"] = today() }
+            else { p["sort_by"] = "first_air_date.desc"; p["first_air_date.lte"] = today() }
             p["vote_count.gte"] = "5"
         }
         return discover(type, p, page)
@@ -610,7 +609,7 @@ object Tmdb {
     /** A title page. On the Kids profile a title outside [KidsRule] does not open, whatever screen led here. */
     suspend fun details(type: String, id: Int): Details {
         val kids = kids()
-        val o = get("/$type/$id", mapOf("append_to_response" to "credits,similar,external_ids,watch/providers,videos" + if (kids && type == "movie") ",release_dates" else ""))
+        val o = get("/$type/$id", mapOf("append_to_response" to "credits,similar,external_ids,videos" + if (kids && type == "movie") ",release_dates" else ""))
         val t = parse(o, type) ?: throw IllegalStateException("Not found")
         if (kids && !(if (type == "tv") KidsRule.showOk(t.genreIds) else KidsRule.movieOk(usRatings(o.optJSONObject("release_dates")))))
             throw IllegalStateException(KidsRule.BLOCKED)
@@ -641,10 +640,6 @@ object Tmdb {
             similar = parseList(o.optJSONObject("similar")?.optJSONArray("results"), type),
             seasons = seasons,
             nextEpisode = next,
-            providers = o.optJSONObject("watch/providers")?.optJSONObject("results")?.optJSONObject("US")
-                ?.optJSONArray("flatrate")?.let { a ->
-                    (0 until a.length()).map { a.getJSONObject(it) }.map { Service(it.optInt("provider_id"), it.s("provider_name") ?: "") }
-                } ?: emptyList(),
             trailerKey = pickTrailer(o.optJSONObject("videos")?.optJSONArray("results")),
             collectionId = o.optJSONObject("belongs_to_collection")?.optInt("id")?.takeIf { it > 0 },
             collectionName = o.optJSONObject("belongs_to_collection")?.s("name"),

@@ -56,7 +56,6 @@ object LocalWeb {
  * the TMDB key, addon URLs, playlist URL or a stream link. Only reachable on your own network.
  */
 class PhoneSetupServer(private val onChange: (String) -> Unit) {
-    val port = PORT
     @Volatile private var server: ServerSocket? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -79,18 +78,13 @@ class PhoneSetupServer(private val onChange: (String) -> Unit) {
         }
     }
 
-    fun addresses(): List<String> = Companion.addresses()
-
-    fun address(): String = addresses().first()
-
     fun start() {
-        if (server != null) return
         val s = ServerSocket()
         s.reuseAddress = true
         // Bind to the wildcard address (IPv4 and IPv6). v0.2.2 used ServerSocket(port), which worked;
         // binding to "0.0.0.0" on Android's dual-stack sockets is what broke phone access in v0.2.4.
         try {
-            s.bind(java.net.InetSocketAddress(port))
+            s.bind(java.net.InetSocketAddress(PORT))
         } catch (e: Exception) {
             runCatching { s.close() }
             throw e
@@ -209,9 +203,7 @@ class PhoneSetupServer(private val onChange: (String) -> Unit) {
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
 
     /** Short stable id for an addon URL, so the page never has to contain the URL itself. */
-    private fun addonKey(url: String): String =
-        java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
-            .take(8).joinToString("") { "%02x".format(it) }
+    private fun addonKey(url: String): String = WallAuth.sha256Hex(url).take(16)
 
     private fun hostOf(url: String): String =
         runCatching { java.net.URI(url).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: "addon"

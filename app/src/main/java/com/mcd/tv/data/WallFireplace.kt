@@ -46,9 +46,8 @@ object WallFireplace {
 
     /**
      * Opening order: each TV YouTube app with the watch URL, then its vnd.youtube URI. The
-     * caller tries each until one starts. Deliberately NO generic (package-less) target: with
-     * no YouTube app installed that resolves to a browser (Amazon Silk on the Wall TV,
-     * 2026-12-15), and the fireplace must never open in a browser.
+     * caller tries each until one starts. Deliberately NO generic (package-less) target:
+     * the fireplace must never open in a browser.
      */
     fun launchTargets(id: String = YOUTUBE_ID): List<LaunchTarget> =
         YOUTUBE_PACKAGES.flatMap { pkg ->
@@ -85,9 +84,7 @@ object WallFireplace {
     /**
      * First panel for an entry. Only an explicit selection with the app installed launches.
      * Opening the Wall (or the app) already in fireplace mode is passive: calm state when
-     * the app exists, embed + install prompt when it does not. Launching on open trapped
-     * the Wall TV on 2026-12-15 (open-in-Wall-on-start + fireplace = YouTube every open,
-     * Settings unreachable).
+     * the app exists, embed + install prompt when it does not.
      */
     fun initialPanel(entry: Entry, appInstalled: Boolean): Panel = when {
         !appInstalled -> Panel.EMBED
@@ -115,14 +112,6 @@ object WallFireplace {
 
     /** The embed errored, ended, or never started: cached clip until the mode is re-entered. */
     fun afterEmbedFailure(): Panel = Panel.CLIP
-
-    /** Crackle audio on by default (John, 2026-12-15). Volume is the TV's; the player is unmuted. */
-    const val AUDIO_ON = true
-
-    /** Official embed URL: autoplay with sound, no controls, no related videos, inline. */
-    fun embedUrl(id: String = YOUTUBE_ID): String =
-        "https://www.youtube.com/embed/$id?autoplay=1&mute=0&controls=0&rel=0&playsinline=1" +
-            "&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1"
 
     /**
      * The page loaded into the WebView: YouTube's IFrame API, full-screen, unmuted on ready.
@@ -171,15 +160,6 @@ object WallFireplace {
     val MODES = listOf("", "photos", MODE)
 
     fun cleanMode(raw: String?): String = raw?.trim()?.lowercase()?.takeIf { it in MODES } ?: ""
-
-    fun isFireplace(mode: String?): Boolean = cleanMode(mode) == MODE
-
-    /** Settings / Control page label for a mode value. */
-    fun label(mode: String?): String = when (cleanMode(mode)) {
-        "photos" -> "Photos only"
-        MODE -> "Fireplace"
-        else -> "Photos and calendar"
-    }
 
     /** True when the cached fallback loop is missing or truncated and should be downloaded (again). */
     fun needsDownload(cachedBytes: Long): Boolean = cachedBytes < MIN_BYTES

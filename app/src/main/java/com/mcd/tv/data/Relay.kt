@@ -53,7 +53,6 @@ object Relay {
     @Volatile private var lastStreamProbe = 0L
     /** A torrent info hash: 40 hex or 32 base32 characters. */
     private val HASH = Regex("[A-Fa-f0-9]{40}|[A-Za-z2-7]{32}")
-    const val CONTROL_PAGE = Endpoints.CONTROL_PAGE
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var started = false
@@ -61,7 +60,6 @@ object Relay {
     private val rng = SecureRandom()
 
     var status by mutableStateOf("Starting…")
-    var lastMessageAt by mutableStateOf(0L)
 
     /**
      * Screens the web app asked for. MainActivity's App() collects this and pushes the screen.
@@ -77,7 +75,7 @@ object Relay {
     /** The link encoded in the QR code. */
     fun controlUrl(): String {
         ensureLink()
-        return "$CONTROL_PAGE#${Prefs.relayId}.${Prefs.relayKey}"
+        return "${Endpoints.CONTROL_PAGE}#${Prefs.relayId}.${Prefs.relayKey}"
     }
 
     private fun ensureLink() {
@@ -152,8 +150,6 @@ object Relay {
         JSONObject(out.toString("UTF-8"))
     }.getOrNull()
 
-    // ---------------- listening for commands from the Control page ----------------
-
     private suspend fun listen(gen: Int) {
         var backoff = 2000L
         while (gen == generation) {
@@ -175,7 +171,6 @@ object Relay {
                         if (ev.optString("event") != "message") continue
                         Prefs.relaySince = ev.optString("id")
                         val cmd = decrypt(ev.optString("message")) ?: continue // not ours: ignore
-                        lastMessageAt = System.currentTimeMillis()
                         handle(cmd)
                     }
                 }
@@ -450,7 +445,6 @@ object Relay {
                 .put("episode", it.meta.episode)
                 .put("progress", Math.round(it.progress * 100) / 100.0)
         }
-        // Real-Debrid access for "Play here" in the browser: the access token only (refreshed first if near expiry).
         val addons = Prefs.addonUrls
         val sites: List<Any> = Prefs.websites.map { JSONArray().put(it.first).put(it.second) }
         val liveFavs: List<Any> = liveFavoritesOf(pid)

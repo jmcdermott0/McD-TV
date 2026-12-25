@@ -22,8 +22,6 @@ class GuideTry(
     val channels: Int = 0,
     val error: String = "",
 ) {
-    val ok: Boolean get() = error.isEmpty() && http in 200..299 && channels > 0
-
     fun json(): JSONObject = JSONObject().put("at", at).put("ms", ms).put("host", host).put("ua", ua).put("http", http)
         .put("bytes", bytes).put("programmes", programmes).put("channels", channels).put("error", error)
 

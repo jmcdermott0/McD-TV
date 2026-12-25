@@ -65,8 +65,6 @@ fun SourcesScreen(nav: Nav, meta: PlayMeta, imdbId: String, autoPlay: Boolean) {
     val streamId = if (meta.type == "tv") "$imdbId:${meta.season}:${meta.episode}" else imdbId
     var retry by remember { mutableIntStateOf(0) }
     val sources by rememberLoad(streamId, retry) { Addons.streams(meta.type, streamId, meta.tmdbId) }
-    // One phase value (data/SourcePick.kt) in place of `busy` + `status`, which drifted apart (a stale message under
-    // Retry's spinner; `busy` stuck when an auto-play was cancelled by a reload).
     var pick by remember { mutableStateOf<SourcePick>(SourcePick.Idle()) }
     val retryList = { pick = SourcePick.retry(pick); retry++ }
     val scope = rememberCoroutineScope()
@@ -203,7 +201,6 @@ fun SourcesScreen(nav: Nav, meta: PlayMeta, imdbId: String, autoPlay: Boolean) {
                 item(key = "play-best") {
                     ActionButton("⚡  Play best source", { scope.launch { playBest(l.value) } }, Modifier.focusRequester(firstFocus), primary = true)
                 }
-                // What the letter at the left of each row means.
                 if (rows.isNotEmpty()) item(key = "tier-legend") { TierLegend() }
                 itemsIndexed(rows, key = { _, r -> r.info.dedupeKey }) { i, r ->
                     val m = if (showHidden && i == a.visible.size) Modifier.focusRequester(hiddenFocus) else Modifier
@@ -236,7 +233,7 @@ private fun tierColor(t: SourceTier): Color = when (t) {
     SourceTier.C -> Color(0xFF8B95A5)
 }
 
-/** The quality letter (S, A, B, C) in its color. It replaces the row of five stars (SourceTier). */
+/** The quality letter (S, A, B, C) in its color. */
 @Composable
 private fun TierBadge(t: SourceTier, small: Boolean = false) {
     Text(
@@ -285,7 +282,7 @@ internal fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier 
         ) {
             TierBadge(SourceTier.of(info))
             // Stopped far short of the title on a device in this house (BadSources).
-            if (incomplete) Badge("Incomplete", McdColors.Red)
+            if (incomplete) Badge("Incomplete", McdColors.Accent)
             if (info.resolution.isNotBlank()) Badge(info.resolution, if (info.resolution == "4K" || info.resolution == "1080p") McdColors.RedDark else McdColors.Raised)
             info.hdr.forEach { Badge(it, McdColors.Raised) }
             if (info.audio.isNotBlank()) Badge(info.audio, McdColors.Raised)
@@ -294,7 +291,7 @@ internal fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier 
             if (info.sizeLabel.isNotBlank()) Text(info.sizeLabel, color = McdColors.White, fontSize = 13.sp, maxLines = 1)
             when {
                 info.rdBlocked -> Text("May be blocked", color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)
-                info.instant -> Text("⚡ Instant", color = McdColors.RedBright, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                info.instant -> Text("⚡ Instant", color = McdColors.AccentBright, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 info.download -> Text("⏳ Download", color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)
             }
             Spacer(Modifier.weight(1f))

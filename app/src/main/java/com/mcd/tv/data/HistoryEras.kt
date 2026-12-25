@@ -25,10 +25,6 @@ enum class Era(val id: String, val label: String) {
 data class EraResult(val eras: List<Era>, val presidential: Boolean, val scores: Map<Era, Int> = emptyMap()) {
     /** Points for the best era (marquee titles count as a sure fit). */
     val best: Int get() = eras.firstOrNull()?.let { scores[it] } ?: 0
-
-    companion object {
-        val NONE = EraResult(emptyList(), false)
-    }
 }
 
 /**
@@ -49,7 +45,7 @@ data class Credit(
 
 /**
  * A title pinned to the Ken Burns shelf by hand. [date] = its premiere ("yyyy-MM-dd"), used when TMDB has none.
- * [jobs] = his credit on it. [episodes] = its episode names in order, as TMDB lists them (QA checks them).
+ * [jobs] = his credit on it.
  */
 data class KenBurnsPin(
     val type: String,
@@ -57,7 +53,6 @@ data class KenBurnsPin(
     val year: Int,
     val date: String,
     val jobs: List<String>,
-    val episodes: List<String> = emptyList(),
 )
 
 /** The hub's sections, in the order the hub shows them. The era shelves follow, in story order. */
@@ -90,22 +85,6 @@ data class CatalogTitle(
     val kenBurns: Boolean = false,
 ) {
     val type: String get() = key.substringBefore(':')
-}
-
-/** Every shelf of the hub as title keys, best first. */
-data class HubSections(
-    val documentaries: List<String>,
-    val history: List<String>,
-    val movies: List<String>,
-    val kenBurns: List<String>,
-    val eras: Map<Era, List<String>>,
-) {
-    /** Shelf id ("docs", "era:civilwar", ...) to its keys, in hub order. */
-    fun byId(): Map<String, List<String>> =
-        linkedMapOf(
-            HubSection.DOCUMENTARIES.id to documentaries, HubSection.HISTORY.id to history,
-            HubSection.MOVIES.id to movies, HubSection.KEN_BURNS.id to kenBurns,
-        ) + Era.entries.associate { "era:${it.id}" to (eras[it] ?: emptyList()) }
 }
 
 object HistoryEras {
@@ -513,18 +492,6 @@ object HistoryEras {
     fun eraShelf(era: Era, pool: List<CatalogTitle>): List<String> =
         shelf(pool, { _, r -> era in r.eras }, { t -> marqueeIndex(t) { era in it.eras } }) { t, r -> rank(t, r, r.scores[era] ?: 0) }
 
-    /**
-     * The whole hub from one catalog and Ken Burns' credits. It takes no profile and no viewing history:
-     * a profile that has watched nothing sees exactly what any other profile sees.
-     */
-    fun sections(catalog: List<CatalogTitle>, kenBurnsCredits: List<Credit>, today: String): HubSections = HubSections(
-        documentaries = documentaries(catalog),
-        history = historyPrograms(catalog),
-        movies = historyMovies(catalog),
-        kenBurns = kenBurnsOrder(kenBurnsCredits, today),
-        eras = Era.entries.associateWith { eraShelf(it, catalog) },
-    )
-
     // ---------------------------------------------------------------- Ken Burns
 
     /**
@@ -538,7 +505,6 @@ object HistoryEras {
         // Christopher Loren Ewers. Narrated by George Clooney; Jeff Goldblum voices Thoreau.
         KenBurnsPin(
             "tv", "Henry David Thoreau", 2026, "2026-03-30", listOf("Executive Producer"),
-            listOf("Who Are We?", "Being Alive", "Several More Lives to Live"),
         ),
     )
 

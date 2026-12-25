@@ -1,17 +1,10 @@
 package com.mcd.tv.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -27,10 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,7 +29,6 @@ import com.mcd.tv.Screen
 import com.mcd.tv.data.BROWSE_LANGUAGES
 import com.mcd.tv.data.Holiday
 import com.mcd.tv.data.POPULAR_COLLECTIONS
-import com.mcd.tv.data.SERVICES
 import com.mcd.tv.data.Title
 import com.mcd.tv.data.Tmdb
 import com.mcd.tv.data.TrueCrime
@@ -50,8 +38,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 // The Browse page itself is ui/BrowseHub.kt (spotlight, Explore tiles, rows). This file holds its grids.
-
-// ============================== Browse grid ==============================
 
 private fun currentYear() = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
 
@@ -77,11 +63,7 @@ private fun defaultHeading(kind: String) = when (kind) {
     "year" -> "By Year"
     "lang" -> "By Language"
     "collections" -> "Collections"
-    "genre" -> "Genre"
     "collection" -> "Collection"
-    "history" -> "History"
-    TrueCrime.ID -> TrueCrime.LABEL
-    Holiday.ID -> Holiday.LABEL
     else -> "Browse"
 }
 

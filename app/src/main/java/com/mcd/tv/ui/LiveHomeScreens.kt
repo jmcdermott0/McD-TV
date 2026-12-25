@@ -1,9 +1,7 @@
 package com.mcd.tv.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -82,13 +80,11 @@ object LiveHomeData {
     /** The rows last built for this playlist and profile, or null. */
     fun cachedRows(index: LiveIndex, profile: String): List<HomeRow>? = rowsCache?.takeIf { it.first === index && it.second == profile }?.third
 
-    private val HOME_LEAGUES = setOf("NFL", "NCAAF", "NBA", "MLB", "NHL")
-
     private fun side(t: com.mcd.tv.data.TeamLine) = HomeSide(t.name, t.short, t.nickname)
 
     /** ESPN games already loaded (no network). */
-    fun games(): List<HomeGame> = LiveFill.loadedGames().filter { it.league.name in HOME_LEAGUES }.map { g: Game ->
-        HomeGame(g.league.name, g.id, g.state, g.startMs, g.detail, side(g.away), side(g.home), g.broadcasts)
+    fun games(): List<HomeGame> = LiveFill.loadedGames().map { g: Game ->
+        HomeGame(g.league.name, g.state, g.startMs, g.detail, side(g.away), side(g.home), g.broadcasts)
     }
 
     fun teams(profile: String): List<HomeTeam> = FavoriteTeam.listFrom(Prefs.favoriteTeamNames(profile), profile).map { HomeTeam(it.league.name, it.name) }
@@ -212,7 +208,7 @@ internal fun WhatsOnPane(
 @Composable
 private fun HomeTileCard(t: HomeTile, logoOf: (Int) -> String?, onClick: () -> Unit, onFocused: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val badgeColor = when {
-        t.mine -> MyTeamGold
+        t.mine -> McdColors.Amber
         t.live -> McdColors.Accent
         else -> McdColors.Muted
     }
@@ -273,14 +269,7 @@ internal fun AzPane(
         out.toIntArray() to alt
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text("ALL CHANNELS A–Z", style = broadcastStyle(18.sp))
-            Spacer(Modifier.width(10.dp))
-            Text(
-                "${countText(shown.size)} networks  ·  ${countText(shown.sumOf { it.feeds.size })} channels",
-                color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp),
-            )
-        }
+        PaneHeader("ALL CHANNELS A–Z", "${countText(shown.size)} networks  ·  ${countText(shown.sumOf { it.feeds.size })} channels")
         LazyRow(
             contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

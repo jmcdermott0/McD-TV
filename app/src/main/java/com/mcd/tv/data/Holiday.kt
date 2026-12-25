@@ -32,11 +32,6 @@ object Holiday {
     /** Holiday mode is on when the switch is on and the date is in the season. */
     fun active(switchOn: Boolean, day: Int): Boolean = switchOn && inSeason(day)
 
-    /** yyyymmdd for a local date. */
-    fun dayOf(year: Int, month: Int, dayOfMonth: Int): Int = year * 10_000 + month * 100 + dayOfMonth
-
-    // ---------------------------------------------------------------- what counts
-
     private const val ANIMATION = 16
     private const val FAMILY = 10751
 
@@ -68,9 +63,6 @@ object Holiday {
 
     /** Short films are left out; the classic short specials are marquee titles. */
     private const val SHORT_FILM = "short film"
-
-    /** The discover terms (exact TMDB keyword names) HolidayHub looks up to find candidates. */
-    val DISCOVER_TERMS = listOf("christmas", "santa claus", "thanksgiving")
 
     /**
      * Famous family titles placed by hand, all rated G or PG in the US (names and years as TMDB lists them).

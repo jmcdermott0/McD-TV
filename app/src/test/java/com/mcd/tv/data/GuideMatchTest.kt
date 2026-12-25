@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
@@ -17,17 +16,7 @@ import java.util.zip.GZIPInputStream
  */
 class GuideMatchTest {
 
-    private fun find(rel: String): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null) {
-            val f = File(dir, rel)
-            if (f.exists()) return f
-            dir = dir.parentFile
-        }
-        throw AssertionError("$rel not found above " + System.getProperty("user.dir"))
-    }
-
-    private val expected: JSONObject by lazy { JSONObject(find("tools/epg/guidematch-expected.json").readText()) }
+    private val expected: JSONObject by lazy { JSONObject(repoFile("tools/epg/guidematch-expected.json").readText()) }
 
     private class Run(val chs: List<Channel>, val plan: GuideMatch.Plan) {
         fun id(i: Int) = plan.idOf["ch$i"] ?: ""
@@ -42,7 +31,7 @@ class GuideMatchTest {
     }
 
     private val vectors: Run by lazy {
-        val a = JSONObject(find("tools/epg/vectors-input.json").readText()).getJSONArray("channels")
+        val a = JSONObject(repoFile("tools/epg/vectors-input.json").readText()).getJSONArray("channels")
         run(List(a.length()) { a.getJSONArray(it).let { r -> Triple(r.getString(0), r.getString(1), r.getString(2)) } })
     }
 
@@ -64,7 +53,7 @@ class GuideMatchTest {
 
     @Test
     fun fixturePlaylistMatchesTheWebApp() {
-        val text = GZIPInputStream(find("tools/livehome/fixture/playlist.m3u.gz").inputStream()).bufferedReader().readText()
+        val text = GZIPInputStream(repoFile("tools/livehome/fixture/playlist.m3u.gz").inputStream()).bufferedReader().readText()
         val raw = M3u.parse(text)
         val r = run(raw.map { Triple(it.name, it.group, it.tvgId ?: "") })
         val fx = expected.getJSONObject("fixture")

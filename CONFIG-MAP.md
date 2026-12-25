@@ -115,14 +115,6 @@ Nothing was renamed or removed. Added, all per device and never synced: TV `upda
 
 Added: TV pref `bad_sources` and web key `mcdtv_badsrc`, a map from title key (`movie:603`, `tv:1399:1:2`) to flagged files. A copy for the whole house sits in the relay's resume store with the house key: profile tag `badsrc`, key tag `title|<title key>`, value `{f:[{k,s,at,n}],at}` (k = file key, s = where it stopped in ms, n = score: times a device in the house reported it; missing reads as 1, never drops in a merge). File key: `h:<torrent hash>`, else `u:` or `n:` and the first 16 hex characters of a SHA-256 hash, so a link with a login is never stored. Rules: `data/SourceHealth.kt` and `SH` in docs/app/index.html. No relay code changed.
 
-## Live TV What's On (October 21, 2026)
-
-Added: `fav_teams` in `web_init` (read only; nothing new stored on the TV). The web guide cache `mcdtv_web_epg` now keeps each programme's description (first 120 characters) so the rows can classify it; the key and format are otherwise unchanged. No storage key was renamed or removed. Favorites, recents, teams, hidden leagues, the playlist link and every key and token stay as they were.
-
-## Home: My List and daily picks (October 27, 2026)
-
-Added: `picks_daily@p1` to `@p3` on the TV (device only, not in HouseSync's `SHARED` list, not in ProfileSync). Home's My List row reads the existing `lib_watchlist@pN`; nothing about it is stored. No storage key was renamed or removed. Keys, Real-Debrid, playlists and addons are untouched.
-
 ## House copy rule for new shared keys (November 23, 2026)
 
 `HouseKeys.ADDITIVE` (`voice_key`, `voice_id`, `voice_id_backup`, `voice_model`): a house copy that leaves one of these out keeps this TV's value; only a copy that holds the key overwrites it. Before, `Prefs.importKeys` removed every shared key missing from a copy, so a TV still on an older Jarvis would have erased a key it never knew. Every older shared key keeps the old rule. Add any future shared key to `ADDITIVE` too. No storage key was renamed or removed.

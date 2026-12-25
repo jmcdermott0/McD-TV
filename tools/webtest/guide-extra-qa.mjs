@@ -27,7 +27,7 @@ const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath
 for (const width of [390, 1280]) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', timezoneId: 'America/Chicago' });
   const p = await ctx.newPage();
-  const errs = [], gx = [];
+  const errs = [];
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
   await ctx.route('**/*', (r) => {
     const u = new URL(r.request().url());
@@ -46,7 +46,6 @@ for (const width of [390, 1280]) {
     }
     if (u.hostname === '127.0.0.1') return r.continue();
     if (u.hostname === 'raw.githubusercontent.com' && u.pathname.startsWith('/matthuisman/i.mjh.nz/')) {
-      gx.push(u.pathname);
       if (u.pathname.endsWith('/Roku/all.xml.gz')) return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/octet-stream' }, body: roku });
     }
     if (u.hostname === 'site.api.espn.com') return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }, body: '{"events":[]}' });
@@ -85,7 +84,6 @@ for (const width of [390, 1280]) {
   const key = (await rowText('key tv'))[0] || '';
   log(width, 'no guide anywhere |', key.slice(0, 100));
   if (!/No guide/.test(key)) fails.push(`${width} KEY TV should still say No guide: "${key}"`);
-  log(width, 'guide files asked:', gx.join(', '));
   // Settings > Playback > Live TV guide: off drops the extra rows at once and keeps the provider's; on brings them back.
   await p.goto(B + '#/settings/playback'); await p.waitForSelector('#gxOn', { timeout: 15000 }).catch(() => fails.push(`${width}: no Live TV guide switch`));
   if (!(await p.isChecked('#gxOn').catch(() => false))) fails.push(`${width}: the switch should start on`);

@@ -67,22 +67,21 @@ def seg(t, a, b):
 # ------------------------------------------------------------------ drawing helpers (masks are float 0..1)
 
 
-def mask_from(draw_fn, scale=1):
-    im = Image.new("L", (W // scale, H // scale), 0)
+def mask_from(draw_fn):
+    im = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(im)
-    draw_fn(d, scale)
+    draw_fn(d)
     return np.asarray(im, np.float32) / 255.0
 
 
-def diamond_pts(c, r, scale=1):
-    cx, cy = c[0] / scale, c[1] / scale
-    r /= scale
+def diamond_pts(c, r):
+    cx, cy = c
     return [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
 
 
-def diamond_outline_partial(d, c, r, width, frac, scale=1):
+def diamond_outline_partial(d, c, r, width, frac):
     """Outer diamond traced from the top, clockwise, [frac] of the way round."""
-    pts = diamond_pts(c, r, scale)
+    pts = diamond_pts(c, r)
     pts = pts + [pts[0]]
     total = 4.0 * frac
     for k in range(4):
@@ -91,7 +90,7 @@ def diamond_outline_partial(d, c, r, width, frac, scale=1):
         a, b = pts[k], pts[k + 1]
         f = min(1.0, total)
         e = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
-        d.line([a, e], fill=255, width=max(1, int(round(width / scale))), joint="curve")
+        d.line([a, e], fill=255, width=width, joint="curve")
         total -= 1.0
 
 
@@ -125,8 +124,7 @@ class Wordmark:
         self.letters = list("JARVIS")
         self.widths = [self.font.getbbox(ch)[2] - self.font.getbbox(ch)[0] for ch in self.letters]
         self.offs = [self.font.getbbox(ch)[0] for ch in self.letters]
-        asc, desc = self.font.getmetrics()
-        self.asc = asc
+        self.asc = self.font.getmetrics()[0]
 
     def mask(self, tracking, alphas, dy, cy):
         total = sum(self.widths) + tracking * (len(self.letters) - 1)
@@ -190,7 +188,7 @@ def frame(t, wm, small_font):
         half = open_w * (1 - pull) + 4
         inten = 0.25 + 1.1 * seg(t, 0.05, 0.7) + 2.2 * pull
         cy = MARK_C[1]
-        m = mask_from(lambda d, s: d.line([(W / 2 - half, cy), (W / 2 + half, cy)], fill=255, width=3))
+        m = mask_from(lambda d: d.line([(W / 2 - half, cy), (W / 2 + half, cy)], fill=255, width=3))
         light += m[..., None] * (CYAN * inten + WHITE * 0.6 * pull)
         # dust drawn toward the center as the light pulls in
         dust = Image.new("L", (W, H), 0)
@@ -211,11 +209,11 @@ def frame(t, wm, small_font):
         inner = ease_out_back(seg(t, HIT1 + 0.02, HIT1 + 0.26))
         breathe = 0.85 + 0.15 * math.sin(u * 5.2)
         ignite = 1.0 + 3.0 * math.exp(-u * 9.0)
-        outer = mask_from(lambda d, s: diamond_outline_partial(d, MARK_C, r, 9, trace))
+        outer = mask_from(lambda d: diamond_outline_partial(d, MARK_C, r, 9, trace))
         light += outer[..., None] * (CYAN * 1.3 * breathe * ignite + WHITE * 0.5 * math.exp(-u * 6))
         if inner > 0.001:
             ir = r * 0.42 * inner
-            core = mask_from(lambda d, s: d.polygon(diamond_pts(MARK_C, ir), fill=255))
+            core = mask_from(lambda d: d.polygon(diamond_pts(MARK_C, ir), fill=255))
             light += core[..., None] * (CYAN * 1.15 * ignite + WHITE * 0.35)
         # shockwaves at both hits
         for hit, strength in ((HIT1, 1.0), (HIT2, 0.75)):
@@ -223,7 +221,7 @@ def frame(t, wm, small_font):
                 v = (t - hit) / 0.9
                 sr = r * (1.15 + 6.5 * ease_out(v, 2.6))
                 wv = max(1, int(14 * (1 - v)))
-                ring = mask_from(lambda d, s: d.polygon(diamond_pts(MARK_C, sr), outline=255, width=wv))
+                ring = mask_from(lambda d: d.polygon(diamond_pts(MARK_C, sr), outline=255, width=wv))
                 light += ring[..., None] * CYAN * (1 - v) ** 1.6 * 1.6 * strength
         if u < 0.32:
             k = math.exp(-u * 14.0) * 14.0
@@ -267,7 +265,7 @@ def frame(t, wm, small_font):
         if t >= HIT2:
             lw = (total * 0.5 + 40) * ease_out(seg(t, HIT2, HIT2 + 0.35), 3)
             ly = H * 0.64 + 128
-            line = mask_from(lambda d, s: d.line([(W / 2 - lw, ly), (W / 2 + lw, ly)], fill=255, width=2))
+            line = mask_from(lambda d: d.line([(W / 2 - lw, ly), (W / 2 + lw, ly)], fill=255, width=2))
             light += line[..., None] * CYAN * 1.4
             sa = ease_out(seg(t, HIT2 + 0.15, HIT2 + 0.5), 2)
             if sa > 0:
@@ -325,8 +323,6 @@ def synth():
     def add(sig, start, pan=0.0, gain=1.0):
         i = int(start * SR)
         j = min(n, i + len(sig))
-        if j <= i:
-            return
         l, r = math.cos((pan + 1) * math.pi / 4), math.sin((pan + 1) * math.pi / 4)
         L[i:j] += sig[: j - i] * gain * l * 1.414
         R[i:j] += sig[: j - i] * gain * r * 1.414

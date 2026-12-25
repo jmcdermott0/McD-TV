@@ -24,7 +24,6 @@ import androidx.tv.material3.Text
 
 /**
  * A D-pad friendly HUD tile. Focus = glowing cyan border, corner brackets, slight grow.
- * [tag] is an optional accent label in the corner (e.g. "PLAY" or "PHASE 3").
  */
 @Composable
 fun TileCard(
@@ -32,8 +31,6 @@ fun TileCard(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tag: String? = null,
-    dimmed: Boolean = false,
 ) {
     HudCard(onClick = onClick, modifier = modifier.width(300.dp).height(168.dp)) { focused ->
         Box(
@@ -41,10 +38,7 @@ fun TileCard(
                 .fillMaxSize()
                 .background(
                     Brush.linearGradient(
-                        listOf(
-                            if (dimmed) McdColors.Card else McdColors.Raised,
-                            if (dimmed) McdColors.Navy else McdColors.Card,
-                        ),
+                        listOf(McdColors.Raised, McdColors.Card),
                     ),
                 ),
         )
@@ -56,7 +50,7 @@ fun TileCard(
         ) {
             Text(
                 text = title.uppercase(),
-                style = broadcastStyle(18.sp, if (dimmed) McdColors.Muted else if (focused) McdColors.AccentBright else McdColors.White),
+                style = broadcastStyle(18.sp, if (focused) McdColors.AccentBright else McdColors.White),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -66,17 +60,6 @@ fun TileCard(
                 fontSize = 14.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (tag != null) {
-            Text(
-                text = tag.uppercase(),
-                style = hudLabelStyle(9.sp, McdColors.Ink),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp)
-                    .background(McdColors.Accent, HudShapeTiny)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
     }

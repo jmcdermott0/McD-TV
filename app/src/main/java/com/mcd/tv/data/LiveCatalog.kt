@@ -4,11 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-// ======================= Live TV: smart channel organizer =======================
-//
 // Big IPTV playlists (16k+ channels) arrive as provider groups like "US| AT&T RAW 60fps" with names like
-// "AT&T: 365BLK RAW". This file turns that into clean names and a handful of sections (Sports, News, …)
-// with sub-groups (Sports -> Football, Basketball…; International -> by country).
+// "AT&T: 365BLK RAW". This file turns that into clean names and a handful of sections (Sports, News, …).
 //
 // Pure Kotlin (no Android types), so the rules can be unit tested on the JVM.
 // Note: the object is LiveOrganizer, because com.mcd.tv.data.LiveCatalog is already the addon catalog class.
@@ -16,31 +13,18 @@ import java.util.Locale
 /** A sub-group chip inside a section: [items] are indices into [LiveIndex.channels]. */
 class LiveSubgroup(val label: String, val items: IntArray)
 
-/**
- * One section of the Live TV rail. [items] are indices into [LiveIndex.channels], in playlist order.
- * [networks]: the same channels with every feed of one network under one entry (Entertainment only, else empty).
- */
+/** One kind of channel, or My Guide (the one with [subgroups]). [items] are indices into [LiveIndex.channels]. */
 class LiveSection(
     val name: String,
     val items: IntArray,
-    val subgroups: List<LiveSubgroup>,
-    val networks: List<LiveNetwork> = emptyList(),
+    val subgroups: List<LiveSubgroup> = emptyList(),
 ) {
     val count: Int get() = items.size
 }
 
 /**
- * Every feed of one network ("AMC", "US| AMC FHD", "AMC West", "AMC RAW 60fps"): [feeds] are indices into
- * [LiveIndex.channels], best first. [us]: at least one feed is marked as from the US.
- */
-class LiveNetwork(val key: String, val feeds: IntArray, val us: Boolean) {
-    val primary: Int get() = feeds[0]
-    val alternates: Int get() = feeds.size - 1
-}
-
-/**
  * A playlist organized for browsing. Built once per playlist load (see [LiveOrganizer.indexFor]).
- * [channels] = playable channels (separators, VOD and duplicate URLs removed), [names] = their clean names.
+ * [channels] = playable channels (separators and duplicate URLs removed), [names] = their clean names.
  */
 class LiveIndex internal constructor(
     /** The list this index was built from (identity is the cache key). */
@@ -52,9 +36,6 @@ class LiveIndex internal constructor(
     private val byUrl: HashMap<String, Int> = HashMap<String, Int>(channels.size * 2).also { m ->
         channels.forEachIndexed { i, ch -> m[ch.url] = i }
     }
-
-    /** Every channel, in playlist order. */
-    val all: IntArray = IntArray(channels.size) { it }
 
     val size: Int get() = channels.size
 
@@ -97,21 +78,10 @@ object LiveOrganizer {
     const val INTERNATIONAL = "International"
     const val OTHER = "Other"
 
-    /** Rail order. */
     val SECTION_ORDER = listOf(SPORTS, NEWS, ENTERTAINMENT, MOVIES, KIDS, H24, MUSIC, LOCAL, EVENTS, INTERNATIONAL, OTHER)
-
-    /** Sports chip order. */
-    val SPORT_ORDER = listOf(
-        "Football", "Basketball", "Baseball", "Hockey", "Soccer", "Combat", "Motorsports",
-        "Golf", "Tennis", "College", "Networks", "Other Sports",
-    )
 
     /** Country used when nothing in the group or name says where a channel is from. */
     const val UNKNOWN_COUNTRY = "Other"
-
-    private const val MAX_CHIPS = 24
-
-    // ---------------------------------------------------------------- countries
 
     private val COUNTRY_CODES: Map<String, String> = buildMap<String, String> {
         fun reg(name: String, vararg codes: String) = codes.forEach { code -> this[code] = name }
@@ -201,8 +171,6 @@ object LiveOrganizer {
         return UNKNOWN_COUNTRY
     }
 
-    // ---------------------------------------------------------------- names
-
     /** Superscript / small-cap letters providers use for tags ("ᴿᴬᵂ", "ᴴᴰ", "ʀᴀᴡ", "⁴ᴷ"). */
     private val FANCY = Regex("[\\u0250-\\u02FF\\u1D00-\\u1DBF\\u2070-\\u209F\\u2C7C\\u2C7D\\uA7F8\\uA7F9]+")
 
@@ -226,21 +194,19 @@ object LiveOrganizer {
         return t
     }
 
+    /** Drops quality tags, empty brackets and stray marks at the ends. */
+    private fun stripTags(s: String): String {
+        val t = EMPTY_BRACKETS.replace(QUALITY.replace(FANCY.replace(s, " "), " "), " ")
+        return TRAIL_JUNK.replace(LEAD_JUNK.replace(SPACES.replace(t, " "), ""), "").trim()
+    }
+
     /**
      * Display name: "US| ESPN FHD" -> "ESPN", "AT&T: 123 GO! RAW" -> "123 GO!", "|UK| SKY SPORTS F1 ᴴᴰ" -> "SKY SPORTS F1".
      * Never empty (falls back to the trimmed original).
      */
     fun cleanName(raw: String): String {
         val original = raw.trim()
-        var t = stripPrefixes(original)
-        t = FANCY.replace(t, " ")
-        t = QUALITY.replace(t, " ")
-        t = EMPTY_BRACKETS.replace(t, " ")
-        t = SPACES.replace(t, " ")
-        t = LEAD_JUNK.replace(t, "")
-        t = TRAIL_JUNK.replace(t, "")
-        t = t.trim()
-        return t.ifEmpty { original.ifEmpty { "Channel" } }
+        return stripTags(stripPrefixes(original)).ifEmpty { original.ifEmpty { "Channel" } }
     }
 
     /** A feed's own name, tags kept so feeds of one network tell apart: "US| AMC FHD" -> "AMC FHD", "AT&T: AMC West" -> "AMC West". */
@@ -248,14 +214,7 @@ object LiveOrganizer {
 
     /** Group label for chips: "US| AT&T RAW 60fps" -> "AT&T", "SPORTS| UFC" -> "Sports · UFC", "US| NEWS" -> "NEWS". */
     fun cleanGroup(raw: String): String {
-        var t = stripPrefixes(raw)
-        t = FANCY.replace(t, " ")
-        t = QUALITY.replace(t, " ")
-        t = EMPTY_BRACKETS.replace(t, " ")
-        t = t.replace(Regex("\\s*\\|\\s*"), " · ")
-        t = SPACES.replace(t, " ")
-        t = LEAD_JUNK.replace(t, "")
-        t = TRAIL_JUNK.replace(t, "").trim()
+        val t = stripTags(stripPrefixes(raw).replace(Regex("\\s*\\|\\s*"), " · "))
         if (t.isEmpty()) return "Other"
         // Long shouty words read better in title case ("ENTERTAINMENT" -> "Entertainment"); short ones are acronyms.
         return t.split(' ').joinToString(" ") { w ->
@@ -287,9 +246,6 @@ object LiveOrganizer {
         return looksLikeSeparator(t) || looksLikeSeparator(stripPrefixes(t))
     }
 
-    // ---------------------------------------------------------------- keywords
-
-    // Section bits.
     private const val S_247 = 1 shl 0
     private const val S_EVENTS = 1 shl 1
     private const val S_SPORTS = 1 shl 2
@@ -299,21 +255,6 @@ object LiveOrganizer {
     private const val S_MUSIC = 1 shl 6
     private const val S_LOCAL = 1 shl 7
     private const val S_ENT = 1 shl 8
-
-    // Sport bits (each also sets S_SPORTS).
-    private const val P_FOOTBALL = 1 shl 10 // NFL, NCAAF: always American football
-    private const val P_FOOTBALL_WORD = 1 shl 11 // "FOOTBALL": soccer outside North America
-    private const val P_CONF = 1 shl 12 // SEC, BIG TEN, ACC…: filed under Football
-    private const val P_BASKET = 1 shl 13
-    private const val P_BASE = 1 shl 14
-    private const val P_HOCKEY = 1 shl 15
-    private const val P_SOCCER = 1 shl 16
-    private const val P_COMBAT = 1 shl 17
-    private const val P_MOTOR = 1 shl 18
-    private const val P_GOLF = 1 shl 19
-    private const val P_TENNIS = 1 shl 20
-    private const val P_COLLEGE = 1 shl 21
-    private const val P_NETWORK = 1 shl 22
 
     /** Normalized keyword ("24/7" -> "24 7", "PAC-12" -> "PAC 12") -> bits. Phrases are up to three words. */
     private val KEYWORDS: HashMap<String, Int> = HashMap<String, Int>(512).also { m ->
@@ -325,26 +266,26 @@ object LiveOrganizer {
         add(S_EVENTS, "PPV", "PAY PER VIEW", "PAY-PER-VIEW", "EVENTS", "LIVE EVENT", "LIVE EVENTS")
 
         add(S_SPORTS, "SPORT", "SPORTS", "DEPORTES", "ESPORTES", "SPORTSCENTER", "ESPNEWS", "STADIUM", "OUTDOOR CHANNEL", "CRICKET", "RUGBY", "OLYMPICS", "OLYMPIC")
-        add(S_SPORTS or P_NETWORK,
+        add(S_SPORTS,
             "ESPN", "ESPN+", "FS1", "FS2", "FOX SPORTS", "CBS SPORTS", "TNT SPORTS", "NBC SPORTS", "SKY SPORTS", "BT SPORT",
             "BEIN", "DAZN", "SPORTSNET", "TSN", "SUPERSPORT", "EUROSPORT", "BALLY", "BALLY SPORTS", "FANDUEL SPORTS", "MSG",
             "NESN", "YES NETWORK", "ALTITUDE", "MARQUEE", "ROOT SPORTS", "SPECTRUM SPORTSNET", "FOX DEPORTES", "ESPN DEPORTES",
             "MONUMENTAL", "SPORTSNET LA", "PREMIER SPORTS", "VIAPLAY")
-        add(S_SPORTS or P_FOOTBALL, "NFL", "NCAAF", "REDZONE", "RED ZONE", "SUNDAY TICKET", "COLLEGE FOOTBALL", "CFL", "NFL NETWORK", "GAMEPASS", "XFL", "UFL")
-        add(S_SPORTS or P_FOOTBALL_WORD, "FOOTBALL")
-        add(S_SPORTS or P_CONF, "SEC", "SEC NETWORK", "BIG TEN", "BIG 10", "BTN", "ACC", "ACC NETWORK", "ACCN", "PAC-12", "PAC 12", "BIG 12", "LONGHORN NETWORK")
-        add(S_SPORTS or P_BASKET, "NBA", "NBA TV", "NBA PASS", "NCAAB", "WNBA", "BASKETBALL", "COLLEGE BASKETBALL", "MARCH MADNESS", "NBA LEAGUE PASS")
-        add(S_SPORTS or P_BASE, "MLB", "MLB NETWORK", "MLB TV", "BASEBALL", "MILB")
-        add(S_SPORTS or P_HOCKEY, "NHL", "NHL NETWORK", "HOCKEY", "AHL")
-        add(S_SPORTS or P_SOCCER,
+        add(S_SPORTS, "NFL", "NCAAF", "REDZONE", "RED ZONE", "SUNDAY TICKET", "COLLEGE FOOTBALL", "CFL", "NFL NETWORK", "GAMEPASS", "XFL", "UFL")
+        add(S_SPORTS, "FOOTBALL")
+        add(S_SPORTS, "SEC", "SEC NETWORK", "BIG TEN", "BIG 10", "BTN", "ACC", "ACC NETWORK", "ACCN", "PAC-12", "PAC 12", "BIG 12", "LONGHORN NETWORK")
+        add(S_SPORTS, "NBA", "NBA TV", "NBA PASS", "NCAAB", "WNBA", "BASKETBALL", "COLLEGE BASKETBALL", "MARCH MADNESS", "NBA LEAGUE PASS")
+        add(S_SPORTS, "MLB", "MLB NETWORK", "MLB TV", "BASEBALL", "MILB")
+        add(S_SPORTS, "NHL", "NHL NETWORK", "HOCKEY", "AHL")
+        add(S_SPORTS,
             "SOCCER", "PREMIER LEAGUE", "EPL", "LALIGA", "LA LIGA", "SERIE A", "BUNDESLIGA", "LIGUE 1", "MLS", "UEFA", "FIFA",
             "LIGA MX", "FUTBOL", "FÚTBOL", "FUTEBOL", "CHAMPIONS LEAGUE", "EUROPA LEAGUE", "TUDN", "EFL", "SPFL", "EREDIVISIE",
             "MLS SEASON PASS", "COPA")
-        add(S_SPORTS or P_COMBAT, "UFC", "BOXING", "WWE", "MMA", "PFL", "AEW", "BELLATOR", "TOP RANK", "FITE", "WRESTLING", "BKFC")
-        add(S_SPORTS or P_MOTOR, "F1", "FORMULA 1", "FORMULA1", "FORMULA ONE", "NASCAR", "INDYCAR", "MOTOGP", "MOTORSPORT", "MOTORSPORTS", "MAVTV", "SPEED")
-        add(S_SPORTS or P_GOLF, "GOLF", "PGA", "LPGA", "LIV GOLF", "GOLF CHANNEL")
-        add(S_SPORTS or P_TENNIS, "TENNIS", "ATP", "WTA", "WIMBLEDON", "TENNIS CHANNEL")
-        add(S_SPORTS or P_COLLEGE, "NCAA", "COLLEGE", "ESPNU", "CBS SPORTS NETWORK")
+        add(S_SPORTS, "UFC", "BOXING", "WWE", "MMA", "PFL", "AEW", "BELLATOR", "TOP RANK", "FITE", "WRESTLING", "BKFC")
+        add(S_SPORTS, "F1", "FORMULA 1", "FORMULA1", "FORMULA ONE", "NASCAR", "INDYCAR", "MOTOGP", "MOTORSPORT", "MOTORSPORTS", "MAVTV", "SPEED")
+        add(S_SPORTS, "GOLF", "PGA", "LPGA", "LIV GOLF", "GOLF CHANNEL")
+        add(S_SPORTS, "TENNIS", "ATP", "WTA", "WIMBLEDON", "TENNIS CHANNEL")
+        add(S_SPORTS, "NCAA", "COLLEGE", "ESPNU", "CBS SPORTS NETWORK")
 
         add(S_NEWS,
             "NEWS", "CNN", "HLN", "MSNBC", "FOX NEWS", "FOX BUSINESS", "CNBC", "BLOOMBERG", "NEWSMAX", "NEWSNATION", "WEATHER",
@@ -366,9 +307,6 @@ object LiveOrganizer {
             "IFC", "SUNDANCE", "REELZ", "TV LAND", "WE TV", "GSN", "POP", "OVATION", "COOKING CHANNEL", "DIY", "SCIENCE", "AHC",
             "DESTINATION AMERICA", "GAME SHOW", "COMEDY", "REALITY", "DRAMA", "ENTERTAINMENT", "CLASSIC TV", "SITCOM", "SITCOMS")
     }
-
-    private const val SPORT_BITS = P_FOOTBALL or P_FOOTBALL_WORD or P_CONF or P_BASKET or P_BASE or P_HOCKEY or
-        P_SOCCER or P_COMBAT or P_MOTOR or P_GOLF or P_TENNIS or P_COLLEGE or P_NETWORK
 
     /** Upper-case words; '&', '+' and '!' stay inside words ("A&E", "ESPN+", "E!"). */
     private fun tokens(upper: String): List<String> {
@@ -398,7 +336,6 @@ object LiveOrganizer {
                 if (i + 2 < w.size) KEYWORDS[two + " " + w[i + 2]]?.let { bits = bits or it }
             }
         }
-        if (bits and SPORT_BITS != 0) bits = bits or S_SPORTS
         return bits
     }
 
@@ -436,62 +373,6 @@ object LiveOrganizer {
         else -> OTHER
     }
 
-    /** Sport chip for a Sports channel. */
-    fun sport(group: String, name: String, country: String = country(group, name)): String =
-        sportFor(keywordBits("$group $name"), country)
-
-    private fun sportFor(bits: Int, country: String): String {
-        val northAmerica = country == "US" || country == "Canada" || country == UNKNOWN_COUNTRY
-        return when {
-            bits and P_FOOTBALL != 0 -> "Football"
-            bits and P_BASKET != 0 -> "Basketball"
-            bits and P_BASE != 0 -> "Baseball"
-            bits and P_HOCKEY != 0 -> "Hockey"
-            bits and P_SOCCER != 0 -> "Soccer"
-            bits and P_FOOTBALL_WORD != 0 && !northAmerica -> "Soccer"
-            bits and P_COMBAT != 0 -> "Combat"
-            bits and P_MOTOR != 0 -> "Motorsports"
-            bits and P_GOLF != 0 -> "Golf"
-            bits and P_TENNIS != 0 -> "Tennis"
-            bits and (P_FOOTBALL_WORD or P_CONF) != 0 -> "Football"
-            bits and P_COLLEGE != 0 -> "College"
-            bits and P_NETWORK != 0 -> "Networks"
-            else -> "Other Sports"
-        }
-    }
-
-    // ---------------------------------------------------------------- networks (same channel, several feeds)
-
-    /** "(2)", "[3]", "#2", "(E)", "(W)", "(East)": feed markers, not part of the network's name. */
-    private val FEED_MARKS = Regex("(?i)[(\\[]\\s*(?:\\d{1,2}|E|W|EAST|WEST|PACIFIC)\\s*[)\\]]|#\\d{1,2}\\b")
-
-    /** Words that name a feed of a network, not the network: "AMC East", "AMC West", "AMC Alt". */
-    private val FEED_WORDS = setOf("EAST", "WEST", "PACIFIC", "MOUNTAIN", "CENTRAL", "ALT", "ALTERNATE", "FEED", "BACKUP", "OPT", "OPTION")
-
-    /** Trailing words that do not change the network: "Travel Channel" = "Travel", "USA Network" = "USA". */
-    private val NETWORK_SUFFIX = setOf("NETWORK", "CHANNEL", "TV")
-
-    private val TIMESHIFT = Regex("\\+\\d$")
-
-    /**
-     * The network a clean channel name belongs to: "AMC", "AMC HD", "AMC West", "AMC (2)" and "AMC Channel" are all
-     * "AMC". "FX" and "FXX" stay apart, and so do "AMC+" and "AMC". Only whole words are dropped, so "Discovery Science"
-     * never joins "Discovery".
-     */
-    fun networkKey(cleanName: String): String {
-        var t = FEED_MARKS.replace(cleanName, " ")
-        t = QUALITY.replace(t, " ")
-        val w = tokens(t.uppercase(Locale.ROOT)).toMutableList()
-        // "AMC +1" / "AMC+1": a time-shifted feed of AMC.
-        if (w.size > 1 && TIMESHIFT.matches(w.last()) && w.last().length == 2) w.removeAt(w.size - 1)
-        if (w.isNotEmpty() && w.last().length > 2 && TIMESHIFT.containsMatchIn(w.last())) w[w.size - 1] = w.last().dropLast(2)
-        w.removeAll { it in FEED_WORDS }
-        // A lone trailing "E" or "W" after the name: "AMC E", "AMC W".
-        if (w.size > 1 && (w.last() == "E" || w.last() == "W")) w.removeAt(w.size - 1)
-        while (w.size > 1 && w.last() in NETWORK_SUFFIX) w.removeAt(w.size - 1)
-        return w.joinToString(" ").ifEmpty { cleanName.uppercase(Locale.ROOT).trim() }
-    }
-
     private val Q_4K = Regex("(?i)(?<![\\p{L}\\p{N}])(?:4K|UHD|2160P?)(?![\\p{L}\\p{N}])")
     private val Q_FHD = Regex("(?i)(?<![\\p{L}\\p{N}])(?:FHD|1080[PI]?)(?![\\p{L}\\p{N}])")
     private val Q_HD = Regex("(?i)(?<![\\p{L}\\p{N}])(?:HD|720P?|ᴴᴰ)(?![\\p{L}\\p{N}])")
@@ -524,49 +405,6 @@ object LiveOrganizer {
         return s
     }
 
-    /**
-     * Groups [items] by network. Each network's feeds are best first ([feedScore], then playlist order). Networks with a
-     * US feed come first, each part A to Z by the best feed's clean name.
-     */
-    internal fun groupNetworks(items: List<Int>, channels: List<Channel>, names: List<String>, countries: List<String>): List<LiveNetwork> {
-        val byKey = LinkedHashMap<String, ArrayList<Int>>()
-        for (i in items) byKey.getOrPut(networkKey(names[i])) { ArrayList() }.add(i)
-        val out = byKey.map { (key, feeds) ->
-            val scores = feeds.associateWith { feedScore(channels[it].name, channels[it].group, countries[it]) }
-            val sorted = feeds.sortedWith(compareByDescending<Int> { scores.getValue(it) }.thenBy { it })
-            LiveNetwork(key, sorted.toIntArray(), feeds.any { countries[it] == "US" })
-        }
-        return out.sortedWith(compareByDescending<LiveNetwork> { it.us }.thenBy { names[it.primary].lowercase(Locale.ROOT) })
-    }
-
-    /** Jump letter for a network name: "A" to "Z", "#" for anything else ("123 GO!", "¡Hola!"). */
-    fun letterOf(name: String): String {
-        val c = name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: return "#"
-        return if (c in 'A'..'Z') c.toString() else "#"
-    }
-
-    /**
-     * [networks] for one profile: networks holding a favorite channel come first (in favorites order), then ones
-     * watched lately (most recent first), then the rest as they were. In a pinned network the feed the profile picked
-     * becomes the first feed. Returns the list and how many of its networks are pinned.
-     */
-    fun personalize(networks: List<LiveNetwork>, channels: List<Channel>, favorites: List<String>, recents: List<String>): Pair<List<LiveNetwork>, Int> {
-        if (favorites.isEmpty() && recents.isEmpty()) return networks to 0
-        val where = HashMap<String, Int>() // stream URL -> network position
-        networks.forEachIndexed { n, net -> for (f in net.feeds) where[channels[f].url] = n }
-        val pinned = LinkedHashMap<Int, String>() // network position -> the URL that pinned it
-        for (u in favorites + recents) { val n = where[u] ?: continue; if (n !in pinned) pinned[n] = u }
-        if (pinned.isEmpty()) return networks to 0
-        val first = pinned.map { (n, url) ->
-            val net = networks[n]
-            val pick = net.feeds.first { channels[it].url == url }
-            LiveNetwork(net.key, intArrayOf(pick) + net.feeds.filter { it != pick }, net.us)
-        }
-        return (first + networks.filterIndexed { n, _ -> n !in pinned }) to first.size
-    }
-
-    // ---------------------------------------------------------------- index
-
     @Volatile private var cached: LiveIndex? = null
 
     @Volatile private var cachedKids: LiveIndex? = null
@@ -590,71 +428,26 @@ object LiveOrganizer {
         return LiveIndex(index.source, b.channels, b.names, b.sections)
     }
 
-    /** [items] with Huntsville stations first, in [LiveFill.HOME_LOCALS] order; the rest keep their order. */
-    internal fun homeFirst(items: List<Int>, channels: List<Channel>): List<Int> {
-        val rank = HashMap<Int, Int>()
-        for (i in items) { val r = LiveFill.homeRank(channels[i].name); if (r >= 0) rank[i] = r }
-        if (rank.isEmpty()) return items
-        return items.filter { it in rank }.sortedBy { rank.getValue(it) } + items.filter { it !in rank }
-    }
-
-    /** Organizes a playlist. Drops separators, /movie/ and /series/ entries and repeated stream URLs. */
+    /** Organizes a playlist. Drops separators and repeated stream URLs. */
     fun build(source: List<Channel>): LiveIndex {
         val n = source.size
         val channels = ArrayList<Channel>(n)
         val names = ArrayList<String>(n)
         val sectionOf = ArrayList<String>(n)
-        val subOf = ArrayList<String>(n)
-        val countries = ArrayList<String>(n)
         val seen = HashSet<String>(n * 2)
-        val groupLabels = HashMap<String, String>()
         for (ch in source) {
-            if (ch.url.contains("/movie/") || ch.url.contains("/series/")) continue
             if (isSeparator(ch.name)) continue
             if (!seen.add(ch.url)) continue
-            val c = country(ch.group, ch.name)
-            val bits = keywordBits(ch.group + " " + ch.name)
-            val sec = sectionFor(bits, ch.name, c)
-            val sub = when (sec) {
-                SPORTS -> sportFor(bits, c)
-                INTERNATIONAL -> c
-                else -> groupLabels.getOrPut(ch.group) { cleanGroup(ch.group) }
-            }
             channels.add(ch)
             names.add(cleanName(ch.name))
-            sectionOf.add(sec)
-            subOf.add(sub)
-            countries.add(c)
+            sectionOf.add(section(ch.group, ch.name))
         }
 
-        // Bucket indices by section, then by sub-group (both keep playlist order).
+        // Bucket indices by section, in playlist order.
         val bySection = LinkedHashMap<String, ArrayList<Int>>()
         for (i in channels.indices) bySection.getOrPut(sectionOf[i]) { ArrayList() }.add(i)
         val sections = SECTION_ORDER.mapNotNull { name ->
-            val found = bySection[name] ?: return@mapNotNull null
-            // Local: Huntsville stations first (WHNT, WAAY, WAFF, WZDX, WHDF), then the rest in playlist order.
-            val idx = if (name == LOCAL) homeFirst(found, channels) else found
-            val subs = LinkedHashMap<String, ArrayList<Int>>()
-            for (i in idx) subs.getOrPut(subOf[i]) { ArrayList() }.add(i)
-            val ordered: List<Pair<String, List<Int>>> = when (name) {
-                SPORTS -> SPORT_ORDER.mapNotNull { s -> subs[s]?.let { s to it } }
-                else -> subs.entries.sortedByDescending { it.value.size }.map { it.key to it.value }
-            }
-            // Cap the chip row; the smallest groups fold into one "More" chip.
-            val chips = if (ordered.size <= MAX_CHIPS) {
-                ordered
-            } else {
-                val rest = ordered.drop(MAX_CHIPS - 1).flatMap { it.second }.sorted()
-                ordered.take(MAX_CHIPS - 1) + ("More" to rest)
-            }
-            // Entertainment: one entry per network (its other feeds nested under it), browsed A to Z.
-            val networks = if (name == ENTERTAINMENT) groupNetworks(idx, channels, names, countries) else emptyList()
-            LiveSection(
-                name = name,
-                items = idx.toIntArray(),
-                subgroups = if (chips.size > 1 && networks.isEmpty()) chips.map { LiveSubgroup(it.first, it.second.toIntArray()) } else emptyList(),
-                networks = networks,
-            )
+            bySection[name]?.let { LiveSection(name, it.toIntArray()) }
         }
         return LiveIndex(source, channels, names.toTypedArray(), sections)
     }

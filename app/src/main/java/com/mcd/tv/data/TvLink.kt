@@ -18,14 +18,8 @@ object TvLink {
     const val ANNOUNCE_MS = 11 * 60 * 60_000L
     private const val NAME_MAX = 40
 
-    private val ID = Regex("[a-z2-9]{10,40}")
-    private val KEY = Regex("[A-Za-z0-9_-]{40,50}")
-
     /** Who a TV is, as sent in "tv_link" (all empty from TVs older than October 18, 2026). */
     data class Who(val label: String = "", val platform: String = "", val maker: String = "", val model: String = "", val version: String = "")
-
-    /** A TV's link as read from a "tv_link" message. */
-    data class Info(val from: String, val name: String, val id: String, val key: String, val ts: Long, val who: Who = Who())
 
     /** The "tv_link" message for this TV. [name] is the display name (label, else platform). */
     fun message(from: String, name: String, relayId: String, relayKey: String, ts: Long, who: Who = Who()): JSONObject =
@@ -40,29 +34,6 @@ object TvLink {
             .put("maker", who.maker.trim().take(NAME_MAX))
             .put("model", who.model.trim().take(NAME_MAX))
             .put("version", who.version.trim().take(20))
-
-    /** A valid "tv_link" message as [Info], or null. */
-    fun parse(m: JSONObject): Info? {
-        if (m.optString("type") != "tv_link") return null
-        val from = m.optString("from")
-        if (!ID.matches(from)) return null
-        val link = m.optString("link")
-        val dot = link.indexOf('.')
-        if (dot <= 0) return null
-        val id = link.substring(0, dot)
-        val key = link.substring(dot + 1)
-        if (!ID.matches(id) || !KEY.matches(key)) return null
-        val ts = m.optLong("ts", 0L)
-        if (ts <= 0L) return null
-        val who = Who(
-            label = TvIdentity.cleanLabel(m.optString("label")),
-            platform = m.optString("platform").trim().take(NAME_MAX),
-            maker = m.optString("maker").trim().take(NAME_MAX),
-            model = m.optString("model").trim().take(NAME_MAX),
-            version = m.optString("version").trim().take(20),
-        )
-        return Info(from, cleanName(m.optString("name")), id, key, ts, who)
-    }
 
     fun cleanName(name: String): String = name.trim().take(NAME_MAX).trim().ifEmpty { "TV" }
 

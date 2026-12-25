@@ -8,8 +8,6 @@ import java.io.File
 /** Holiday mode's intro ([HolidayIntro], [SnowField]): one sound only, and snow with depth and sway. */
 class HolidayIntroTest {
 
-    // ---------------------------------------------------------------- the sound
-
     @Test fun holidayModeOffIsTheOriginalSoundAtFullVolume() {
         assertEquals(IntroSound.ORIGINAL, HolidayIntro.start(holiday = false, trackBuilt = false))
         assertEquals(IntroSound.ORIGINAL, HolidayIntro.start(holiday = false, trackBuilt = true))
@@ -47,7 +45,6 @@ class HolidayIntroTest {
         assertEquals(4_300L, HolidayIntro.HIT2_MS)
         assertTrue("the track is the holiday_intro asset", script.contains("\"holiday_intro.ogg\""))
         assertTrue(File(root, "app/src/main/res/raw/holiday_intro.ogg").length() > 10_000)
-        assertTrue("the old layered jingle is gone", !File(root, "app/src/main/res/raw/holiday_jingle.ogg").exists())
     }
 
     @Test fun theGreetingIsMerryChristmasNeverHappyHolidays() {
@@ -62,8 +59,6 @@ class HolidayIntroTest {
             .map { it.name }.toList()
         assertTrue("no \"Happy Holidays\" anywhere in the app: $offenders", offenders.isEmpty())
     }
-
-    // ---------------------------------------------------------------- the snow
 
     private val snow = SnowField()
     private fun indices(layer: Int) = (0 until snow.size).filter { snow.layer[it] == layer }
@@ -81,7 +76,6 @@ class HolidayIntroTest {
         assertTrue("far flakes are smaller", far.maxOf { snow.radius[it] } < near.minOf { snow.radius[it] })
         assertTrue("far flakes are dimmer", far.maxOf { snow.alpha[it] } < near.minOf { snow.alpha[it] })
         assertTrue("far flakes are soft, near are crisp", SnowField.FAR.soft && !SnowField.NEAR.soft)
-        // Slower: over 2 s a far flake falls less than any near flake.
         fun fall(i: Int): Float { val a = snow.y(i, 0f); val b = snow.y(i, 0.5f); return ((b - a) + 2f) % (1f + 2 * SnowField.MARGIN) }
         assertTrue("far flakes are slower", far.maxOf { fall(it) } < near.minOf { fall(it) })
     }

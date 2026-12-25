@@ -9,7 +9,7 @@ import org.junit.Test
 class RdFilterTest {
     private fun src(title: String, hash: String? = "abc", url: String? = null, name: String = "Torrentio\n1080p") =
         StreamSource(addon = "T", name = name, title = title, url = url, infoHash = hash, fileIdx = null,
-            quality = "1080p", sizeText = "", sizeGb = 4.0, seeders = null, cached = false)
+            quality = "1080p", sizeText = "", sizeGb = 4.0, cached = false)
 
     @After fun reset() = RdFilter.clear()
 

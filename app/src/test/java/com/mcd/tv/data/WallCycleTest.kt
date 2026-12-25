@@ -37,14 +37,6 @@ class WallCycleTest {
         assertEquals("10/5", WallCycle.clean("10/5"))
     }
 
-    @Test fun nextSteps() {
-        assertEquals("60/1", WallCycle.next(WallCycle.parse("30/1")).key)
-        assertEquals("0/0", WallCycle.next(WallCycle.parse("60/1")).key)
-        assertEquals("10/1", WallCycle.next(WallCycle.parse("0/0")).key)
-        assertEquals("30/2", WallCycle.nextStays(WallCycle.parse("30/1")).key)
-        assertEquals("30/1", WallCycle.nextStays(WallCycle.parse("30/5")).key)
-    }
-
     @Test fun labels() {
         assertEquals("Calendar every 30 min for 1 min", WallCycle.label(WallCycle.parse("30/1")))
         assertEquals("Calendar every hour for 2 min", WallCycle.label(WallCycle.parse("60/2")))

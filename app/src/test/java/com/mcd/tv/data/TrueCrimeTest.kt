@@ -17,19 +17,9 @@ import java.io.File
  */
 class TrueCrimeTest {
 
-    private fun find(rel: String): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null) {
-            val f = File(dir, rel)
-            if (f.exists()) return f
-            dir = dir.parentFile
-        }
-        throw AssertionError("$rel not found above " + System.getProperty("user.dir"))
-    }
-
     /** key|name|year|genres|language|rating|votes|keywords, as the hub builds CatalogTitle (American = English). */
     private val pool: List<CatalogTitle> by lazy {
-        find("tools/truecrime/fixture.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->
+        repoFile("tools/truecrime/fixture.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->
             val p = line.split("|")
             CatalogTitle(
                 key = p[0], name = p[1], year = p[2].toInt(),
@@ -49,7 +39,7 @@ class TrueCrimeTest {
     }
 
     @Test fun shelfMatchesExpected() {
-        val f = find("tools/truecrime/expected.json")
+        val f = repoFile("tools/truecrime/expected.json")
         if (System.getenv("UPDATE") == "1") {
             f.writeText("{\"shelf\": [\n" + shelf.joinToString(",\n") { "  \"$it\"" } + "\n]}\n")
         }
@@ -124,7 +114,6 @@ class TrueCrimeTest {
 
     @Test fun categoryIdentityIsShared() {
         assertEquals("truecrime", TrueCrime.ID)
-        assertEquals("True Crime", TrueCrime.LABEL)
     }
 
     private val mainSrc by lazy {

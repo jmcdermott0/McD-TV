@@ -31,7 +31,7 @@ class StreamInfoTest {
         url: String? = null,
         cached: Boolean = false,
         addon: String = "Torrentio",
-    ) = StreamSource(addon, name, title, url, hash, fileIdx, quality, sizeText, sizeGb, null, cached)
+    ) = StreamSource(addon, name, title, url, hash, fileIdx, quality, sizeText, sizeGb, cached)
 
     private fun parse(title: String, name: String = "Torrentio", quality: String = "") =
         StreamInfo.parse(src(title, name = name, quality = quality))

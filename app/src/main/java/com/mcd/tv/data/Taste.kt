@@ -62,17 +62,15 @@ class TasteProfile(
             val g = f.genres.sumOf { genres[Taste.canonicalGenre(it)] ?: 0.0 } / f.genres.size
             s += 0.45 * g
         }
-        if (f.keywords.isNotEmpty()) s += 0.30 * clamp(f.keywords.sumOf { keywords[it] ?: 0.0 })
-        if (f.people.isNotEmpty()) s += 0.15 * clamp(f.people.sumOf { people[it] ?: 0.0 })
+        if (f.keywords.isNotEmpty()) s += 0.30 * Taste.clampValue(f.keywords.sumOf { keywords[it] ?: 0.0 })
+        if (f.people.isNotEmpty()) s += 0.15 * Taste.clampValue(f.people.sumOf { people[it] ?: 0.0 })
         if (f.year > 0) s += 0.10 * (decades[f.year / 10 * 10] ?: 0.0)
         // Explicit likes: a boost on top of what was learned.
         val likedG = f.genres.count { Taste.genreIn(it, choices.likeGenres) }
         if (likedG > 0) s += 0.25 + 0.10 * (likedG - 1)
         if (f.keywords.any { it in choices.likeKeywords }) s += 0.30
-        return clamp(s)
+        return Taste.clampValue(s)
     }
-
-    private fun clamp(v: Double) = Taste.clampValue(v)
 
     companion object {
         val EMPTY = TasteProfile(emptyMap(), emptyMap(), emptyMap(), emptyMap(), TasteChoices(), 0.0)
@@ -99,7 +97,6 @@ object Taste {
     const val WAR_POLITICS = 10768
     const val ACTION_ADVENTURE = 10759
     const val REALITY = 10764
-    const val TALK = 10767
     const val NEWS = 10763
 
     /** Older signals count less: half the weight after this many days. */
@@ -252,7 +249,7 @@ object Taste {
 
     /**
      * Picked for You: [candidates] (from the profile's own seeds and liked genres) ranked by taste and quality.
-     * [sourceRank] here counts how many seeds suggested the title (more seeds = stronger).
+     * A title repeated in [candidates] counts as suggested by that many seeds (more seeds = stronger).
      */
     fun rankForYou(
         candidates: List<Candidate>,
@@ -280,9 +277,7 @@ object Taste {
         return 1.0 + w * t
     }
 
-    // =====================================================================================
     // Live TV: For You
-    // =====================================================================================
 
     /** What a network is mostly about. Tags map to the same taste as movies (see [TAG_GENRES]). */
     enum class Tag { HISTORY, CRIME, COMEDY, MOVIES, ACTION, SPORTS, NEWS, KIDS, REALITY, DOCS, MUSIC, LOCAL }
@@ -493,6 +488,4 @@ object Taste {
             return s
         }
     }
-
-    private fun clamp(v: Double) = clampValue(v)
 }

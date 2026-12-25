@@ -1,6 +1,5 @@
 package com.mcd.tv.data
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,16 +11,6 @@ import org.junit.Test
  * old name was changed. These checks fail the build if a copy is left behind after the next move.
  */
 class EndpointsTest {
-    private fun repoFile(rel: String): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null) {
-            val f = File(dir, rel)
-            if (f.exists()) return f
-            dir = dir.parentFile
-        }
-        throw AssertionError("$rel not found above " + System.getProperty("user.dir"))
-    }
-
     @Test fun everyAddressUsesTheOwner() {
         assertEquals("https://jmcdermott0.github.io/McD-TV/", Endpoints.CONTROL_PAGE)
         assertEquals("jmcdermott0.github.io/McD-TV/get", Endpoints.INSTALL_ADDRESS)

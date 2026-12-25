@@ -33,11 +33,10 @@ class KeepAwakeGuardTest {
     }
 
     @Test fun rebuildMovesToTheNewWindow() {
-        // Config change: old onStop (changing), old onDestroy, old composition lets go, new onCreate, new hold.
+        // Config change: old onDestroy, old composition lets go, new onCreate, new hold.
         val a = FakeWindow()
         guard.attach(a)
         val oldHold = holds.acquire(ScreenAwake.WALL)
-        guard.stopped(changingConfig = true)
         guard.detach(a)
         oldHold.release()
         val b = FakeWindow()
@@ -45,7 +44,6 @@ class KeepAwakeGuardTest {
         holds.acquire(ScreenAwake.WALL)
         guard.resumed()
         assertTrue(b.keepOn)
-        assertTrue(logs.none { "left the front" in it }) // a rebuild is not a lapse
     }
 
     @Test fun lateDetachOrReleaseFromOldActivityChangesNothing() {
@@ -89,15 +87,6 @@ class KeepAwakeGuardTest {
         w.keepOn = false
         guard.resumed()
         assertTrue(w.keepOn)
-    }
-
-    @Test fun leavingTheFrontWithTheWallUpIsLogged() {
-        guard.attach(FakeWindow())
-        guard.stopped(changingConfig = false)
-        assertTrue(logs.none { "left the front" in it }) // no Wall, nothing to say
-        holds.acquire(ScreenAwake.WALL)
-        guard.stopped(changingConfig = false)
-        assertTrue(logs.any { "left the front" in it })
     }
 
     @Test fun checkWithNoWindowDoesNothing() {

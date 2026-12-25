@@ -63,10 +63,6 @@ class StallWatch(startMs: Long) {
     var fired = false
         private set
 
-    /** The last reason code check() returned (see [QualityLog.words]). */
-    var reason = ""
-        private set
-
     private fun openStall(): LongArray? = stalls.lastOrNull()?.takeIf { it[1] < 0 }
 
     /** A new stream or a reconnect: forget everything and ignore stalls for the next [STARTUP_MS]. */
@@ -167,7 +163,6 @@ class StallWatch(startMs: Long) {
         }
         if (why.isNotEmpty()) {
             fired = true
-            reason = why
         }
         return why
     }
@@ -521,11 +516,5 @@ object QualityLog {
         val list = push(recent(), e)
         cache = list
         runCatching { Prefs.putJson(KEY, encode(list)) }
-    }
-
-    @Synchronized
-    fun clear() {
-        cache = emptyList()
-        runCatching { Prefs.putJson(KEY, "[]") }
     }
 }

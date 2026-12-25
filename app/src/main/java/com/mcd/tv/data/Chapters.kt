@@ -31,8 +31,6 @@ object Chapters {
         }
     }.getOrElse { Scan("other", note = "unreadable") }
 
-    // ---------------------------------------------------------------- Matroska (EBML)
-
     private const val ID_SEGMENT = 0x18538067L
     private const val ID_SEEKHEAD = 0x114D9B74L
     private const val ID_SEEK = 0x4DBBL
@@ -160,8 +158,6 @@ object Chapters {
             return Chapter(start / 1_000_000, end?.let { it / 1_000_000 } ?: -1L, title)
         }
     }
-
-    // ---------------------------------------------------------------- MP4 (ISO BMFF)
 
     private fun mp4(b: ByteArray): Scan {
         var p = 0

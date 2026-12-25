@@ -3,14 +3,11 @@ package com.mcd.tv.data
 import com.mcd.tv.data.MultiviewTile.Act
 import com.mcd.tv.data.MultiviewTile.Phase
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MultiviewTileTest {
     @Test fun firstErrorIsRetriedOnce() {
         assertEquals(MultiviewTile.Step(Phase.RETRYING, Act.RETRY_LATER), MultiviewTile.onError(Phase.PLAYING, false))
-        assertEquals(2_500L, MultiviewTile.RETRY_DELAY_MS)
     }
 
     @Test fun secondErrorInARowFails() {
@@ -32,10 +29,5 @@ class MultiviewTileTest {
 
     @Test fun fallingBehindTheLiveEdgeIsNeverAFailure() {
         for (p in Phase.values()) assertEquals(MultiviewTile.Step(p, Act.JUMP_TO_LIVE), MultiviewTile.onError(p, true))
-    }
-
-    @Test fun onlyAnErroredTileIsReopenedOnReturn() {
-        assertTrue(MultiviewTile.reopenOnReturn(errored = true))
-        assertFalse(MultiviewTile.reopenOnReturn(errored = false))
     }
 }

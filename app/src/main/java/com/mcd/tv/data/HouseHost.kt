@@ -57,8 +57,6 @@ object HouseHost {
         return null
     }
 
-    // ---------------------------------------------------------------- pure parts
-
     /** A one-question DNS query (type A, class IN) for [name] with message [id]. */
     fun query(name: String, id: Int): ByteArray {
         val out = ByteArrayOutputStream()

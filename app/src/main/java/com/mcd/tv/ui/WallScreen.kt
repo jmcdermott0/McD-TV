@@ -68,7 +68,6 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
-import com.mcd.tv.Nav
 import com.mcd.tv.data.BabyCountdown
 import com.mcd.tv.data.Prefs
 import com.mcd.tv.data.Wall
@@ -101,9 +100,7 @@ private const val MANUAL_HOLD_MS = 10 * 60_000L
 private enum class WallView { Agenda, Month }
 
 @Composable
-fun WallScreen(nav: Nav) {
-    // The screen stays on while the Wall is in the back stack: MainActivity holds it (ScreenAwake.WALL).
-
+fun WallScreen() {
     var feed by remember { mutableStateOf(Wall.cachedFeed()) }
     var feedError by remember { mutableStateOf<String?>(null) }
     var photos by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -185,12 +182,9 @@ fun WallScreen(nav: Nav) {
     // Fireplace: OK opens the stream in the YouTube app (see FireplacePanel). Counted here
     // because this focus box owns the remote; the panel reacts to each new count.
     var fireplaceReopen by remember { mutableIntStateOf(0) }
-    // Only a switch INTO fireplace mode while the Wall is already up is an explicit
-    // selection that launches the YouTube app. The Wall opening already in fireplace mode
-    // (app start with open-in-Wall-on-start, or opening the Wall from Settings) must never
-    // launch: that trapped the Wall TV on 2026-12-15, redirecting to YouTube on every
-    // Jarvis open with Settings unreachable. Keying the panel by session keeps selections
-    // apart; its saveable state still survives process death within a session.
+    // Only a switch INTO fireplace mode while the Wall is already up is an explicit selection that launches the
+    // YouTube app; the Wall opening already in that mode never is (WallFireplace.kt). Keying the panel by session
+    // keeps selections apart; its saveable state still survives process death within a session.
     var fireplaceSession by remember { mutableIntStateOf(0) }
     var fireplaceExplicit by remember { mutableStateOf(false) }
     var prevWallMode by remember { mutableStateOf(wallMode) }
@@ -371,8 +365,7 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
     // School due dates in the next 10 days (school calendars, or titles starting with "SNHU"), so they never hide below the fold.
     val due = remember(feed, today) {
         feed.events.filter { e ->
-            (feed.sources.getOrNull(e.source)?.kind == "school" || e.title.startsWith("SNHU", ignoreCase = true)) &&
-                e.lastDay >= today && e.firstDay <= Day.plus(today, 10) &&
+            com.mcd.tv.data.VoiceLines.isSchool(feed, e) && e.lastDay >= today && e.firstDay <= Day.plus(today, 10) &&
                 (e.end ?: Long.MAX_VALUE) >= now
         }.take(3)
     }
@@ -662,26 +655,13 @@ private fun dueLabel(e: Wall.Event, today: Int): String {
 // ---------------- Fireplace ----------------
 
 /**
- * The fireplace wallpaper (issue #63, data/WallFireplace.kt): John's YouTube live fireplace with
- * crackle audio. The stream opens in the TV's YouTube app, which is signed in, so Premium
- * removes ads, which the in-app embed could never do (Google blocks sign-in from embedded
- * WebViews; seen on the Wall TV 2026-12-15). It launches ONLY on an explicit action:
- * Fireplace selected while the Wall is up ([explicit]), or OK ([reopen] count from the
- * Wall's key handler) on the calm state. Opening the Wall or the app already in fireplace
- * mode launches nothing and shows the calm state, Back leaves the Wall to Home (Settings
- * reachable from there): launching on open trapped the Wall TV on 2026-12-15, every Jarvis
- * open redirecting to YouTube. Backing out of YouTube returns to the same calm state, never
- * an immediate relaunch. Launch targets are the
- * explicit YouTube app packages only, never a generic intent: with no YouTube app installed
- * that opened Amazon Silk on the Wall TV (2026-12-15, Projectivy launcher), which John does
- * not want. When no YouTube app is installed the official embed plays in Jarvis under an
- * install prompt, and OK opens the app's Amazon Appstore listing; once installed, OK
- * launches the YouTube app. If the embed errors, the stream has ended, or nothing is
- * playing within [FIREPLACE_START_MS], the cached Mixkit clip (muted, offline) loops
- * instead of an error screen: the Wall is furniture. Fallbacks stay until the mode is
- * selected again. In-app states keep the ScreenAwake.WALL hold and the 11 PM night dim;
- * inside the YouTube app, its own playback keeps the screensaver away and Jarvis's dim cannot
- * apply.
+ * The fireplace wallpaper. Why it plays in the TV's YouTube app, and what it falls back to: data/WallFireplace.kt.
+ * The app launches ONLY on an explicit action, and only the YouTube packages, never a generic intent: Fireplace
+ * selected while the Wall is up ([explicit]), or OK ([reopen] count from the Wall's key handler) on the calm state.
+ * With no YouTube app the embed plays here; if it errors, has ended or is not playing within [FIREPLACE_START_MS],
+ * the cached clip loops until the mode is selected again: the Wall is furniture, so no error screen.
+ * In-app states keep the ScreenAwake.WALL hold and the 11 PM night dim; inside the YouTube app, its own playback
+ * keeps the screensaver away and Jarvis's dim cannot apply.
  */
 @Composable
 private fun FireplacePanel(reopen: Int, explicit: Boolean) {

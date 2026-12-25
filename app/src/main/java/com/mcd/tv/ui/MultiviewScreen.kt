@@ -5,14 +5,12 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -24,13 +22,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,17 +35,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -62,10 +49,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -96,11 +80,9 @@ import com.mcd.tv.data.LiveIndex
 import com.mcd.tv.data.LiveOrganizer
 import com.mcd.tv.data.M3u
 import com.mcd.tv.data.Prefs
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -223,7 +205,7 @@ private fun Multiview(nav: Nav, index: LiveIndex) {
         val s = last
         if (s != null) {
             layout = s.layout
-            for (i in 0 until MAX_TILES) slots[i] = s.urls.getOrNull(i)?.ifBlank { null }
+            for (i in 0 until MAX_TILES) slots[i] = s.urls[i].ifBlank { null }
             start()
         }
     }
@@ -347,8 +329,7 @@ private fun MultiviewSetupPage(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ActionButton("Resume last multiview", onResume, Modifier.focusRequester(firstFocus), primary = true)
                 Spacer(Modifier.width(14.dp))
-                val names = last.urls.take(last.layout).filter { it.isNotBlank() }
-                    .mapNotNull { u -> index.indexOf(u).takeIf { it >= 0 }?.let { index.names[it] } }
+                val names = last.urls.take(last.layout).filter { it.isNotBlank() }.map { index.names[index.indexOf(it)] }
                 Text(
                     names.joinToString("  •  "),
                     color = McdColors.Muted,
@@ -399,7 +380,6 @@ private fun MultiviewSetupPage(
     }
 }
 
-/** Preview of the layout: one card per tile ("+ Add channel" when empty). */
 /**
  * "4 TILES · 1 PROVIDER STREAM", a bar with one piece per picked channel (cyan = the account can play it,
  * amber = beyond its limit) and one plain sentence. Numbers come from the playlist (com.mcd.tv.data.StreamSlots).
@@ -412,7 +392,7 @@ internal fun StreamMeter(tiles: Int, max: Int) {
         if (tiles > 0) {
             Text(com.mcd.tv.data.StreamSlots.label(tiles, max), style = hudLabelStyle(12.sp))
             Row(Modifier.fillMaxWidth().height(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(covered) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Cyan)) }
+                repeat(covered) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Accent)) }
                 repeat(over) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Amber.copy(alpha = 0.55f))) }
             }
         }
@@ -623,7 +603,6 @@ private fun MultiviewPlayback(
                         layout = layout,
                         isAudio = i == audio,
                         isSelected = showFocus,
-                        showAudioBadge = layout > 1 && i == audio,
                         tiles = tiles,
                         modifier = tileModifier,
                     )
@@ -701,7 +680,6 @@ private fun MultiTile(
     layout: Int,
     isAudio: Boolean,
     isSelected: Boolean,
-    showAudioBadge: Boolean,
     tiles: Int,
     modifier: Modifier,
 ) {
@@ -788,7 +766,7 @@ private fun MultiTile(
                 pausedByStop = false
                 player.seekToDefaultPosition()
                 // A tile that failed while away (or before) is reopened: play() alone does nothing on an errored player.
-                if (com.mcd.tv.data.MultiviewTile.reopenOnReturn(player.playerError != null || player.playbackState == Player.STATE_IDLE)) player.prepare()
+                if (player.playerError != null || player.playbackState == Player.STATE_IDLE) player.prepare()
                 player.play()
             }
         }
@@ -822,7 +800,7 @@ private fun MultiTile(
         if (isSelected) {
             Box(Modifier.fillMaxSize().hudBrackets(true, McdColors.AccentBright, inset = 8.dp, arm = 16.dp, stroke = 2.dp))
         }
-        if (showAudioBadge) {
+        if (layout > 1 && isAudio) {
             Text(
                 "🔊 AUDIO",
                 style = hudLabelStyle(11.sp, McdColors.Ink),
@@ -867,7 +845,6 @@ private fun MultiTile(
     }
 }
 
-/** Options for the selected tile: swap channel, full screen, layout. */
 @Composable
 private fun TileOptions(
     title: String,

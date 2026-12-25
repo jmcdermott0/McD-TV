@@ -87,7 +87,6 @@ object WallWatch {
             exit != null && leftFront == null -> "Jarvis was in front and $exit."
             leftFront == "screen off" -> "The TV went to sleep first (Fire OS inactivity sleep), then Jarvis ${exit ?: "was ended in the background"}."
             leftFront == "screen on" -> "Something covered Jarvis first (the screensaver, another app, or HOME), then Jarvis ${exit ?: "was ended in the background"}."
-            exit != null -> "Jarvis $exit."
             else -> "Jarvis stopped while the Wall was in front, with no goodbye: Android most likely ended it."
         }
         return "The Wall stopped. Last check $ago ago. $why$noKey"

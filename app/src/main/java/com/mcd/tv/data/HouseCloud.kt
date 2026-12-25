@@ -44,8 +44,6 @@ object HouseCloud {
         }
     }
 
-    // ---------------------------------------------------------------- setup snapshot
-
     private fun ref(type: String, id: Int) = JSONObject().put("type", type).put("id", id)
 
     private fun listsOf(pid: String): JSONObject {
@@ -89,9 +87,6 @@ object HouseCloud {
             .put("lists", lists)
     }
 
-    private fun sha(s: String): String =
-        MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-
     /** Sends the snapshot when it changed (or every 6 hours). Checked at most every 2 minutes. */
     suspend fun pushSnapshot(force: Boolean = false) {
         withContext(Dispatchers.IO) { runCatching { pushSnapshotNow(force) } }
@@ -105,17 +100,15 @@ object HouseCloud {
         val key = ResumeCloud.houseKey() ?: return
         val body = snapshot().toString()
         // The endpoint is in the signature: after a relay move every TV sends its snapshot once to the new, empty store.
-        val sig = sha(ENDPOINT + "\n" + body)
+        val sig = WallAuth.sha256Hex(ENDPOINT + "\n" + body)
         val last = Prefs.json("house_snap_sig").split("@")
         if (!force && last.size == 2 && last[0] == sig && now - (last[1].toLongOrNull() ?: 0L) < SNAP_REFRESH_MS) return
         val snap = JSONObject(body).put("ts", now).toString()
-        val url = "$ENDPOINT?h=${ResumeCloud.enc(ResumeCloud.tag(key, "house"))}&k=${ResumeCloud.enc(ResumeCloud.tag(key, "setup"))}"
+        val url = "$ENDPOINT?h=${Http.enc(ResumeCloud.tag(key, "house"))}&k=${Http.enc(ResumeCloud.tag(key, "setup"))}"
         if (post(url, JSONObject().put("t", now).put("v", ResumeCloud.seal(key, snap))) == 200) {
             Prefs.putJson("house_snap_sig", "$sig@$now")
         }
     }
-
-    // ---------------------------------------------------------------- Live TV favorites from phones
 
     private val LIVE_NUM = Regex("""/(\d+)(?:\.[A-Za-z0-9]+)?(?:\?.*)?$""")
     private fun num(u: String): String? = LIVE_NUM.find(u)?.groupValues?.get(1)
@@ -166,8 +159,6 @@ object HouseCloud {
         if (saved) Prefs.putJson(baseKey, LiveFavMerge.format(merged))
         return changed
     }
-
-    // ---------------------------------------------------------------- connect a phone with a code
 
     private fun codeTag(code: String, what: String): String =
         android.util.Base64.encodeToString(

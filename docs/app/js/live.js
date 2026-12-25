@@ -4,13 +4,11 @@
 // they were a single <script>. Top-level code here may only use what an earlier file or this file defines.
 // const BUILD lives in index.html. Change it with: node tools/webtest/bump-build.mjs
 
-// =====================================================================================
-// Live TV (direct only): your playlist from the TV (m3u_url), loaded by this browser straight from
-// your provider. Xtream Codes links (.../get.php?username=..&password=..) use the provider's app API
+// Live TV: your playlist from the TV (m3u_url), loaded by this browser from your provider, or through the
+// Jarvis IPTV relays when that fails. Xtream Codes links (.../get.php?username=..&password=..) use the provider's app API
 // first, like data/Live.kt; anything else is read as an M3U playlist. A simplified LiveOrganizer
 // (data/LiveCatalog.kt) sorts channels into sections. Playlist links and stream URLs carry your
 // account details: they are never shown on screen and never logged.
-// =====================================================================================
 const IPTV_RELAY_URLS = [JARVIS_RELAY + "/iptv", JARVIS_RELAY_FALLBACK + "/iptv"];
 /** One IPTV relay call: each relay in turn until one answers 2xx. Returns the last answer when none does. Never logs the link. */
 async function iptvRelayFetch(query, opts) {
@@ -1092,10 +1090,9 @@ const LV = (() => {
     const t = setTimeout(() => ac.abort(), ms || 45000);
     try {
       const r = await fetch(url, { signal: ac.signal, credentials: "omit", referrerPolicy: "no-referrer" });
-      if (!r.ok) { const e = new Error(LIVE_NO); e.code = r.status; throw e; }
+      if (!r.ok) throw new Error(LIVE_NO);
       return await r.text();
-    } catch (e) {
-      if (e && e.message === LIVE_NO) throw e;
+    } catch {
       throw new Error(LIVE_NO); // CORS, blocked or unreachable: the browser can't read this provider
     } finally { clearTimeout(t); }
   }
@@ -1215,8 +1212,7 @@ const LV = (() => {
         seen.add(ch.url);
         const sec = LO.section(ch.group, ch.name);
         const sid = !gm.idOf[i] ? "" : ch.epg && ch.sid && gm.how[i] !== "west" ? ch.sid : sidOfId.get(gm.idOf[i]) || "";
-        list.push({ sid, shift: sid ? gm.shift[i] : 0, name: LO.cleanName(ch.name), raw: ch.name, logo: ch.logo, group: ch.group, url: ch.url, sec,
-          tags: sec === "Sports" || sec === "Events & PPV" ? sportTags(ch.group + " " + ch.name) : [] });
+        list.push({ sid, shift: sid ? gm.shift[i] : 0, name: LO.cleanName(ch.name), raw: ch.name, logo: ch.logo, group: ch.group, url: ch.url, sec });
       }
       if (!list.length) {
         // Name the exact reason, from the parse counts or the provider API check (never the link itself).
@@ -1263,13 +1259,6 @@ const LV = (() => {
   const RECENT = () => "mcdtv_web_live_recent@" + (S.profile || "p1");
   function recents() { try { const a = JSON.parse(LS.get(RECENT()) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } }
   function noteRecent(ch) { LS.set(RECENT(), JSON.stringify([favKey(ch.url), ...recents().filter((k) => k !== favKey(ch.url))].slice(0, 20))); }
-  // Sports shortcuts: one tap to RedZone, NFL, NBA, MLB and the rest (the TV's Sports chips, by league).
-  const SPORTS = [["RedZone", /RED ?ZONE/], ["NFL", /\bNFL\b|SUNDAY TICKET|GAME ?PASS/], ["NBA", /\bW?NBA\b/], ["MLB", /\bMLB\b|BASEBALL/],
-    ["NHL", /\bNHL\b|HOCKEY/], ["College", /\bNCAA|\bSEC\b|\bACC\b|BIG ?(TEN|10|12)\b|\bBTN\b|ESPNU|COLLEGE|PAC.?12/],
-    ["Fights", /\bUFC\b|BOXING|\bWWE\b|\bMMA\b|\bPFL\b|\bAEW\b|WRESTLING|BELLATOR/], ["Soccer", /SOCCER|PREMIER LEAGUE|\bEPL\b|LA ?LIGA|SERIE A|BUNDESLIGA|\bMLS\b|UEFA|LIGA MX|CHAMPIONS LEAGUE|FUTBOL/],
-    ["Golf", /GOLF|\bPGA\b/], ["Racing", /\bF1\b|FORMULA|NASCAR|INDYCAR|MOTOGP/], ["Poker", /POKER/],
-    ["ESPN & more", /ESPN|\bFS[12]\b|FOX SPORTS|CBS SPORTS|NBC SPORTS|TNT SPORTS|BALLY|FANDUEL|\bSNY\b|\bNESN\b|\bMSG\b/]];
-  function sportTags(text) { const t = String(text || "").toUpperCase(); return SPORTS.filter(([, re]) => re.test(t)).map(([n]) => n); }
   function filtered() {
     const list = st.list || [];
     const q = view.q.trim().toLowerCase();
@@ -1279,32 +1268,13 @@ const LV = (() => {
     // Sections list channels with a guide first (the real networks), then the rest, each in playlist order.
     const guideFirst = (ix) => ix.filter((i) => list[i].sid).concat(ix.filter((i) => !list[i].sid));
     if (view.sec === "All") return guideFirst(list.map((c, i) => i));
-    if (view.sec === "Sports" && view.sub) return guideFirst(list.map((c, i) => i).filter((i) => list[i].tags.includes(view.sub)));
-    const ix = guideFirst(list.map((c, i) => i).filter((i) => list[i].sec === view.sec));
-    if (view.sec !== "Local") return ix;
-    // Huntsville stations first (WHNT, WAAY, WAFF, WZDX, WHDF), then the rest as before.
-    const hr = (i) => { const c = list[i]; return c.home == null ? (c.home = homeRank(c.raw)) : c.home; };
-    const home = ix.filter((i) => hr(i) >= 0).sort((a, b) => hr(a) - hr(b) || 0);
-    return home.concat(ix.filter((i) => hr(i) < 0));
+    return [];
   }
   function counts() {
     const c = { Favorites: filteredCount("Favorites"), Recent: filteredCount("Recent"), All: (st.list || []).length };
-    for (const ch of st.list || []) c[ch.sec] = (c[ch.sec] || 0) + 1;
     return c;
   }
   function filteredCount(sec) { return sec === "Favorites" ? byKeys(lists().live.map(favKey)).length : byKeys(recents()).length; }
-  function sportCounts() {
-    const c = {};
-    for (const ch of st.list || []) for (const t of ch.tags) c[t] = (c[t] || 0) + 1;
-    return c;
-  }
-  function sportBar() {
-    if (view.q || view.sec !== "Sports") return "";
-    const c = sportCounts(), have = SPORTS.map(([n]) => n).filter((n) => c[n]);
-    if (!have.length) return "";
-    const chip = (n, label, on) => `<button class="chip${on ? " on" : ""}" type="button" data-act="livesport" data-sub="${esc(n)}">${esc(label)}</button>`;
-    return `<div class="chips lv-sports">${view.sec === "Sports" ? chip("", "All sports", !view.sub) : ""}${have.map((n) => chip(n, n, view.sec === "Sports" && view.sub === n)).join("")}</div>`;
-  }
   /** Favorites from the cloud when they are newer than this phone's copy (a TV saved them while this app was closed). */
   async function pullFavs() {
     const pid = S.profile || "p1";
@@ -1361,14 +1331,6 @@ const LV = (() => {
     toast(on ? "★ " + ch.name + " added to Favorites" : ch.name + " removed from Favorites", "ok");
     if (S.link) relaySend({ cmd: "live_fav", profile: pid, url: ch.url, on, ts: Date.now() }).catch(() => {});
     drawGrid(true);
-  }
-  function tile(i, f) {
-    const ch = st.list[i];
-    const ini = esc(initial(ch.name));
-    const logo = ch.logo && !mixedBlocked(ch.logo)
-      ? `<img loading="lazy" decoding="async" src="${esc(ch.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.nextElementSibling.hidden=false;this.remove()"><span class="ini" hidden>${ini}</span>`
-      : `<span class="ini">${ini}</span>`;
-    return `<button class="lv-ch" type="button" data-act="live" data-idx="${i}" title="${esc(ch.name)}">${f.has(ch.url) ? `<span class="fav" aria-label="Favorite">&#9733;</span>` : ""}<span class="lv-logo">${logo}</span><b>${esc(ch.name)}</b></button>`;
   }
   // ---------- program guide: what's on now and next, per channel (the provider's app API, a few at a time) ----------
   const EPG = new Map(); // stream id -> { at, list: [{ title, start, end }], failed }
@@ -1658,7 +1620,6 @@ const LV = (() => {
   // "NZ: SKY ESPN 2", "UK | Sky Sports": another country's channel, not the US network.
   const foreign = (raw) => /^\s*(nz|uk|gb|au|ca|can|mx|es|fr|de|it|ar|br|pt|nl|ie|in|za|ph|latam|lat)\s*[:|]/i.test(raw);
   const NET_SECS = new Set(["Sports", "Local", "Events & PPV", "Entertainment", "Other"]);
-  const LEAGUE_WORD = { NFL: /\bnfl\b/, NCAAF: /\b(ncaaf|ncaa|cfb|college football)\b/, NBA: /\bnba\b/, MLB: /\bmlb\b/, NHL: /\bnhl\b/, WNBA: /\bwnba\b/, MLS: /\bmls\b/, EPL: /\b(epl|premier league)\b/ };
   // Game lines (data/Odds.kt on the TV): the scoreboard's top book before the game, ESPN core odds'
   // "DraftKings - Live Odds" (provider 200) during it, at most once per 30 s per live game on screen.
   // Information only: no bets, no betting links, never on the Kids profile.
@@ -1758,7 +1719,6 @@ const LV = (() => {
   function chT(i) { const c = st.tc || (st.tc = []); return c[i] || (c[i] = (st.list[i].group + " " + st.list[i].raw).toLowerCase()); }
   function channelsFor(g) {
     const list = st.list || [], fav = favs(), out = new Map();
-    const sportsy = (ch) => ch.sec === "Sports" || ch.sec === "Events & PPV";
     const other = OTHER_SPORT[g.L.sport];
     const team = (t) => [g.L.sport === "soccer" ? t.short : t.nick, g.L.id === "NCAAF" ? t.loc : ""].filter((x) => x && x.length > 2);
     const A = team(g.away), H = team(g.home);
@@ -1768,7 +1728,6 @@ const LV = (() => {
       const w = chW(i);
       const a = A.some((p) => hasPhrase(w, p)), h = H.some((p) => hasPhrase(w, p));
       if (a && h) offer(i, 100, "This game");
-
     });
     g.casts.forEach((b, order) => {
       const phrases = NETS[b] || [b.toLowerCase()];
@@ -1830,7 +1789,6 @@ const LV = (() => {
   async function drawGames(L) {
     const g = $("#lvGrid"), more = $("#lvMore"); if (!g) return;
     more.classList.add("hidden");
-    const sb = $("#lvSports"); if (sb) sb.innerHTML = "";
     if (!SCHED[L.id]) g.innerHTML = `<div class="notice"><div class="spinner"></div><p class="muted">Loading ${esc(L.label)}&#8230;</p></div>`;
     const sc = await loadLeague(L).catch(() => null);
     if (view.sec !== "game:" + L.id || !$("#lvGrid")) return;
@@ -1953,12 +1911,11 @@ const LV = (() => {
   }
   function drawGrid(keepScroll) {
     const g = $("#lvGrid"), more = $("#lvMore"); if (!g) return;
-    if (!view.q && !view.sec && st.idx) { more.classList.add("hidden"); const sb = $("#lvSports"); if (sb) sb.innerHTML = ""; drawHome(keepScroll); return; }
+    if (!view.q && !view.sec && st.idx) { more.classList.add("hidden"); drawHome(keepScroll); return; }
     if (!view.q && String(view.sec).startsWith("game:")) { const L = LEAGUES.find((x) => "game:" + x.id === view.sec); if (L) { drawGames(L); return; } }
     const idx = filtered(), f = favs();
     const end = Math.min(idx.length, view.shown || PAGE);
     view.shown = end;
-    const sb = $("#lvSports"); if (sb) sb.innerHTML = sportBar();
     const y = window.scrollY;
     g.innerHTML = idx.length ? `<div class="lv-list">${idx.slice(0, end).map((i) => row(i, f)).join("")}</div>`
       : `<p class="muted">${view.q ? "No channels match." : view.sec === "Favorites" ? "No favorite channels yet. Tap &#9734; next to a channel to add it, here or on the TV (&#9776; on the remote)." : view.sec === "Recent" ? "Channels you watch show up here." : "No channels here."}</p>`;
@@ -1992,7 +1949,7 @@ const LV = (() => {
     }
     const c = counts();
     // What's on (rows) is the default for every profile; the Kids profile opens All Channels on Kids.
-    if (view.sec && !["All", "Favorites", "Recent", "Sports"].includes(view.sec) && !String(view.sec).startsWith("game:")) view.sec = "";
+    if (view.sec && !["All", "Favorites", "Recent"].includes(view.sec) && !String(view.sec).startsWith("game:")) view.sec = "";
     if (isKids() && !view.kindSet) { view.kind = "kids"; view.azOpen = true; view.kindSet = true; }
     const stale = !RC.ready() && S.link && S.status === "offline";
     v.innerHTML = `<div class="page"><h1>Live TV</h1>
@@ -2000,7 +1957,7 @@ const LV = (() => {
       <div class="lv-wrap">
       <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].filter((s) => s === "Favorites" || c[s]).map((s) => `<button class="chip" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${L.emoji} ${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
       <div><div class="lv-tools"><input id="lvQ" type="search" placeholder="Search channels" autocomplete="off" enterkeyhint="search" aria-label="Search channels" value="${esc(view.q)}"></div>
-      <div id="lvSports"></div><div id="lvGrid"></div><div class="more"><button class="btn hidden" id="lvMore" data-act="livemore">Show more</button></div></div></div></div>`;
+      <div id="lvGrid"></div><div class="more"><button class="btn hidden" id="lvMore" data-act="livemore">Show more</button></div></div></div></div>`;
     let t = 0;
     $("#lvQ", v).addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { view.q = e.target.value; view.shown = 0; drawGrid(); }, 200); });
     drawGrid();
@@ -2287,8 +2244,7 @@ const LV = (() => {
     show, play, closePlayer, xtreamOf, gkey,
     reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; },
     redraw,
-    section(sec) { view.sec = sec; view.sub = ""; view.q = ""; view.shown = 0; const q = $("#lvQ"); if (q) q.value = ""; drawGrid(); },
-    sport(sub) { view.sec = "Sports"; view.sub = sub; view.q = ""; view.shown = 0; const q = $("#lvQ"); if (q) q.value = ""; drawGrid(); },
+    section(sec) { view.sec = sec; view.q = ""; view.shown = 0; const q = $("#lvQ"); if (q) q.value = ""; drawGrid(); },
     fav: toggleFav,
     game(id) { view.game = view.game === id ? "" : id; drawGrid(true); },
     more() { view.shown += PAGE; drawGrid(); },
@@ -2305,4 +2261,3 @@ const LV = (() => {
     guideExtra(on) { if (on) gxLoad(); else gxClear(); },
   };
 })();
-function renderLive(v, tok) { LV.show(v, tok); }
