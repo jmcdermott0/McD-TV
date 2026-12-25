@@ -1345,10 +1345,27 @@ const LV = (() => {
   const RECENT = () => "mcdtv_web_live_recent@" + (S.profile || "p1");
   function recents() { try { const a = JSON.parse(LS.get(RECENT()) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } }
   function noteRecent(ch) { LS.set(RECENT(), JSON.stringify([favKey(ch.url), ...recents().filter((k) => k !== favKey(ch.url))].slice(0, 20))); }
+  // Search: every word typed must be in the channel's name, in any order; punctuation and "and" / "&" don't count, and
+  // "foxnews" finds FOX NEWS. A name that starts with the search comes first. Then channels showing it right now.
+  const plain = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N}+]+/gu, " ").trim();
+  function search(q) {
+    const list = st.list, want = plain(q), ws = want.split(" ").filter(Boolean), tight = want.replace(/ /g, "");
+    if (!st.find) st.find = list.map((c) => { const n = plain(c.name), r = plain(c.raw); return { n, all: " " + n + " " + r, tight: (n + "|" + r).replace(/ /g, "") }; });
+    if (!tight) return list.map((c, i) => i).filter((i) => list[i].raw.toLowerCase().includes(q)); // only signs, like "|"
+    const first = [], rest = [], on = [];
+    st.find.forEach((f, i) => {
+      if (f.n.startsWith(want)) first.push(i);
+      else if (ws.every((w) => f.all.includes(w)) || (tight.length > 2 && f.tight.includes(tight))) rest.push(i);
+      else if (tight.length > 2) { const p = nowOn(i); if (p && ws.every((w) => plain(p.title).includes(w))) on.push(i); }
+    });
+    return first.concat(rest, on);
+  }
+  /** The show on channel [i] now, from the guide already here (nothing is asked for). */
+  function nowOn(i) { const now = Date.now(); return progsOf(i).find((p) => p.start <= now && p.end > now) || null; }
   function filtered() {
     const list = st.list || [];
     const q = view.q.trim().toLowerCase();
-    if (q) return list.map((c, i) => i).filter((i) => list[i].name.toLowerCase().includes(q) || list[i].raw.toLowerCase().includes(q));
+    if (q) return search(q);
     if (view.sec === "Favorites") return byKeys(lists().live.map(favKey));
     if (view.sec === "Recent") return byKeys(recents());
     // Sections list channels with a guide first (the real networks), then the rest, each in playlist order.
