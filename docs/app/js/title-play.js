@@ -346,6 +346,17 @@ const extPref = () => {
   return v === "infuse" ? v : "vlc"; // Infuse (Pro for Dolby / DTS files) only when picked
 };
 const EXT_NAME = { vlc: "VLC", infuse: "Infuse", iina: "IINA" };
+// iPhone and iPad: a plain http video cannot play inside this https page, but its own address opens in Apple's player on
+// top of Jarvis, and its X comes back to this page as it was (tried in the iPhone simulator, December 25, 2026).
+// Apple's player takes HLS and MP4, not MKV or a bare .ts. HERE_KEY "1": that is what a tap does; else VLC opens.
+const isPhoneApple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const HERE_KEY = "mcdtv_web_here";
+const hereOn = () => isPhoneApple && LS.get(HERE_KEY) === "1";
+/** The address Apple's player can open, or "" when it can't play this one. */
+function hereUrl(u) {
+  const live = String(u).replace(/(\/live\/[^/]+\/[^/]+\/[^/.]+)(?:\.ts)?(\?.*)?$/i, "$1.m3u8$2");
+  return isPhoneApple && /^https?:/i.test(live) && /\.(m3u8|mp4|m4v|mov)(\?.*)?$/i.test(live) ? live : "";
+}
 // Many IPTV providers only answer player apps they know. IINA (mpv) identifies itself as VLC for live channels:
 // IINA's link format passes mpv options with an "mpv_" prefix.
 const LIVE_UA = "VLC/3.0.21 LibVLC/3.0.21";
@@ -1074,17 +1085,17 @@ async function renderSources(v, tok, type, id, q) {
   /** A copy from your IPTV provider: plain http, so a player app plays it (no Real-Debrid). The link holds the login: never shown. */
   function showIptv(s) {
     say("");
-    const auto = extPref();
+    const here = hereUrl(s.url), auto = here && hereOn() ? "here" : extPref();
     const durGuess = (meta.runtimeMin || 0) * 60000;
     const startMs = resumeAt(meta, durGuess);
     const apps = isMac ? ["iina"] : ["vlc", "infuse"];
     const pick = startMs > 0 ? `<p style="margin-top:8px"><b>Pick up at ${fmtTime(startMs / 1000)}</b> <span class="muted">(where you left off${auto === "infuse" ? "; Infuse starts there" : ". Skip ahead to it in the player"})</span></p>` : "";
     const box = document.createElement("div");
     box.className = "panel"; box.id = "extBox"; box.style.margin = "12px 0";
-    box.innerHTML = `<h2>${auto === "ask" ? "Ready. Open it in a player app" : "Opening in " + EXT_NAME[auto] + "…"}</h2>
+    box.innerHTML = `<h2>${auto === "here" ? "Playing here…" : auto === "ask" ? "Ready. Open it in a player app" : "Opening in " + EXT_NAME[auto] + "…"}</h2>
       <p class="muted">${esc(s.title)}, from your IPTV provider. No Real-Debrid needed. ${isMac ? "IINA (free at iina.io) plays it." : "VLC (free on the App Store) plays it."}</p>${pick}
       <p class="muted" style="margin-top:6px">If it doesn't start: ${esc(IPTV_ONE)}</p>
-      <div class="rowf" style="margin-top:10px;flex-wrap:wrap;gap:8px">${apps.map((x, i) => `<button class="btn small${i ? "" : " primary"}" type="button" data-ivapp="${x}">Open in ${EXT_NAME[x]}</button>`).join("")}</div>
+      <div class="rowf" style="margin-top:10px;flex-wrap:wrap;gap:8px">${here ? `<button class="btn small" type="button" data-ivapp="here">Play here</button>` : ""}${apps.map((x, i) => `<button class="btn small${i ? "" : " primary"}" type="button" data-ivapp="${x}">Open in ${EXT_NAME[x]}</button>`).join("")}</div>
       <div class="rowf" style="margin-top:10px"><span class="muted">Next time:</span>${extPrefSelect("extPrefBox")}</div>`;
     const old = $("#extBox", v); if (old) old.remove();
     status.after(box);
@@ -1096,6 +1107,7 @@ async function renderSources(v, tok, type, id, q) {
       try { LV.closePlayer(); } catch {} // Live TV here would hold the account's one stream
       if (app === "infuse") { openApp((await inf.catch(() => "")) || iptvAppLink(app, s.url)); return; }
       noteHandoff(meta, startMs, durGuess);
+      if (app === "here") { location.href = here; return; }
       openApp(iptvAppLink(app, s.url));
     };
     $$("[data-ivapp]", box).forEach((b) => b.addEventListener("click", () => open(b.dataset.ivapp)));
