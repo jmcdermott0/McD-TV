@@ -4,6 +4,7 @@ import android.util.Xml
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -101,11 +102,45 @@ object Epg {
     /** Key a channel is filed under in the guide map. */
     fun keyOf(ch: Channel): String = ch.url
 
+    private val background = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private var diskKey = ""
+
+    /** Takes the guide saved on this TV when nothing is loaded for [key] yet. Call with [lock] held. */
+    private suspend fun fromDisk(url: String, channels: List<Channel>, key: String) {
+        if (key == cacheKey || key == diskKey) return
+        diskKey = key // one look per playlist
+        val x = M3u.xtreamOf(Prefs.m3uUrl) ?: return
+        val s = withContext(Dispatchers.IO) { GuideCache.read(x, url, channels.size) } ?: return
+        val age = System.currentTimeMillis() - s.at
+        if (age !in 0 until WINDOW_MS) return // nothing in it is still to come
+        current = s.guide
+        cacheKey = key
+        cacheAt = s.at
+        lastStats = Stats(s.channels, s.withId, s.listed, emptyMap())
+    }
+
+    /**
+     * The guide this TV saved for this playlist, to show while [load] asks for a new one ([load] itself returns it when
+     * it is less than [CACHE_MS] old). Empty when there is none, or its listings are all over.
+     */
+    suspend fun saved(url: String, channels: List<Channel>): Map<String, List<Programme>> {
+        if (url.isBlank() || channels.isEmpty()) return emptyMap()
+        val key = "$url|${channels.size}"
+        return try {
+            lock.withLock { fromDisk(url, channels, key); lastGood(key) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            emptyMap()
+        }
+    }
+
     suspend fun load(url: String, channels: List<Channel>): Map<String, List<Programme>> {
         if (url.isBlank() || channels.isEmpty()) return emptyMap()
         val key = "$url|${channels.size}"
         return try {
             lock.withLock {
+                fromDisk(url, channels, key)
                 if (key == cacheKey && System.currentTimeMillis() - cacheAt < CACHE_MS) return@withLock current
                 if (key == failKey && System.currentTimeMillis() - failAt < RETRY_MS) return@withLock lastGood(key)
                 val t0 = System.currentTimeMillis()
@@ -143,6 +178,12 @@ object Epg {
                 cacheKey = key
                 cacheAt = System.currentTimeMillis() - if (cutOff) CACHE_MS - CUT_OFF_MS else 0L
                 failKey = ""
+                val x = M3u.xtreamOf(Prefs.m3uUrl)
+                val st = lastStats
+                if (x != null && st != null) {
+                    val s = GuideCache.Saved(current, cacheAt, channels.size, st.withId, st.listed)
+                    background.launch { GuideCache.write(x, url, s) }
+                }
                 current
             }
         } catch (e: CancellationException) {

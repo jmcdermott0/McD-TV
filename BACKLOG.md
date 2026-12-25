@@ -18,7 +18,7 @@ Done December 23 and 24: the quality letter (S, A, B, C) on the TV Sources scree
 
 Done December 25: My Guide's muted picture and channel numbers (`ui/GuideVideo.kt`; Automatic shows it only on an account with two or more streams, Settings > Live TV > Guide); Multiview's side panel, "1 big, 3 small", paused tiles that take the stream on OK, swap and quick picks (`MultiviewGrid`); the game banner on the phone's Home. Still by design: Multiview keeps its setup page before Start.
 
-1. One pass for the same margins and headers on every screen. Take the pictures with a push to a `shots/` branch. M
+The pass over margins and headers is done (December 25, 12 screens looked at): they match.
 
 ## McD-Server as the house relay (looked at December 24, not built)
 
@@ -29,15 +29,11 @@ What moved to McD-Server: the Wall feed builder and the nightly TV update (`tool
 
 ## State machines (open items from the November 9 audit; details in STATE-MACHINES.md)
 
-1. Web VOD player (`renderPlayer`) as a pure reducer with shared vectors, like QF: `brokenDone` means two things, and `started` and `goodT` are not reset per candidate. L
-2. qf-net.mjs case C sometimes counts one freeze at 3 Mbps on the old page and the new one alike (flaky test). S
+1. qf-net.mjs case C sometimes counts one freeze at 3 Mbps on the old page and the new one alike (flaky test). S
 
 ## Live TV (agent: live-tv)
 
-1. Games matching on the phone: one team plus "vs" (abbreviation pairs and guide titles are done, December 25). S
-2. TV guide: use the playlist's accepted user agent, keep a trimmed guide on disk for cold starts. M
-3. "On now" strip on Favorites and Sports, plus a Comedy shortcut. S/M
-4. Check My Guide and For You speed on a Fire stick now that they use the LiveFill fallbacks. S
+Done December 25: the guide is saved on the TV (`GuideCache`), so it shows at once after a restart; one-team channel names on the phone; a Comedy On Now row on What's On (TV and phone; it already is the "on now" view, so Favorites and Sports got no strip of their own); My Guide measured on the Wall's Fire TV Stick (46 ms a frame before `HudLite`).
 
 ## Web and phone app (agent: web-app)
 

@@ -350,6 +350,11 @@ it('games', 'a channel that only names the teams by their short names is found',
   if (!(await ready(x.p))) return false; await sec(x.p, 'NFL'); await x.p.locator('.gm-main').first().click();
   const got = await until(async () => { const a = await x.p.$$eval('.gm-chans .lv-row .lv-nm b', (r) => r.map((e) => e.textContent)); return a.length && a; }); return /DAL/.test(got[0]) && !got.some((n) => /NYG/.test(n));
 });
+it('games', 'a channel that names one of the teams is found, another game of that team is not', async () => {
+  const x = await phone(lab({ channels: [...CHANNELS, [50, 'NFL 03: Eagles vs TBD', 1], [51, 'NFL 04: Eagles vs Giants', 1]], espn: () => [nfl('in', 'Q2 5:00', NOON - 36e5, EAGLES(7), COWBOYS(3)), nfl('post', 'Final', NOON - 80 * 36e5, EAGLES(9), ['New York', 'Giants', 'NYG', 0])] }), { clock: NOON });
+  if (!(await ready(x.p))) return false; await sec(x.p, 'NFL'); await x.p.locator('.gm-main').first().click();
+  const got = await until(async () => { const a = await x.p.$$eval('.gm-chans .lv-row .lv-nm b', (r) => r.map((e) => e.textContent)); return a.length && a; }); return got.some((n) => /TBD/.test(n)) && !got.some((n) => /Giants/.test(n));
+});
 it('games', 'a favorite team playing now is on Home, and a tap plays it', async () => {
   const x = await phone(lab({ espn: () => [nfl('in', 'Q3 8:42', NOON - 36e5, EAGLES(24), COWBOYS(17))] }), { clock: NOON, hash: '#/' });
   const t = await until(async () => bannerOn(x.p), 12000); if (!/LIVE.*Eagles vs Cowboys.*24.*17.*Q3 8:42/i.test(t || '')) return false;

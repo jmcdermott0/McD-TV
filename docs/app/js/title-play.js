@@ -1356,6 +1356,41 @@ function playerNote(vid, text) {
 
 // ---------- Player page (#/play/type/id?s=&e=) ----------
 function fmtTime(sec) { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); }
+// >>> VodPlayer (pure: tools/webtest/vp-test.mjs runs this block; STATE-MACHINES.md, "Web VOD player")
+const VP = (() => {
+  // One value. phase: opening (a way to play is loading), tap (waiting for a tap to start), playing, stuck (nothing new for
+  // 45 s: plays on if the data comes back), switching (this file is no good: the page moves to another source; final).
+  // i: which way of playing the source. goodT: the last second that played normally here. best: the same over every way.
+  const start = () => ({ phase: "opening", i: 0, goodT: 0, best: 0, seeking: false, resumed: false });
+  function on(s, e) {
+    if (s.phase === "switching") return s;
+    switch (e.type) {
+      case "load": return { ...s, phase: "opening", i: e.i, goodT: 0, seeking: false, resumed: false };
+      case "needtap": return s.phase === "opening" ? { ...s, phase: "tap" } : s;
+      case "tapped": return s.phase === "tap" ? { ...s, phase: "opening" } : s;
+      case "playing": return { ...s, phase: "playing" };
+      case "resumed": return { ...s, resumed: true };
+      case "seeking": return { ...s, seeking: true };
+      case "seeked": return { ...s, seeking: false, goodT: e.t, best: Math.max(s.best, e.t) };
+      case "time": {
+        const step = e.t - s.goodT;
+        if (s.seeking || step < 0 || step > 5) return s;
+        return { ...s, goodT: e.t, best: Math.max(s.best, e.t), phase: s.phase === "stuck" && step > 0 ? "playing" : s.phase };
+      }
+      case "stuck": return s.phase === "playing" ? { ...s, phase: "stuck" } : s;
+      case "switch": return { ...s, phase: "switching" };
+    }
+    return s;
+  }
+  /** Moved ahead with no seek: the data ran out at goodT and the browser jumped to the header's end. */
+  const jumped = (s, t) => !s.seeking && s.phase !== "switching" && t - s.goodT > 5;
+  /** Where an "ended" really is, in seconds. */
+  const endAt = (s, t, dur) => (dur - s.goodT > 30 ? s.goodT : t);
+  /** The position on screen is the viewer's (not a false end after a stop). */
+  const savable = (s) => s.phase !== "switching" && s.phase !== "stuck";
+  return { start, on, jumped, endAt, savable };
+})();
+// <<< VodPlayer
 function renderPlayer(v, tok, type, id, q) {
   const P = S.playing;
   const want = posKey({ type, id, season: +q.get("s") || 0, episode: +q.get("e") || 0 });
@@ -1381,23 +1416,24 @@ function renderPlayer(v, tok, type, id, q) {
       <a class="btn" href="${esc(P.back)}">Other sources</a>${vlcBtn.replace("btn small primary", "btn")}
       <button class="btn" ${playAttrs({ type, id, name: m.name }, m.season, m.episode)}>&#9654; Play on TV instead</button></div></div>`;
   const vid = $("#vid", v), msg = $("#plMsg", v);
-  let i = 0, resumed = false, lastSave = 0, lastRelay = 0, gone = false;
+  let s = VP.start();
+  const did = (type, x) => { s = VP.on(s, { type, ...x }); };
+  let lastSave = 0, lastRelay = 0, gone = false;
   const BAD_FORMAT = "This file's format can't play in a browser. Try another source.";
   const showMsg = (text) => { $("#plMsgText", v).textContent = text; msg.classList.remove("hidden"); };
   const kindLabel = { hls: "Real-Debrid stream", mp4: "Real-Debrid stream (MP4)", webm: "Real-Debrid stream (WebM)", direct: "Original file" };
   const tapBtn = $("#plTap", v);
   let watchdog = 0;
-  let stallT = 0, started = false;
+  let stallT = 0;
   // Quality Auto: a 4K copy that keeps freezing is swapped for a 1080p copy of the same title (see QF).
   const mon = QF.monitor(Date.now());
-  // seeking: the flag declared with goodT below (true between "seeking" and "seeked"), shared with the rescue code.
   let resumeSec = null, stepping = false;
-  vid.addEventListener("playing", () => { started = true; mon.resume(Date.now()); tapBtn.classList.add("hidden"); clearTimeout(stallT); if (!msg.classList.contains("hidden") && msg.dataset.stall) msg.classList.add("hidden"); });
+  vid.addEventListener("playing", () => { did("playing"); mon.resume(Date.now()); tapBtn.classList.add("hidden"); clearTimeout(stallT); if (!msg.classList.contains("hidden") && msg.dataset.stall) msg.classList.add("hidden"); });
   vid.addEventListener("seeking", () => mon.cancel());
-  vid.addEventListener("waiting", () => { if (started && !seeking && !vid.paused) mon.stall(Date.now()); });
+  vid.addEventListener("waiting", () => { if (s.phase === "playing" && !s.seeking && !vid.paused) mon.stall(Date.now()); });
   const qTimer = setInterval(() => {
     if (gone) { clearInterval(qTimer); return; }
-    if (!started || stepping || !P.stepDown || qualityMode() !== "auto" || !QF.is4k(P.res, vid.videoHeight)) return;
+    if (s.phase !== "playing" || stepping || !P.stepDown || qualityMode() !== "auto" || !QF.is4k(P.res, vid.videoHeight)) return;
     const why = mon.check(Date.now());
     if (why) stepDown(why);
   }, 1000);
@@ -1410,8 +1446,8 @@ function renderPlayer(v, tok, type, id, q) {
     const at = vid.currentTime || 0;
     if (at > 5) save(false);
     Object.assign(P, { cands: alt.cands, direct: alt.direct, line: alt.line, res: alt.res, srcKey: alt.srcKey, stepDown: null });
-    i = 0; resumed = false; resumeSec = at;
-    load();
+    resumeSec = at;
+    load(0);
     playerNote(vid, STEPPED);
     stepping = false;
   }
@@ -1419,13 +1455,14 @@ function renderPlayer(v, tok, type, id, q) {
   function arm() {
     clearTimeout(stallT); clearTimeout(watchdog);
     // Still spinning after 20 s (Real-Debrid is still making a phone version of a big file): offer the player app.
-    stallT = setTimeout(() => { if (!gone && !started && P.direct) { showMsg("This is taking a while. Real-Debrid is still preparing a phone version of this file. Open it in " + (isMac ? "IINA" : "VLC") + " instead, or pick another source."); msg.dataset.stall = "1"; } }, 20000);
+    stallT = setTimeout(() => { if (!gone && s.phase === "opening" && P.direct) { showMsg("This is taking a while. Real-Debrid is still preparing a phone version of this file. Open it in " + (isMac ? "IINA" : "VLC") + " instead, or pick another source."); msg.dataset.stall = "1"; } }, 20000);
     // Nothing loads within 25 s (the format can't play here, or the server never answers): try the next way.
     watchdog = setTimeout(() => { if (!gone && vid.readyState < 1) next(); }, 25000);
   }
   /** iPhone blocks autoplay until a tap: show the big Play button and hold the timers until it is tapped. */
   function needTap() {
-    if (gone || started) return;
+    if (gone || s.phase !== "opening") return;
+    did("needtap");
     clearTimeout(stallT); clearTimeout(watchdog);
     tapBtn.classList.remove("hidden");
   }
@@ -1436,13 +1473,14 @@ function renderPlayer(v, tok, type, id, q) {
       p.then(() => tapBtn.classList.add("hidden"), (e) => { if (e && e.name === "NotAllowedError") needTap(); });
     } else {
       // Older browsers return nothing: if it is still paused a moment later, ask for a tap.
-      setTimeout(() => { if (vid.paused && !started && !vid.error) needTap(); }, 1500);
+      setTimeout(() => { if (vid.paused && !vid.error) needTap(); }, 1500);
     }
   }
-  tapBtn.addEventListener("click", () => { tapBtn.classList.add("hidden"); arm(); tryPlay(); });
+  tapBtn.addEventListener("click", () => { did("tapped"); tapBtn.classList.add("hidden"); arm(); tryPlay(); });
   // Started another way (the video's own controls, Full screen): the timers start now too.
-  vid.addEventListener("play", () => { if (!tapBtn.classList.contains("hidden")) { tapBtn.classList.add("hidden"); arm(); } });
-  function load() {
+  vid.addEventListener("play", () => { if (!tapBtn.classList.contains("hidden")) { did("tapped"); tapBtn.classList.add("hidden"); arm(); } });
+  function load(i) {
+    did("load", { i });
     const c = P.cands[i];
     mon.restart(Date.now());
     arm();
@@ -1455,8 +1493,10 @@ function renderPlayer(v, tok, type, id, q) {
   function next() {
     if (gone) return;
     clearTimeout(watchdog);
-    if (i < P.cands.length - 1) { i++; resumed = false; load(); }
-    else if (started && SH.incomplete(vid.currentTime * 1000, expected())) broken(vid.currentTime * 1000);
+    if (s.phase === "switching") return;
+    if (s.i < P.cands.length - 1) load(s.i + 1);
+    // Every way failed, but one of them played: the file is cut off where the best one stopped.
+    else if (s.best > 0 && SH.incomplete(s.best * 1000, expected())) broken(s.best * 1000, s.best * 1000);
     else showMsg(BAD_FORMAT);
   }
   // Lengths: this file's, the title's runtime, and the one another device saved. A cut-off file must not
@@ -1466,13 +1506,13 @@ function renderPlayer(v, tok, type, id, q) {
   const vidDur = () => (isFinite(vid.duration) && vid.duration > 0 ? vid.duration * 1000 : 0);
   const expected = () => SH.expected(vidDur(), runtime, savedDur);
   const durMs = () => SH.progressDur(vidDur(), runtime, savedDur);
-  let resumeMs = 0, brokenDone = false;
+  let resumeMs = 0;
   /** This file stops for good at [atMs], far short of the title: flag it for the house and switch sources. */
-  function broken(atMs) {
-    if (brokenDone || gone) return;
-    brokenDone = true;
+  function broken(atMs, playedTo) {
+    if (s.phase === "switching" || gone) return;
+    did("switch");
     // Where it really stopped (not the end it may have jumped to). Never played here: keep the saved spot.
-    const at = Math.min(vid.currentTime * 1000, atMs);
+    const at = playedTo != null ? playedTo : Math.min(vid.currentTime * 1000, atMs);
     if (at > 5000) save(true, at);
     if (P.srcKey && P.tk) SH.mark(P.tk, P.srcKey, atMs);
     const spot = fmtTime(Math.max(at, resumeMs) / 1000);
@@ -1487,27 +1527,28 @@ function renderPlayer(v, tok, type, id, q) {
   const stallWatch = setInterval(() => {
     if (gone) { clearInterval(stallWatch); return; }
     const t = vid.currentTime;
-    if (!started || vid.paused || vid.ended || t !== lastT) { lastT = t; lastMove = Date.now(); return; }
-    if (Date.now() - lastMove < 45000 || vid.readyState >= 3 || brokenDone) return;
+    if (s.phase !== "playing" || vid.paused || vid.ended || t !== lastT) { lastT = t; lastMove = Date.now(); return; }
+    if (Date.now() - lastMove < 45000 || vid.readyState >= 3) return;
     if (SH.incomplete(t * 1000, expected())) { broken(t * 1000); return; }
-    brokenDone = true;
+    save(true); // where it stopped; it plays on by itself if the data comes back
+    did("stuck");
     const a = $("#plOther", v); if (a) a.href = P.back + (P.back.includes("?") ? "&" : "?") + "best=1";
     showMsg(`This source stopped loading at ${fmtTime(t)}. Pick another source. Jarvis resumes there.`);
+    msg.dataset.stall = "1";
   }, 5000);
   // The last point that played normally. When a file's data runs out, browsers can jump straight to the
   // header's end (3:29:00 for a file cut at 34:50) and fire "ended": that jump is a stop here, not the end.
-  let goodT = 0, seeking = false;
-  vid.addEventListener("seeking", () => { seeking = true; });
-  vid.addEventListener("seeked", () => { seeking = false; goodT = vid.currentTime; });
+  vid.addEventListener("seeking", () => did("seeking"));
+  vid.addEventListener("seeked", () => did("seeked", { t: vid.currentTime }));
   vid.addEventListener("timeupdate", () => {
     const t = vid.currentTime;
-    if (seeking || brokenDone) return;
-    if (t >= goodT && t - goodT <= 5) { goodT = t; return; }
-    // Jumped ahead with no seek: the data ran out at goodT.
-    if (t - goodT > 5 && SH.incomplete(goodT * 1000, expected())) broken(goodT * 1000);
+    const was = s.phase;
+    did("time", { t });
+    if (was === "stuck" && s.phase === "playing") msg.classList.add("hidden");
+    if (VP.jumped(s, t) && SH.incomplete(s.goodT * 1000, expected())) broken(s.goodT * 1000);
   });
   function save(sendTv, atMs) {
-    if (brokenDone && atMs == null) return; // the stop is saved; the player may sit at a false end now
+    if (!VP.savable(s) && atMs == null) return; // the stop is saved; the player may sit at a false end now
     const pos = atMs != null ? atMs : vid.currentTime * 1000, dur = durMs();
     if (!(pos > 5000) || !(dur > 0)) return;
     setPos(m, pos, dur);
@@ -1522,12 +1563,12 @@ function renderPlayer(v, tok, type, id, q) {
   vid.addEventListener("error", next);
   vid.addEventListener("loadeddata", () => {
     // Sound but no picture: the browser can't decode this video (HEVC in some browsers). Try the next way.
-    if (P.cands[i].kind !== "hls" && vid.videoWidth === 0 && vid.videoHeight === 0) { if (i < P.cands.length - 1) next(); else showMsg(BAD_FORMAT); }
+    if (P.cands[s.i].kind !== "hls" && vid.videoWidth === 0 && vid.videoHeight === 0) { if (s.i < P.cands.length - 1) next(); else showMsg(BAD_FORMAT); }
   });
   vid.addEventListener("loadedmetadata", () => {
     clearTimeout(watchdog);
-    if (resumed) return;
-    resumed = true;
+    if (s.resumed) return;
+    did("resumed");
     // After a quality step down: the same moment (the 1080p copy picks up where the 4K one was). Else where this
     // profile left off on any device (this browser, the cloud, the TV's list). Either way it is the resume point below.
     const stepAt = resumeSec; resumeSec = null;
@@ -1549,9 +1590,9 @@ function renderPlayer(v, tok, type, id, q) {
   });
   vid.addEventListener("pause", () => { if (!gone && !vid.ended) save(Date.now() - lastRelay > 5000); });
   vid.addEventListener("ended", () => {
-    if (brokenDone) return;
+    if (s.phase === "switching") return;
     // A jump to the end with no seek: the file stopped where it last played normally.
-    const t = vid.duration * 1000 - goodT * 1000 > 30000 ? goodT * 1000 : vid.currentTime * 1000;
+    const t = VP.endAt(s, vid.currentTime, vid.duration) * 1000;
     if (SH.incomplete(t, expected())) { broken(t); return; }
     save(true, t); // with the title's length: a cut-off end is not "watched"
   });
@@ -1583,7 +1624,7 @@ function renderPlayer(v, tok, type, id, q) {
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
     vid.pause(); vid.removeAttribute("src"); vid.load();
   };
-  load();
+  load(0);
 }
 
 // ---------- Person page ----------

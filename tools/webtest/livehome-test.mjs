@@ -86,6 +86,9 @@ const PROGS = [
   { title: 'Air Disasters', desc: 'Investigators piece together a crash.', cats: ['Documentary', 'Aviation'] },
   { title: 'Gold Rush', cats: ['Reality'] },
   { title: 'Battlebots', cats: ['Competition'] },
+  { title: 'Seinfeld', cats: ['Sitcom', 'Comedy'] },
+  { title: 'Bill Burr: Stand-Up Special' },
+  { title: 'The King of Comedy', cats: ['Movie', 'Drama'] },
 ];
 
 const out = { catalog: LH.CATALOG.trim().split('\n'), identify: [], programmes: [], snapshots: {} };
@@ -103,7 +106,7 @@ for (const [n, g] of IDENT) {
 }
 for (const p of PROGS) {
   const g = LH.gameOf(p), t = LH.topics(p);
-  out.programmes.push({ p, game: g ? `${g.league}: ${g.away}${g.home ? ' | ' + g.home : ''}` : null, topics: ['docs', 'military', 'airforce', 'tech'].filter((k) => t[k]).join(',') });
+  out.programmes.push({ p, game: g ? `${g.league}: ${g.away}${g.home ? ' | ' + g.home : ''}` : null, topics: ['docs', 'military', 'airforce', 'tech', 'comedy'].filter((k) => t[k]).join(',') });
 }
 
 // ---------------------------------------------------------------- the fixture

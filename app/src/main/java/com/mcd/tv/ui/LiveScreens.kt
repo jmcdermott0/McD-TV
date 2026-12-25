@@ -273,6 +273,8 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
     LaunchedEffect(index) {
         val url = M3u.guideUrl
         if (url.isNotBlank()) {
+            // The guide saved on this TV shows at once; a stick needs minutes to download and read a new one.
+            if (LiveSession.guide.isEmpty()) Epg.saved(url, index.source).let { if (it.isNotEmpty()) LiveSession.guide = GuideExtra.withCached(it, index.source) }
             for (attempt in 0..2) {
                 if (attempt > 0) delay(91_000)
                 val g = Epg.load(url, index.source)

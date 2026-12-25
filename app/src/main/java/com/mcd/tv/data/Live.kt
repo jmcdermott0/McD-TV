@@ -197,7 +197,7 @@ object M3u {
         return if (stored.startsWith("RELAY@") && now - at in 0 until ROUTE_TTL_MS) Route.RELAY else Route.DIRECT
     }
 
-    private fun xtreamOf(url: String): Xtream? = runCatching {
+    internal fun xtreamOf(url: String): Xtream? = runCatching {
         val u = java.net.URI(url.trim())
         val path = u.path.orEmpty()
         if (!path.endsWith("get.php")) return null

@@ -103,7 +103,7 @@ class LiveHomeTest {
             val want = if (c.isNull("game")) null else c.getString("game")
             if (game != want) bad.add("${p.title}: game $game, want $want")
             val t = LiveHome.topics(p)
-            val topics = listOfNotNull("docs".takeIf { t.docs }, "military".takeIf { t.military }, "airforce".takeIf { t.airforce }, "tech".takeIf { t.tech }).joinToString(",")
+            val topics = listOfNotNull("docs".takeIf { t.docs }, "military".takeIf { t.military }, "airforce".takeIf { t.airforce }, "tech".takeIf { t.tech }, "comedy".takeIf { t.comedy }).joinToString(",")
             if (topics != c.getString("topics")) bad.add("${p.title}: topics $topics, want ${c.getString("topics")}")
         }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
