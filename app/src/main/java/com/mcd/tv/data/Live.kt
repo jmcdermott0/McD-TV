@@ -334,6 +334,7 @@ object M3u {
         for (ua in uas) {
             val (code, body) = runCatching { get.get(api, ua) }.getOrElse { 0 to null }
             if (body == null) { if (code != 0) onCode(code); continue }
+            if (HomeBlock.reason(body).isNotEmpty()) { onDiag(HomeBlock.ATT); return null }
             val info = runCatching { JSONObject(body).optJSONObject("user_info") }.getOrNull() ?: continue
             if (info.optInt("auth", 1) == 0) throw Exception("The provider rejected the username or password in your playlist link.")
             val status = info.optString("status")
@@ -491,6 +492,7 @@ object M3u {
                     s != null && s.entries > 0 && s.vodSkipped == s.entries ->
                         "All ${s.entries} entries in it were movies or series, which Live TV does not show. " +
                             "The link may now point at a video-on-demand playlist instead of the live one."
+                    xtreamDiag == HomeBlock.ATT -> xtreamDiag
                     xtreamDiag.isNotBlank() -> "Provider check: $xtreamDiag."
                     s != null && s.html ->
                         "It returned a web page instead of a playlist. The provider may be blocking this app or the link may have changed."

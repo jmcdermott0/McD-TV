@@ -280,6 +280,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                 val g = Epg.load(url, index.source)
                 if (g.isNotEmpty()) LiveSession.guide = GuideExtra.withCached(g, index.source)
                 // Refused, or a web page instead of a guide: the effect below reads it channel by channel.
+                LiveSession.homeBlocked = Epg.lastError.contains(com.mcd.tv.data.HomeBlock.ATT)
                 LiveSession.guideLoad = if (Epg.failing(url, index.source)) LiveSession.GuideLoad.RELAY else LiveSession.GuideLoad.DONE
                 if (LiveSession.guideLoad == LiveSession.GuideLoad.DONE) break
             }
@@ -1072,7 +1073,7 @@ private fun LiveChannelListRow(
                     val msg = when {
                         next != null -> "Starts ${guideTime(next.start)}"
                         guide.isEmpty() && LiveSession.guideLoad != LiveSession.GuideLoad.DONE -> "Guide loading…"
-                        guide.isEmpty() -> "Your provider sent no guide"
+                        guide.isEmpty() -> if (LiveSession.homeBlocked) "Guide blocked by AT&T internet security" else "Your provider sent no guide"
                         else -> "No guide info for this channel"
                     }
                     Text(msg, color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)

@@ -66,6 +66,13 @@ class GuideRelayTest {
         assertEquals(2, asked.get())
     }
 
+    @Test fun aBlockByTheHomeInternetIsNamed() {
+        val att = "<!doctype html><script>var url=\"https://myhomenetwork.att.com\";var reason=[\"phishing\"];</script>url+\"/networkprotected/index.html"
+        assertEquals(HomeBlock.ATT, HomeBlock.reason(att))
+        assertEquals("", HomeBlock.reason("<html>403 Forbidden</html>"))
+        assertEquals("", HomeBlock.reason("""{"user_info":{"auth":1}}"""))
+    }
+
     @Test fun theRelayThatAnsweredLastIsAskedFirstAndNoneIsDropped() {
         Prefs.putJson("iptv_relay_last", Endpoints.IPTV_RELAYS[1])
         assertEquals(Endpoints.IPTV_RELAYS.reversed(), M3u.relays())

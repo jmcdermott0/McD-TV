@@ -92,9 +92,13 @@ internal object GuideRelay {
             if (n == 1 && out.isEmpty() && lists.all { it.second == null }) break
             if (out.isNotEmpty()) onPart(HashMap(out))
         }
+        GuideDiag.provider(GuideTry(now(), 0, "relay", http = if (out.isEmpty()) lastCode else 200, programmes = out.values.sumOf { it.size }, channels = out.size,
+            error = if (out.isEmpty() && todo.isNotEmpty()) "the relay got no guide from the provider either" else ""))
         out
     }
 
+    @Volatile private var lastCode = 0
+
     private fun ask(url: String): String? =
-        M3u.openApi(url, M3u.Route.RELAY, M3u.userAgent, "&window=1").second?.bufferedReader()?.use { it.readText() }
+        M3u.openApi(url, M3u.Route.RELAY, M3u.userAgent, "&window=1").also { lastCode = it.first }.second?.bufferedReader()?.use { it.readText() }
 }

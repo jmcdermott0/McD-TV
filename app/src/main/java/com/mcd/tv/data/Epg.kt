@@ -270,10 +270,18 @@ object Epg {
                 val conn = c ?: continue
                 if (tried.http !in 200..299) { if (n < agents.lastIndex) continue else return emptyMap() }
                 val raw = BufferedInputStream(Counting(conn.inputStream, tried), 64 * 1024)
-                raw.mark(4)
+                raw.mark(4096)
                 val b0 = raw.read()
                 val b1 = raw.read()
                 raw.reset()
+                // A web page: does it say that the home's own internet service blocked the address?
+                if (b0 == '<'.code) {
+                    val head = ByteArray(2048)
+                    var n0 = 0
+                    while (n0 < head.size) { val r = raw.read(head, n0, head.size - n0); if (r < 0) break; n0 += r }
+                    raw.reset()
+                    HomeBlock.reason(String(head, 0, n0)).takeIf { it.isNotEmpty() }?.let { tried.error = it; return emptyMap() }
+                }
                 if (b0 < 0) { tried.error = "empty answer"; if (n < agents.lastIndex) continue else return emptyMap() }
                 val input: InputStream = if (b0 == 0x1f && b1 == 0x8b) BufferedInputStream(GZIPInputStream(raw, 64 * 1024), 64 * 1024) else raw
                 tried.error = ""
