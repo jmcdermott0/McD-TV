@@ -38,6 +38,7 @@ object ResumeCloud {
     private const val ENDPOINT = Endpoints.RELAY + "/resume"
     /** While playing, one save per title every 2 minutes; stopping or pausing the player sends at once. */
     private const val PUSH_EVERY_MS = 2 * 60_000L
+    private val RETRY_MS = listOf(5_000L, 30_000L, 180_000L)
     private const val PULL_EVERY_MS = 20_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -89,14 +90,22 @@ object ResumeCloud {
             val wait = if (now || since >= PUSH_EVERY_MS) 0L else PUSH_EVERY_MS - since
             pending[k] = scope.launch {
                 if (wait > 0) delay(wait)
-                synchronized(lock) { lastPush[k] = System.currentTimeMillis(); pending.remove(k) }
-                runCatching { push(profile, entry) }
+                val me = coroutineContext[Job]
+                synchronized(lock) { lastPush[k] = System.currentTimeMillis() }
+                // The save when the player stops is the last one for this title: a failed send is tried again. A newer
+                // save for the title cancels this job, so an old position never goes out after a new one.
+                for (pause in RETRY_MS + 0L) {
+                    if (runCatching { push(profile, entry) }.getOrDefault(false) || pause == 0L) break
+                    delay(pause)
+                }
+                synchronized(lock) { if (pending[k] === me) pending.remove(k) }
             }
         }
     }
 
-    private fun push(profile: String, e: HistoryEntry) {
-        val key = houseKey() ?: return
+    /** True when the relay answered (saved, or it has a newer one) or there is nothing to send to. */
+    private fun push(profile: String, e: HistoryEntry): Boolean {
+        val key = houseKey() ?: return true
         val m = e.meta
         val body = JSONObject()
             .put("type", m.type).put("id", m.tmdbId).put("name", m.name)
@@ -116,7 +125,7 @@ object ResumeCloud {
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
             c.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-            c.responseCode // 200 saved or already newer; anything else: the next save tries again
+            return c.responseCode in 200..299 // saved, or the relay has a newer one
         } finally {
             c.disconnect()
         }

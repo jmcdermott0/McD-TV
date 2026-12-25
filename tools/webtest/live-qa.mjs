@@ -44,9 +44,10 @@ function provider(L, u) {
   return { body: '{}' };
 }
 /** A browser on [L]. [app]: the provider refuses browsers and the relay answers, as on J's phone. */
-async function phone(L, { app = false, profile = 'p1', init = {}, ls = {}, hash = '#/live', mobile = true } = {}) {
+async function phone(L, { app = false, profile = 'p1', init = {}, ls = {}, hash = '#/live', mobile = true, clock = 0 } = {}) {
   const ctx = await chrome.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: mobile, serviceWorkers: 'block', permissions: [] });
   mine.getStore()?.push(ctx);
+  if (clock) await ctx.clock.install({ time: clock });
   const errors = [];
   await ctx.route('**/*', async (r) => {
     const u = new URL(r.request().url()), h = u.hostname;
@@ -54,6 +55,7 @@ async function phone(L, { app = false, profile = 'p1', init = {}, ls = {}, hash 
     const own = h === '127.0.0.1' && !/player_api\.php|get\.php|^\/live\/|^\/qf\//.test(u.pathname);
     if (own) return r.continue().catch(() => {}); // the app itself: a phone keeps it (service worker)
     if (!L.net) return r.abort('internetdisconnected').catch(() => {});
+    if (h === 'site.api.espn.com' && L.espn) return send({ type: 'application/json', body: JSON.stringify({ events: u.pathname.includes('/nfl/') ? L.espn() : [] }) });
     if (h === 'cdn.jsdelivr.net' && u.pathname.includes('/hls.js@')) return send({ type: 'application/javascript', body: HLS });
     if (u.pathname.endsWith('/iptv') && u.searchParams.get('u')) {
       L.relayHits++;
@@ -322,6 +324,51 @@ it('page', '25,000 channels: search answers within a second', async () => {
   const many = Array.from({ length: 24990 }, (_, i) => [1000 + i, `US| FILLER ${1000 + i}`, 3]), x = await phone(lab({ channels: [...CHANNELS, ...many] }), { app: true }); if (!(await ready(x.p, 40000))) return false; await sleep(3000);
   const ms = await x.p.evaluate(async () => { const q = document.querySelector('#lvQ'); q.value = 'espn'; const t = performance.now(); q.dispatchEvent(new Event('input')); while (!/ESPN/.test(document.querySelector('#lvGrid .lv-row b')?.textContent || '') || document.querySelectorAll('#lvGrid .lv-row').length !== 1) { if (performance.now() - t > 5000) break; await new Promise((r) => setTimeout(r, 20)); } return performance.now() - t; });
   return ms < 1000;
+});
+
+// Games: scores that keep up, and the banner on Home. The clock is Christmas Day 2026, in the NFL season.
+const NOON = Date.parse('2026-12-25T18:00:00Z');
+const nfl = (state, detail, start, away, home, cast = 'ESPN') => {
+  const side = (homeAway, [location, name, abbreviation, score]) => ({ homeAway, score: String(score), team: { displayName: location + ' ' + name, shortDisplayName: name, name, location, abbreviation } });
+  return { id: abbr(away, home), date: new Date(start).toISOString(), status: { type: { state, shortDetail: detail } }, competitions: [{ competitors: [side('home', home), side('away', away)], broadcasts: [{ names: [cast] }] }] };
+};
+const abbr = (a, b) => '9' + a[2].charCodeAt(0) + b[2].charCodeAt(0);
+const EAGLES = (s) => ['Philadelphia', 'Eagles', 'PHI', s], COWBOYS = (s) => ['Dallas', 'Cowboys', 'DAL', s];
+const bannerOn = (p) => p.evaluate(() => { const r = document.querySelector('#row-game'); return r && !r.classList.contains('hidden') ? r.innerText.replace(/\s+/g, ' ') : ''; });
+it('games', 'a score changes by itself while the league is open', async () => {
+  let s = 7; const x = await phone(lab({ espn: () => [nfl('in', 'Q2 5:00', NOON - 36e5, EAGLES(s), COWBOYS(3))] }), { clock: NOON });
+  if (!(await ready(x.p))) return false; await sec(x.p, 'NFL'); if (!(await until(async () => /Eagles\s+7/.test(await text(x.p))))) return false;
+  s = 14; await x.ctx.clock.runFor(63000); return !!(await until(async () => /Eagles\s+14/.test(await text(x.p))));
+});
+it('games', 'a refresh of the scores never replaces a search', async () => {
+  const x = await phone(lab({ espn: () => [nfl('in', 'Q2 5:00', NOON - 36e5, EAGLES(7), COWBOYS(3))] }), { clock: NOON });
+  if (!(await ready(x.p))) return false; await sec(x.p, 'NFL'); await until(async () => /Eagles/.test(await text(x.p)));
+  await x.p.fill('#lvQ', 'cnn'); await x.ctx.clock.runFor(1000); await x.ctx.clock.runFor(63000); await sleep(500); return (await rows(x.p)).join() === 'CNN HD' || /CNN/.test((await rows(x.p)).join());
+});
+it('games', 'a channel that only names the teams by their short names is found', async () => {
+  const x = await phone(lab({ channels: [...CHANNELS, [50, 'NFL 03: PHI @ DAL', 1], [51, 'NFL 04: PHI @ NYG', 1]], espn: () => [nfl('in', 'Q2 5:00', NOON - 36e5, EAGLES(7), COWBOYS(3))] }), { clock: NOON });
+  if (!(await ready(x.p))) return false; await sec(x.p, 'NFL'); await x.p.locator('.gm-main').first().click();
+  const got = await until(async () => { const a = await x.p.$$eval('.gm-chans .lv-row .lv-nm b', (r) => r.map((e) => e.textContent)); return a.length && a; }); return /DAL/.test(got[0]) && !got.some((n) => /NYG/.test(n));
+});
+it('games', 'a favorite team playing now is on Home, and a tap plays it', async () => {
+  const x = await phone(lab({ espn: () => [nfl('in', 'Q3 8:42', NOON - 36e5, EAGLES(24), COWBOYS(17))] }), { clock: NOON, hash: '#/' });
+  const t = await until(async () => bannerOn(x.p), 12000); if (!/LIVE.*Eagles vs Cowboys.*24.*17.*Q3 8:42/i.test(t || '')) return false;
+  await x.p.locator('#row-game button').click(); return !!(await until(async () => /ESPN/.test(await heading(x.p))));
+});
+it('games', 'the banner on Home follows the score', async () => {
+  let s = 24; const x = await phone(lab({ espn: () => [nfl('in', 'Q3 8:42', NOON - 36e5, EAGLES(s), COWBOYS(17))] }), { clock: NOON, hash: '#/' });
+  if (!(await until(async () => /24/.test(await bannerOn(x.p)), 12000))) return false; s = 31; await x.ctx.clock.runFor(61000); await x.ctx.clock.runFor(61000); return !!(await until(async () => /31/.test(await bannerOn(x.p))));
+});
+it('games', 'a game that starts in 12 minutes says so; one in two hours is not shown', async () => {
+  const at = (min) => lab({ espn: () => [nfl('pre', '', NOON + min * 6e4, EAGLES(''), COWBOYS(''))] });
+  const a = await phone(at(12), { clock: NOON, hash: '#/' }), b = await phone(at(120), { clock: NOON, hash: '#/' });
+  return /SOON.*Starts in 1[12] min/i.test((await until(async () => bannerOn(a.p), 12000)) || '') && !(await bannerOn(b.p));
+});
+it('games', 'no banner for other teams, a game no channel carries, or the Kids profile', async () => {
+  const other = await phone(lab({ espn: () => [nfl('in', 'Q1', NOON - 6e5, ['New York', 'Giants', 'NYG', 0], COWBOYS(3))] }), { clock: NOON, hash: '#/' });
+  const none = await phone(lab({ espn: () => [nfl('in', 'Q1', NOON - 6e5, EAGLES(0), COWBOYS(3), 'Paramount+')] }), { clock: NOON, hash: '#/' });
+  const kids = await phone(lab({ espn: () => [nfl('in', 'Q1', NOON - 6e5, EAGLES(0), COWBOYS(3))] }), { clock: NOON, hash: '#/', profile: 'p3' });
+  await sleep(5000); return !(await bannerOn(other.p)) && !(await bannerOn(none.p)) && !(await bannerOn(kids.p)) && ![...other.errors, ...none.errors, ...kids.errors].length;
 });
 
 // ---------------------------------------------------------------- run

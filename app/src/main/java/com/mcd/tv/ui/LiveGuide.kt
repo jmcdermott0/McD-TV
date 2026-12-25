@@ -123,8 +123,14 @@ internal fun MyGuidePane(
         }.sortedWith(compareByDescending<SoonShow> { if (it.match >= 0.5) 1 else 0 }.thenBy { it.p.start }).take(16)
     }
 
+    // Channel numbers: a channel's place in this profile's guide. A filter does not change them.
+    val numbers = remember(items) { items.withIndex().associate { (n, i) -> i to n + 1 } }
+    // The channel under the focus, for the muted preview; none while focus is on the buttons or the menu.
+    var watching by remember { mutableStateOf<Channel?>(null) }
+    val preview = remember { GuideVideo.enabled() }
+
     Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
-        GuidePreview(focused, now)
+        GuidePreview(focused, now, if (preview) ({ m -> GuidePreviewVideo(watching, m) }) else null)
         val mine = rows.count { (_, b) -> b.any { it.match >= 0.5 } }
         LazyRow(Modifier.padding(top = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             item { ActionButton("All my channels  ${rows.size}", { onlyMine = false; group = "" }, primary = !onlyMine && group.isEmpty()) }
@@ -165,6 +171,7 @@ internal fun MyGuidePane(
                             val ch = index.channels[i]
                             val name = index.names[i]
                             GuideRow(
+                                number = numbers[i] ?: (pos + 1),
                                 name = name,
                                 favorite = ch.url in favSet,
                                 blocks = blocks,
@@ -178,8 +185,10 @@ internal fun MyGuidePane(
                                     if (b != null) {
                                         val next = b.p?.let { cur -> listings[i].orEmpty().firstOrNull { it.start >= cur.end - 60_000L && it.start > cur.start } }
                                         focused = FocusedShow(ch, name, b.p, b.match, next)
+                                        watching = ch
                                         onFocusChannel(ch, name)
                                     } else {
+                                        watching = null
                                         onFocusChannel(null, "")
                                     }
                                 },
@@ -236,6 +245,7 @@ private fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
 
 @Composable
 private fun GuideRow(
+    number: Int,
     name: String,
     favorite: Boolean,
     blocks: List<GuideBlock>,
@@ -253,6 +263,7 @@ private fun GuideRow(
                 .background(McdColors.Card).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text("$number", style = hudDisplayStyle(12.sp, McdColors.Muted, 0.sp), maxLines = 1, modifier = Modifier.width(24.dp))
             Text(
                 name, style = hudDisplayStyle(15.sp, McdColors.White, 0.3.sp), lineHeight = 16.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
@@ -392,9 +403,10 @@ private fun LiveTag() {
  * with what comes next.
  */
 @Composable
-private fun GuidePreview(f: FocusedShow?, now: Long) {
+private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifier) -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(
-        Modifier.fillMaxWidth().height(112.dp).clip(HudShapeSmall).background(McdColors.Card)
+        Modifier.weight(1f).fillMaxHeight().clip(HudShapeSmall).background(McdColors.Card)
             .border(1.dp, McdColors.Line.copy(alpha = 0.6f), HudShapeSmall).padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         if (f == null) {
@@ -455,6 +467,8 @@ private fun GuidePreview(f: FocusedShow?, now: Long) {
                 }
             }
         }
+    }
+    if (video != null) video(Modifier.fillMaxHeight().width(199.dp).clip(HudShapeSmall))
     }
 }
 

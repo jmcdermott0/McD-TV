@@ -38,7 +38,8 @@ fun QaGalleryScreen(page: Int = 1) {
                 SAMPLE_SOURCES.forEach { name -> SourceRow(sample(name), onClick = {}) }
             }
             2 -> QaGalleryPage2(Modifier.fillMaxWidth())
-            else -> QaGalleryPage3()
+            3 -> QaGalleryPage3()
+            else -> MultiviewPanelSample()
         }
     }
 }

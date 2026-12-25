@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +54,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -79,6 +80,7 @@ import com.mcd.tv.data.Channel
 import com.mcd.tv.data.LiveIndex
 import com.mcd.tv.data.LiveOrganizer
 import com.mcd.tv.data.M3u
+import com.mcd.tv.data.MultiviewGrid
 import com.mcd.tv.data.Prefs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -90,27 +92,32 @@ import org.json.JSONObject
 //
 // Flow: pick a layout, fill each tile from the channel chooser (Favorites, Recent, Search, sections, All), Start.
 // While watching: arrows move between tiles, OK makes the focused tile the audio source, hold OK or Menu opens
-// tile options (swap channel, full screen, layout). Back leaves multiview and releases every player.
+// the side panel (sound, full screen, channel, layout, quick picks) with the tiles still playing beside it. Back
+// leaves multiview and releases every player. Layouts and the stream limit: data/MultiviewGrid.kt.
 // One ExoPlayer per tile; only the audio tile has volume. Muted tiles ask HLS for smaller variants so a
 // Fire TV Stick has a chance of decoding several streams.
 
 private const val PREF_LAST = "multiview_last"
-private const val MAX_TILES = 4
+private const val MAX_TILES = MultiviewGrid.MAX_TILES
 
-/** Last setup: layout (1, 2 or 4) and one stream URL per tile ("" = empty). */
+/** A tile that takes over a stream waits this long, so the provider has seen the other one close. */
+private const val HANDOVER_MS = 700L
+private val PanelWidth = 300.dp
+
+/** Last setup: layout (MultiviewGrid) and one stream URL per tile ("" = empty). */
 private class MultiviewSetup(val layout: Int, val urls: List<String>)
 
 private fun loadLastSetup(): MultiviewSetup? = runCatching {
     val raw = Prefs.json(PREF_LAST)
     if (raw.isBlank()) return@runCatching null
     val o = JSONObject(raw)
-    val layout = o.optInt("layout", 4).let { if (it == 1 || it == 2) it else 4 }
+    val layout = MultiviewGrid.known(o.optInt("layout", 4))
     val a = o.optJSONArray("urls") ?: JSONArray()
     MultiviewSetup(layout, List(MAX_TILES) { i -> if (i < a.length()) a.optString(i, "") else "" })
 }.getOrNull()
 
 private fun saveLastSetup(layout: Int, slots: List<String?>) {
-    if (slots.take(layout).all { it.isNullOrBlank() }) return
+    if (slots.take(MultiviewGrid.tiles(layout)).all { it.isNullOrBlank() }) return
     val a = JSONArray()
     for (i in 0 until MAX_TILES) a.put(slots.getOrNull(i) ?: "")
     val o = JSONObject().put("layout", layout).put("urls", a)
@@ -185,19 +192,27 @@ private fun Multiview(nav: Nav, index: LiveIndex) {
     var overlay by remember { mutableStateOf(false) }
     /** Setup tile the chooser was opened from, so focus goes back to it. */
     var lastEdited by remember { mutableStateOf<Int?>(null) }
+    /** The layout to go back to when a tile was sent full screen from the panel. */
+    var beforeFull by remember { mutableStateOf<Int?>(null) }
+    /** Channels in the order they were last asked for, newest first: with fewer streams than tiles, these play. */
+    var recent by remember { mutableStateOf(listOf<String>()) }
+    val hear: (Int) -> Unit = { i ->
+        audio = i
+        slots[i]?.let { u -> recent = listOf(u) + (recent - u) }
+    }
 
     // Last multiview, keeping only channels still in the playlist.
     val last = remember(index) {
         loadLastSetup()?.let { s ->
             val urls = s.urls.map { u -> if (u.isNotBlank() && index.indexOf(u) >= 0) u else "" }
-            if (urls.take(s.layout).any { it.isNotBlank() }) MultiviewSetup(s.layout, urls) else null
+            if (urls.take(MultiviewGrid.tiles(s.layout)).any { it.isNotBlank() }) MultiviewSetup(s.layout, urls) else null
         }
     }
 
     val start: () -> Unit = {
-        val first = (0 until layout).firstOrNull { !slots[it].isNullOrBlank() } ?: 0
+        val first = (0 until MultiviewGrid.tiles(layout)).firstOrNull { !slots[it].isNullOrBlank() } ?: 0
         selected = first
-        audio = first
+        hear(first)
         overlay = false
         playing = true
     }
@@ -211,14 +226,26 @@ private fun Multiview(nav: Nav, index: LiveIndex) {
     }
     val setLayout: (Int) -> Unit = { n ->
         layout = n
-        if (selected >= n) selected = 0
-        if (audio >= n) audio = selected
+        beforeFull = null
+        if (selected >= MultiviewGrid.tiles(n)) selected = 0
+        if (audio >= MultiviewGrid.tiles(n)) hear(selected)
     }
     val pick: (Int, String?) -> Unit = { slot, url ->
         // The same channel in two tiles would open two connections: move it instead.
         if (url != null) for (i in 0 until MAX_TILES) if (i != slot && slots[i] == url) slots[i] = null
         slots[slot] = url
-        if (playing) selected = slot
+        if (playing) {
+            selected = slot
+            val heard = slots[audio]
+            when {
+                // The channel just picked is the one to watch: it gets the sound when it is the only stream allowed,
+                // else a stream next to the one with the sound.
+                url != null && (heard == null || M3u.maxConnections == 1) -> hear(slot)
+                url != null -> recent = listOfNotNull(heard, url) + (recent - setOf(heard, url).filterNotNull().toSet())
+                // The tile with the sound was emptied: the first one left has it.
+                heard == null -> (0 until MultiviewGrid.tiles(layout)).firstOrNull { !slots[it].isNullOrBlank() }?.let(hear)
+            }
+        }
         chooserSlot = null
     }
 
@@ -228,8 +255,10 @@ private fun Multiview(nav: Nav, index: LiveIndex) {
         if (playing) saveLastSetup(layout, slots.toList())
     }
 
-    BackHandler(enabled = chooserSlot != null || overlay) {
-        if (chooserSlot != null) chooserSlot = null else overlay = false
+    BackHandler(enabled = chooserSlot != null || overlay || (playing && beforeFull != null)) {
+        if (chooserSlot != null) chooserSlot = null
+        else if (overlay) overlay = false
+        else beforeFull?.let { layout = it; beforeFull = null } // from full screen back to the tiles
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -241,30 +270,48 @@ private fun Multiview(nav: Nav, index: LiveIndex) {
                 selected = selected,
                 audio = audio,
                 blocked = overlay || chooserSlot != null,
+                panel = overlay && chooserSlot == null,
+                recent = recent,
                 onSelect = { selected = it },
                 onOk = { i ->
-                    if (slots[i].isNullOrBlank()) { chooserSlot = i } else { audio = i }
+                    if (slots[i].isNullOrBlank()) { chooserSlot = i } else { hear(i) }
                 },
                 onOptions = { overlay = true },
             )
             if (overlay && chooserSlot == null) {
-                val url = slots.getOrNull(selected)
-                TileOptions(
-                    title = url?.let { u -> index.indexOf(u).takeIf { it >= 0 }?.let { index.names[it] } } ?: "Empty tile",
-                    hasChannel = url != null,
+                TilePanel(
+                    index = index,
+                    slot = selected,
+                    slots = slots,
                     layout = layout,
-                    onSwap = { overlay = false; chooserSlot = selected },
+                    hasSound = audio == selected,
+                    onSound = { hear(selected); overlay = false },
+                    onChannel = { chooserSlot = selected },
+                    onQuick = { u -> pick(selected, u); overlay = false },
+                    onRemove = { pick(selected, null); overlay = false },
                     onFullScreen = {
-                        // Move this channel into tile 1 (the others keep their places for going back to 2 or 4).
+                        // Move this channel into tile 1 (the others keep their places); Back brings the tiles back.
                         val s = selected
                         if (s != 0) {
                             val tmp = slots[0]
                             slots[0] = slots[s]
                             slots[s] = tmp
                         }
+                        val was = layout
                         layout = 1
+                        beforeFull = was
                         selected = 0
-                        audio = 0
+                        hear(0)
+                        overlay = false
+                    },
+                    onSwap = { other ->
+                        val s = selected
+                        val tmp = slots[other]
+                        slots[other] = slots[s]
+                        slots[s] = tmp
+                        // The sound stays with its channel.
+                        if (audio == s) audio = other else if (audio == other) audio = s
+                        selected = other
                         overlay = false
                     },
                     onLayout = { n -> setLayout(n); overlay = false },
@@ -318,10 +365,10 @@ private fun MultiviewSetupPage(
     val slotFocus = remember { List(MAX_TILES) { FocusRequester() } }
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        val back = focusSlot != null && focusSlot < layout && runCatching { slotFocus[focusSlot].requestFocus() }.isSuccess
+        val back = focusSlot != null && focusSlot < MultiviewGrid.tiles(layout) && runCatching { slotFocus[focusSlot].requestFocus() }.isSuccess
         if (!back) runCatching { firstFocus.requestFocus() }
     }
-    val filled = (0 until layout).count { !slots[it].isNullOrBlank() }
+    val filled = (0 until MultiviewGrid.tiles(layout)).count { !slots[it].isNullOrBlank() }
     Column(Modifier.fillMaxSize().hudBackground().padding(horizontal = 48.dp, vertical = 28.dp)) {
         MultiviewHeader()
         Spacer(Modifier.height(14.dp))
@@ -329,7 +376,7 @@ private fun MultiviewSetupPage(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ActionButton("Resume last multiview", onResume, Modifier.focusRequester(firstFocus), primary = true)
                 Spacer(Modifier.width(14.dp))
-                val names = last.urls.take(last.layout).filter { it.isNotBlank() }.map { index.names[index.indexOf(it)] }
+                val names = last.urls.take(MultiviewGrid.tiles(last.layout)).filter { it.isNotBlank() }.map { index.names[index.indexOf(it)] }
                 Text(
                     names.joinToString("  •  "),
                     color = McdColors.Muted,
@@ -350,6 +397,7 @@ private fun MultiviewSetupPage(
             )
             ActionButton("2 side by side", { onLayout(2) }, primary = layout == 2)
             ActionButton("4 in a grid", { onLayout(4) }, primary = layout == 4)
+            ActionButton("1 big, 3 small", { onLayout(MultiviewGrid.BIG) }, primary = layout == MultiviewGrid.BIG)
         }
         Spacer(Modifier.height(16.dp))
         Text("CHANNELS", style = hudLabelStyle(12.sp))
@@ -422,6 +470,12 @@ private fun SetupTiles(
             tile(0, Modifier.weight(1f).aspectRatio(16f / 9f))
             tile(1, Modifier.weight(1f).aspectRatio(16f / 9f))
         }
+        MultiviewGrid.BIG -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+            tile(0, Modifier.weight(2f).aspectRatio(16f / 9f))
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                for (i in 1..3) tile(i, Modifier.weight(1f).fillMaxWidth())
+            }
+        }
         else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 tile(0, Modifier.weight(1f).fillMaxHeight())
@@ -480,40 +534,11 @@ private fun SetupTile(index: LiveIndex, slot: Int, url: String?, onClick: () -> 
 
 // ============================== Playback ==============================
 
-/** Where tile [i] goes for [layout] inside a [w] x [h] area: x, y, width, height. */
-private fun tileRect(i: Int, layout: Int, w: Dp, h: Dp, gap: Dp): List<Dp> = when (layout) {
-    1 -> listOf(0.dp, 0.dp, w, h)
-    2 -> {
-        val tw = (w - gap) / 2
-        val th = (tw * 9f / 16f).coerceAtMost(h)
-        listOf(if (i == 0) 0.dp else tw + gap, (h - th) / 2, tw, th)
-    }
-    else -> {
-        val tw = (w - gap) / 2
-        val th = (h - gap) / 2
-        listOf(if (i % 2 == 0) 0.dp else tw + gap, if (i / 2 == 0) 0.dp else th + gap, tw, th)
-    }
-}
-
-/** Next selected tile after an arrow press. */
-private fun moveTile(sel: Int, layout: Int, k: Key): Int = when (layout) {
-    2 -> when (k) {
-        Key.DirectionLeft -> 0
-        Key.DirectionRight -> 1
-        else -> sel
-    }
-    4 -> {
-        val r = sel / 2
-        val c = sel % 2
-        when (k) {
-            Key.DirectionLeft -> r * 2
-            Key.DirectionRight -> r * 2 + 1
-            Key.DirectionUp -> c
-            Key.DirectionDown -> 2 + c
-            else -> sel
-        }
-    }
-    else -> 0
+private fun dirOf(k: Key): MultiviewGrid.Dir = when (k) {
+    Key.DirectionLeft -> MultiviewGrid.Dir.LEFT
+    Key.DirectionRight -> MultiviewGrid.Dir.RIGHT
+    Key.DirectionUp -> MultiviewGrid.Dir.UP
+    else -> MultiviewGrid.Dir.DOWN
 }
 
 @Composable
@@ -524,6 +549,8 @@ private fun MultiviewPlayback(
     selected: Int,
     audio: Int,
     blocked: Boolean,
+    panel: Boolean,
+    recent: List<String>,
     onSelect: (Int) -> Unit,
     onOk: (Int) -> Unit,
     onOptions: () -> Unit,
@@ -554,7 +581,7 @@ private fun MultiviewPlayback(
                 when (e.key) {
                     Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown -> {
                         if (e.type == KeyEventType.KeyDown) {
-                            val n = moveTile(selected, layout, e.key)
+                            val n = MultiviewGrid.move(selected, layout, dirOf(e.key))
                             if (n != selected) onSelect(n)
                         }
                         true
@@ -584,23 +611,30 @@ private fun MultiviewPlayback(
             .focusRequester(gridFocus)
             .focusable(),
     ) {
-        val w = maxWidth
+        // The options panel sits beside the tiles, so they stay in view while it is open.
+        val w = if (panel) maxWidth - PanelWidth else maxWidth
         val h = maxHeight
         val gap = if (layout == 1) 0.dp else 6.dp
-        val tiles = (0 until layout).count { !slots.getOrNull(it).isNullOrEmpty() }
-        for (i in 0 until layout) {
+        val shown = (0 until MultiviewGrid.tiles(layout)).mapNotNull { i -> slots.getOrNull(i)?.takeIf { it.isNotEmpty() } }
+        val tiles = shown.size
+        val streams = MultiviewGrid.streaming(shown, recent, M3u.maxConnections)
+        for (i in 0 until MultiviewGrid.tiles(layout)) {
             val url = slots.getOrNull(i)
-            val r = tileRect(i, layout, w, h, gap)
-            val tileModifier = Modifier.offset(x = r[0], y = r[1]).size(width = r[2], height = r[3])
+            val r = MultiviewGrid.rect(i, layout, w.value, h.value, gap.value)
+            val tileModifier = Modifier.offset(x = r.x.dp, y = r.y.dp).size(width = r.w.dp, height = r.h.dp)
             // Keyed by URL: a channel that moves to another tile (full screen, layout change) keeps its player.
             key(url ?: "empty-$i") {
                 val ci = url?.let { index.indexOf(it) } ?: -1
                 val showFocus = layout > 1 && i == selected
-                if (ci >= 0) {
+                if (ci >= 0 && url != null && url !in streams) {
+                    PausedTile(index.channels[ci], index.names[ci], showFocus, tileModifier)
+                } else if (ci >= 0) {
                     MultiTile(
                         ch = index.channels[ci],
                         name = index.names[ci],
                         layout = layout,
+                        big = layout == MultiviewGrid.BIG && i == 0,
+                        handover = tiles > streams.size,
                         isAudio = i == audio,
                         isSelected = showFocus,
                         tiles = tiles,
@@ -626,8 +660,8 @@ private fun MultiviewPlayback(
         }
         if (hintVisible && !blocked) {
             Text(
-                if (layout > 1) "◀ ▶ ▲ ▼ move    OK: sound from this tile    Hold OK or ☰ Menu: options    Back: exit"
-                else "Hold OK or ☰ Menu: options and layout    Back: exit",
+                if (layout > 1) "◀ ▶ ▲ ▼ move    OK: watch and hear this tile    Hold OK or ☰ Menu: options    Back: exit"
+                else "Hold OK or ☰ Menu: options and layout    Back: tiles or exit",
                 color = McdColors.White,
                 fontSize = 14.sp,
                 modifier = Modifier
@@ -642,7 +676,7 @@ private fun MultiviewPlayback(
 }
 
 /** Builds a MediaItem, hinting HLS / DASH when the URL makes it obvious (same rule as the main player). */
-private fun multiviewMediaItem(url: String): MediaItem {
+internal fun multiviewMediaItem(url: String): MediaItem {
     val lower = url.lowercase()
     val mime = when {
         ".m3u8" in lower -> MimeTypes.APPLICATION_M3U8
@@ -656,10 +690,11 @@ private fun multiviewMediaItem(url: String): MediaItem {
  * Video size limits per tile. HLS / DASH streams with several variants then pick a smaller one, which keeps
  * several decoders within what a Fire TV Stick can handle. Single-variant streams play as they are.
  */
-private fun tileQuality(base: TrackSelectionParameters, layout: Int, isAudio: Boolean): TrackSelectionParameters {
+private fun tileQuality(base: TrackSelectionParameters, layout: Int, isAudio: Boolean, big: Boolean = false): TrackSelectionParameters {
     val b = base.buildUpon()
     when {
         layout <= 1 -> b.setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).setForceLowestBitrate(false)
+        big -> b.setMaxVideoSize(1280, 720).setForceLowestBitrate(false)
         layout == 2 -> {
             if (isAudio) b.setMaxVideoSize(1280, 720) else b.setMaxVideoSize(960, 540)
             b.setForceLowestBitrate(false)
@@ -678,6 +713,8 @@ private fun MultiTile(
     ch: Channel,
     name: String,
     layout: Int,
+    big: Boolean,
+    handover: Boolean,
     isAudio: Boolean,
     isSelected: Boolean,
     tiles: Int,
@@ -709,17 +746,25 @@ private fun MultiTile(
             .build()
             .apply {
                 volume = 0f // the effect below turns the audio tile up
-                trackSelectionParameters = tileQuality(trackSelectionParameters, layout, isAudio)
+                trackSelectionParameters = tileQuality(trackSelectionParameters, layout, isAudio, big)
                 setMediaItem(multiviewMediaItem(opened[0]))
-                prepare()
                 playWhenReady = true
+                if (!handover) prepare()
             }
     }
 
+    // Another tile just gave its stream up: open this one when that connection has closed.
+    LaunchedEffect(player) {
+        if (player.playbackState == Player.STATE_IDLE && player.playerError == null) {
+            delay(HANDOVER_MS)
+            if (player.playbackState == Player.STATE_IDLE && player.playerError == null) player.prepare()
+        }
+    }
+
     // Audio source and quality follow the tile's role.
-    LaunchedEffect(player, isAudio, layout) {
+    LaunchedEffect(player, isAudio, layout, big) {
         player.volume = if (isAudio) 1f else 0f
-        player.trackSelectionParameters = tileQuality(player.trackSelectionParameters, layout, isAudio)
+        player.trackSelectionParameters = tileQuality(player.trackSelectionParameters, layout, isAudio, big)
     }
 
     DisposableEffect(player) {
@@ -856,13 +901,43 @@ private fun MultiTile(
     }
 }
 
+/** A tile with no stream: the account allows fewer at once. OK gives it the stream (and the sound). */
 @Composable
-private fun TileOptions(
-    title: String,
-    hasChannel: Boolean,
+private fun PausedTile(ch: Channel, name: String, isSelected: Boolean, modifier: Modifier) {
+    Box(
+        modifier
+            .background(McdColors.Card)
+            .border(if (isSelected) 3.dp else 1.dp, if (isSelected) McdColors.Accent else McdColors.Line, RectangleShape)
+            .hudBrackets(isSelected, McdColors.AccentBright, inset = 8.dp, arm = 16.dp, stroke = 2.dp),
+    ) {
+        Column(Modifier.align(Alignment.Center).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (ch.logo != null) {
+                AsyncImage(model = ch.logo, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 96.dp, height = 44.dp))
+                Spacer(Modifier.height(4.dp))
+            }
+            Text(name, style = broadcastStyle(16.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (isSelected) "OK to watch here" else "Paused",
+                color = if (isSelected) McdColors.AccentBright else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** The side panel (design board "Multiview"): sound, full screen, channel, places, layout, and channels one press away. */
+@Composable
+private fun TilePanel(
+    index: LiveIndex,
+    slot: Int,
+    slots: List<String?>,
     layout: Int,
-    onSwap: () -> Unit,
+    hasSound: Boolean,
+    onSound: () -> Unit,
+    onChannel: () -> Unit,
+    onQuick: (String) -> Unit,
+    onRemove: () -> Unit,
     onFullScreen: () -> Unit,
+    onSwap: (Int) -> Unit,
     onLayout: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -871,22 +946,69 @@ private fun TileOptions(
         withFrameNanos { }
         runCatching { first.requestFocus() }
     }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-        HudPanel(Modifier.width(520.dp).focusGroup(), padding = 22.dp) {
-            Text("TILE OPTIONS", style = hudLabelStyle(12.sp))
-            Text(title, style = broadcastStyle(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionButton(if (hasChannel) "Swap channel" else "Add channel", onSwap, Modifier.focusRequester(first), primary = true)
-                if (hasChannel && layout > 1) ActionButton("Full screen", onFullScreen)
+    val url = slots.getOrNull(slot)?.takeIf { it.isNotBlank() }
+    val title = url?.let { u -> index.indexOf(u).takeIf { it >= 0 }?.let { index.names[it] } } ?: "Empty tile"
+    // Favorites, then the channels watched last, that are not on screen already.
+    val quick = remember(slots.toList()) {
+        index.indicesOf((Prefs.liveFavorites + Prefs.liveRecents).distinct()).filter { index.channels[it].url !in slots }.take(12)
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+        LazyColumn(
+            Modifier.width(PanelWidth).fillMaxHeight().background(McdColors.Navy).focusGroup(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Text("TILE ${slot + 1}", style = hudLabelStyle(12.sp))
+                Text(title, style = broadcastStyle(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text("LAYOUT", style = hudLabelStyle(11.sp), modifier = Modifier.padding(top = 6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionButton("1", { onLayout(1) }, primary = layout == 1)
-                ActionButton("2", { onLayout(2) }, primary = layout == 2)
-                ActionButton("4", { onLayout(4) }, primary = layout == 4)
+            val wide = Modifier.fillMaxWidth()
+            item { ActionButton(if (url != null) "Change channel" else "Add channel", onChannel, wide.focusRequester(first), primary = true) }
+            if (url != null) {
+                if (!hasSound) item { ActionButton("Watch and hear this tile", onSound, wide) }
+                if (layout > 1) item { ActionButton("Full screen", onFullScreen, wide) }
+                if (layout > 1) for (other in 0 until MultiviewGrid.tiles(layout)) if (other != slot) {
+                    item { ActionButton("Swap with tile ${other + 1}", { onSwap(other) }, wide) }
+                }
+                item { ActionButton("Remove channel", onRemove, wide) }
             }
-            ActionButton("Close", onClose, Modifier.padding(top = 6.dp))
+            item { Text("LAYOUT", style = hudLabelStyle(11.sp), modifier = Modifier.padding(top = 8.dp)) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in listOf(1, 2, 4)) ActionButton("$n", { onLayout(n) }, primary = layout == n)
+                    ActionButton("1+3", { onLayout(MultiviewGrid.BIG) }, primary = layout == MultiviewGrid.BIG)
+                }
+            }
+            if (quick.isNotEmpty()) {
+                item { Text("PUT IN THIS TILE", style = hudLabelStyle(11.sp), modifier = Modifier.padding(top = 8.dp)) }
+                items(count = quick.size) { k -> ActionButton(index.names[quick[k]], { onQuick(index.channels[quick[k]].url) }, wide) }
+            }
+            item { ActionButton("Close", onClose, wide.padding(top = 8.dp)) }
         }
+    }
+}
+
+/**
+ * For the screenshot page (ui/QaGallery.kt, page 4): the one big and three small layout as it looks on a one-stream
+ * account, with the side panel open. The playing tile is a plain box: the emulator has no channel to play.
+ */
+@Composable
+internal fun MultiviewPanelSample() {
+    val list = remember { listOf("ESPN", "WZDX 54 FOX Huntsville", "NFL Network", "PokerGO", "HBO", "CNN").map { Channel(it, null, "US| Sports", "http://127.0.0.1/$it") } }
+    val res by rememberLoad(Unit) { LiveOrganizer.indexFor(list) }
+    val index = (res as? Load.Ok)?.value ?: return
+    val slots = list.take(4).map { it.url }
+    Box(Modifier.width(960.dp).height(480.dp).background(Color.Black)) {
+        for (i in 0 until 4) {
+            val r = MultiviewGrid.rect(i, MultiviewGrid.BIG, 660f, 480f, 6f)
+            val m = Modifier.offset(x = r.x.dp, y = r.y.dp).size(width = r.w.dp, height = r.h.dp)
+            if (i == 0) Box(m.background(McdColors.Raised), contentAlignment = Alignment.Center) { Text("ESPN (playing)", style = broadcastStyle(20.sp)) }
+            else PausedTile(list[i], list[i].name, isSelected = i == 2, modifier = m)
+        }
+        TilePanel(
+            index = index, slot = 2, slots = slots, layout = MultiviewGrid.BIG, hasSound = false,
+            onSound = {}, onChannel = {}, onQuick = {}, onRemove = {}, onFullScreen = {}, onSwap = {}, onLayout = {}, onClose = {},
+        )
     }
 }
 

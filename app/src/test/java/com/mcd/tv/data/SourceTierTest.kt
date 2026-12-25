@@ -41,7 +41,7 @@ class StreamSlotsTest {
         assertEquals(1, StreamSlots.covered(4, 1))
         assertEquals(3, StreamSlots.over(4, 1))
         assertEquals("4 TILES · 1 PROVIDER STREAM", StreamSlots.label(4, 1))
-        assertEquals("Your provider plays 1 stream at a time. Only one of these channels can play; the others show Can't play.", StreamSlots.note(4, 1))
+        assertEquals("Your provider plays 1 stream at a time. One of these channels plays; the others wait. Press OK on a tile to switch to it.", StreamSlots.note(4, 1))
     }
 
     @Test fun aSetupThatFitsSaysSo() {
@@ -54,12 +54,12 @@ class StreamSlotsTest {
     @Test fun moreTilesThanStreams() {
         assertEquals(2, StreamSlots.covered(4, 2))
         assertEquals("4 TILES · 2 PROVIDER STREAMS", StreamSlots.label(4, 2))
-        assertEquals("Your provider plays 2 streams at a time. 2 of these channels may not play.", StreamSlots.note(4, 2))
+        assertEquals("Your provider plays 2 streams at a time. 2 of these channels wait. Press OK on a tile to switch to it.", StreamSlots.note(4, 2))
     }
 
     @Test fun aFailedTileNamesTheLimitOnlyWhenItIsKnownAndExceeded() {
-        assertEquals("Your provider plays 1 stream at a time, and this tile did not get one. Hold OK to change it.", StreamSlots.failNote(4, 1))
-        assertEquals("Your provider plays 2 streams at a time, and this tile did not get one. Hold OK to change it.", StreamSlots.failNote(4, 2))
+        assertEquals("Couldn't play this channel. Your provider plays 1 stream at a time, so another TV or phone may be using it.", StreamSlots.failNote(4, 1))
+        assertEquals("Couldn't play this channel. Your provider plays 2 streams at a time, so another TV or phone may be using it.", StreamSlots.failNote(4, 2))
         assertTrue(StreamSlots.failNote(2, 0).startsWith("Couldn't play this channel"))
         assertTrue(StreamSlots.failNote(2, 4).startsWith("Couldn't play this channel"))
         assertTrue(StreamSlots.failNote(1, 1).startsWith("Couldn't play this channel"))

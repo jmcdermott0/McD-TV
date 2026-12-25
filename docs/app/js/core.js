@@ -48,6 +48,7 @@ window.addEventListener("error", (e) => {
 });
 window.addEventListener("unhandledrejection", (e) => {
   const r = e && e.reason;
+  if (r && r.harmless) return; // TMDB has no such title: nothing broke
   logErr("Unhandled: " + (r && r.message ? (r.name && r.name !== "Error" ? r.name + ": " : "") + r.message : String(r)), "");
 });
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -267,6 +268,12 @@ const PH = (() => {
       const tv = photos[pid], mine = o[pid] || { v: "" }, have = valid(mine.d) ? mine.v : "";
       if (tv === have) { if (o[pid] && !mine.ok) { mine.ok = true; changed = true; } continue; }
       if (now - (mine.at || 0) < HOLD) continue; // our own change may still be on its way
+      // Changed here and never confirmed by a TV (the send failed, or the TV was off): ours is the newer one. Send it
+      // again, at most every 5 minutes, and never take the TV's older photo over it.
+      if (mine.at && !mine.ok && (have || mine.v === "")) {
+        if (now - (resent[pid] || 0) > 300000) { resent[pid] = now; send(pid, have, have ? mine.d : ""); }
+        continue;
+      }
       if (!tv) {
         // The TV has none. Removed on purpose (a newer TV says so, or an older TV after this photo reached a TV):
         // drop ours. Else the TV never got it (it was off while the house shared it): send it.
@@ -1250,7 +1257,7 @@ async function tmdb(path, params) {
   const fresh = (async () => {
     let r;
     try { r = await fetch(url, { headers }); } catch { throw new Error(NO_NET); }
-    if (!r.ok) { const e = new Error(r.status === 401 ? "The TMDB key was rejected." : "TMDB error " + r.status); e.refused = r.status === 401; throw e; }
+    if (!r.ok) { const e = new Error(r.status === 401 ? "The TMDB key was rejected." : "TMDB error " + r.status); e.refused = r.status === 401; e.harmless = r.status === 404; throw e; }
     stampOk("tmdb");
     const data = await r.json();
     tcache.set(url, { data, at: Date.now() });

@@ -824,6 +824,7 @@ document.addEventListener("click", async (e) => {
     case "rdout": if (confirm("Disconnect Real-Debrid on this device?")) { saveRdc(null); rdLoginUi(); toast("Real-Debrid disconnected on this device", "ok"); } break;
     case "rmjarvis": if (confirm("Remove the Jarvis key from this device? Ask Jarvis then goes through your TV.")) { LS.set(JLOCAL, "0"); LS.del(JKEY); toast("Jarvis key removed from this device", "ok"); renderSettings($("#view")); } break;
     case "homelive": LV.playFav(d.k); break;
+    case "homegame": LV.playGame(d.id); break;
     case "contdel": CW.hide(type, id); onListsChanged(); toast(d.name + " is off Continue Watching on this device.", "ok", () => { CW.show(type, id); onListsChanged(); }); break;
     case "live": LV.playIn(+d.idx, d.g || ""); break;
     case "lvtile": LV.tile(d.row, +d.n); break;
@@ -856,6 +857,7 @@ function updateBusy() {
   if ($("#hoAsk")) return "handoff"; // "Where did you stop?" is open
   if (RDL.code && Date.now() < RDL.until) return "rdlogin"; // waiting for Real-Debrid sign-in
   if ($$("video").some((x) => !x.paused && !x.ended)) return "video"; // a trailer or any other video
+  const f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return "typing";
   return "";
 }
 function applyUpdate(force) {
@@ -871,6 +873,8 @@ function showUpdateChip() {
   b.type = "button"; b.id = "updChip"; b.className = "upd-chip"; b.dataset.act = "applyupdate";
   b.textContent = "Update ready. Tap to update.";
   document.body.appendChild(b);
+  // Nothing in the way any more (the player closed, a video ended): update without waiting for a page change.
+  setInterval(() => { if (document.visibilityState === "visible" && !updateBusy()) applyUpdate(false); }, 4000);
 }
 async function checkForUpdate() {
   if (updateReady) { applyUpdate(false); return; }
