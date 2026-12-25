@@ -8,7 +8,7 @@ jobs:
   iphone:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-15, macos-14, macos-26, macos-15-intel] }
+      matrix: { mac: [macos-15, macos-26] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -24,11 +24,25 @@ jobs:
           xcrun simctl list runtimes | grep iOS
           U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone 1')][-1])")
           echo "UDID=$U" >> $GITHUB_ENV; xcrun simctl boot $U; xcrun simctl bootstatus $U | tail -1
-      - name: Try each way
+      - name: Home Screen app
         run: |
-          IP=$(ipconfig getifaddr en0); python3 tools/iphone/server.py v 8080 out/provider.log > out/server.txt 2>&1 &
-          sudo safaridriver --enable; safaridriver -p 4567 > out/driver.txt 2>&1 &
-          sleep 4; IP=$(ipconfig getifaddr en0); curl -s http://$IP:8080/live.m3u8 | head -3; python3 -u tools/iphone/run.py $IP $UDID out/provider.log out
+          IP=$(ipconfig getifaddr en0); mkdir -p /tmp/shots
+          python3 tools/iphone/server.py v 8080 /tmp/shots/provider.log > out/server.txt 2>&1 &
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 30 -subj "/CN=Test CA" -addext "basicConstraints=critical,CA:TRUE" 2>/dev/null
+          openssl req -newkey rsa:2048 -nodes -keyout key.pem -out r.csr -subj "/CN=$IP" 2>/dev/null
+          printf "subjectAltName=IP:$IP\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE" > e.txt
+          openssl x509 -req -in r.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out cert.pem -days 30 -extfile e.txt 2>/dev/null
+          xcrun simctl keychain $UDID add-root-cert ca.pem
+          python3 tools/iphone/https.py $IP > out/https.txt 2>&1 &
+          W="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/WebClips/A1B2C3D4E5F60718293A4B5C6D7E8F90.webclip"; mkdir -p "$W"
+          python3 - "$W/Info.plist" $IP <<'PY'
+          import plistlib, sys
+          plistlib.dump({'FullScreen': True, 'IconIsPrecomposed': False, 'IconIsScreenShotBased': False, 'Title': 'JarvisTest', 'URL': f'https://{sys.argv[2]}:8443/', 'Orientations': 0, 'ScenelessBackgroundLaunch': False, 'WebClipStatusBarStyle': 'UIWebClipStatusBarStyleDefault'}, open(sys.argv[1], 'wb'))
+          PY
+          xcrun simctl shutdown $UDID; xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID | tail -1
+          brew install xcodegen > /dev/null 2>&1; cd tools/iphone/ui; xcodegen -q
+          xcodebuild test -project T.xcodeproj -scheme T -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO > /tmp/shots/xcode.txt 2>&1; echo "xcode $?"; grep -E "RESULT|error:" /tmp/shots/xcode.txt | head -40
+          echo "--- provider saw"; cut -c1-230 /tmp/shots/provider.log | awk '{print $2,$3,$4,substr($0,index($0,"ua="),90)}' | sort | uniq -c | sort -rn | head -40; cp -r /tmp/shots "$GITHUB_WORKSPACE/out/"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'iphone-${{ matrix.mac }}', path: out }
