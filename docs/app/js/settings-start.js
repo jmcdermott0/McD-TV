@@ -138,7 +138,7 @@ const IV = (() => {
   }
   /** Settings > Check network: how big the library is. */
   async function counts() { const ix = await index(); return ix ? { movies: ix.nm, shows: ix.ns } : null; }
-  return { has, index, sources, counts, reset() { mem = null; infos.clear(); } };
+  return { has, index, sources, counts, kv: { get: idbGet, put: idbPut }, reset() { mem = null; infos.clear(); } };
 })();
 /** Hand a link to a player app (one place, so the web tests can watch it). */
 function openApp(link) { location.href = link; }

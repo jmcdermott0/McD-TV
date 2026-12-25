@@ -1193,77 +1193,145 @@ const LV = (() => {
     }
     return { list: out, stats };
   }
+  /** The channel list as the provider gives it: { raw, viaRelay, xt, parse }. Throws with a reason to show. */
+  async function fetchRaw(url) {
+    const x = xtreamOf(url);
+    let raw = null, viaRelay = false, xt = null, parse = null;
+    xtDiag = "";
+    if (x && !mixedBlocked(url)) { try { raw = await loadXtream(x); } catch {} if (raw) xt = x; }
+    if (!raw && x) { raw = await loadXtream(x, getViaRelay); viaRelay = !!raw; if (raw) xt = x; } // channels open in a player app
+    if (!raw) {
+      if (mixedBlocked(url)) throw new Error(LIVE_NO); // an http link can't be read from this https page
+      let text;
+      try { text = await getText(url, 90000); } catch (e) {
+        // Sign-in worked but the channel list was empty, and the download failed too: the provider
+        // check is the specific fact worth showing, not the generic browser line.
+        if (xtDiag) throw new Error(`The playlist loaded but had no live channels in it. Provider check: ${xtDiag}.`);
+        throw e;
+      }
+      const parsed = parseM3u(text);
+      raw = parsed.list; parse = parsed.stats;
+    }
+    return { raw, viaRelay, xt, parse };
+  }
+  /** Fills st from a fetched or saved list. Throws when no channel in it can be used. */
+  function useRaw(url, { raw, viaRelay, xt, parse }, ua) {
+    // Guide: a copy with no guide id of its own reads the id another copy of the same network carries (same
+    // name, id stem or call sign; West feeds read their East twin 3 hours later). guideMatch mirrors the TV's
+    // GuideMatch. The provider's guide table is per stream, so a borrowed id reads through the first copy that owns it.
+    const gm = guideMatch(raw.map((ch) => ({ name: ch.name, group: ch.group, id: ch.epg ? ch.epgId : "" })));
+    const sidOfId = new Map();
+    raw.forEach((ch) => { const e = ch.epg && ch.sid ? String(ch.epgId || "").trim().toLowerCase() : ""; if (e && !sidOfId.has(e)) sidOfId.set(e, ch.sid); });
+    // Organize: drop separators and repeated URLs, clean the names, pick a section.
+    const seen = new Set(), list = [];
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (LO.isSeparator(ch.name) || seen.has(ch.url)) continue;
+      seen.add(ch.url);
+      const sec = LO.section(ch.group, ch.name);
+      const sid = !gm.idOf[i] ? "" : ch.epg && ch.sid && gm.how[i] !== "west" ? ch.sid : sidOfId.get(gm.idOf[i]) || "";
+      list.push({ sid, shift: sid ? gm.shift[i] : 0, name: LO.cleanName(ch.name), raw: ch.name, logo: ch.logo, group: ch.group, url: ch.url, sec });
+    }
+    if (!list.length) throw new Error("The playlist loaded but had no live channels in it. " + whyEmpty(parse));
+    if (isKids()) { // the Kids profile gets the Kids section and nothing else
+      const mine = list.filter((c) => c.sec === "Kids"); list.length = 0; list.push(...mine);
+      if (!list.length) throw new Error("Your playlist has no kids' channels.");
+    }
+    if (!viaRelay && list.every((c) => mixedBlocked(c.url))) throw new Error(LIVE_NO);
+    st = { status: "ok", list, msg: "", key: url, ext: viaRelay, ua: ua || "", xt, epgGet: viaRelay ? getViaRelay : getText, at: Date.now() };
+    // One entry per network (LH): the default view's tiles and All Channels A-Z.
+    st.chs = list.map((c) => ({ name: c.raw, group: c.group, url: c.url }));
+    st.idx = LH.groups(st.chs, (i) => LO.country(list[i].group, list[i].raw), (i) => LO.sectionTV(list[i].group, list[i].raw));
+    st.gix = new Map(st.idx.list.map((g) => [g.id, g]));
+    epgRestore(url);
+    setTimeout(gxLoad, 0); // extra guide for free streaming channels; never holds up the channel list
+  }
+  /** The exact reason a list had no channels, from the parse counts or the provider API check (never the link itself). */
+  function whyEmpty(s) {
+    if (s && s.entries > 0 && s.vod === s.entries) return `All ${s.entries} entries in it were movies or series, which Live TV does not show. The link may now point at a video-on-demand playlist instead of the live one.`;
+    if (xtDiag) return `Provider check: ${xtDiag}.`;
+    if (s && s.html) return "It returned a web page instead of a playlist. The provider may be blocking this app or the link may have changed.";
+    if (s && s.size === 0) return "It downloaded an empty file.";
+    if (s && !s.header && s.extinf === 0) return `It does not look like a playlist: no playlist header and no channel entries in ${s.size} bytes.`;
+    if (s && s.entries > 0) return `None of its ${s.entries} entries could be used as live channels.`;
+    return "It contained no channel entries at all.";
+  }
+  // The last good channel list stays on this device, so Live TV opens at once and still opens when the provider is
+  // down. Only lists read through the provider's app API are kept: their stream addresses are rebuilt from the
+  // playlist link, so the saved copy holds stream numbers and names, never the login. One list, one playlist link.
+  const SAVED = "live_list", REFRESH_MS = 6 * 3600e3;
+  async function savedKey(x) { return [...(await sha("live|" + x.base + "|" + x.user + "|" + x.pass))].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join(""); }
+  const packRaw = (raw) => JSON.stringify(raw.map((c) => [c.sid, c.name, c.group, c.logo, c.epgId]));
+  async function saveRaw(x, got, ua) {
+    if (!x || !got.xt) return;
+    const l = packRaw(got.raw);
+    if (l.includes(x.pass) && x.pass.length > 5) return; // a logo address with the login in it
+    await IV.kv.put(SAVED, { k: await savedKey(x), l, relay: got.viaRelay, ts: xtTs, ua: ua || "" });
+  }
+  async function savedRaw(x) {
+    if (!x) return null;
+    const o = await IV.kv.get(SAVED);
+    if (!o || !o.l || o.k !== (await savedKey(x))) return null;
+    try {
+      const head = `${x.base}/live/${encodeURIComponent(x.user)}/${encodeURIComponent(x.pass)}/`;
+      const raw = JSON.parse(o.l).map(([sid, name, group, logo, epgId]) => ({ sid, epg: !!epgId, epgId, name, group, logo, url: head + sid + ".m3u8" }));
+      return raw.length ? { raw, viaRelay: !!o.relay, xt: x, parse: null, ts: !!o.ts, ua: o.ua || "", l: o.l } : null;
+    } catch { return null; }
+  }
+  /** One line above the list when the last refresh failed ("" removes it). */
+  function note(t) { st.note = t; const n = $("#lvNote"); if (n) { n.textContent = t; n.classList.toggle("hidden", !t); } }
+  /** Asks the provider again behind the list on screen. A refused, broken or empty answer changes nothing. */
+  let refreshing = null;
+  function refresh(url, l) {
+    if (refreshing) return refreshing;
+    const x = xtreamOf(url);
+    refreshing = (async () => {
+      const was = xtTs, uaWas = st.ua;
+      let got = null, why = "";
+      try { got = await fetchRaw(url); } catch (e) { why = (e && e.message) || ""; }
+      if (st.key !== url) return;
+      // Nothing usable, or only the plain download (no guide) where the app API used to answer: keep what is here.
+      if (!got || !got.raw.length || (st.xt && !got.xt)) { xtTs = was; note(/account|password/i.test(why) ? why : "Can't reach your provider right now. These are the channels from last time."); return; }
+      note("");
+      const ua = st.ua || uaWas;
+      st.at = Date.now();
+      if (l && got.viaRelay === !!st.ext && packRaw(got.raw) === l) return;
+      // Channels are numbered by their place in the list: never swap it under an open player.
+      while (document.getElementById("lvPlayer")) { await new Promise((r) => setTimeout(r, 1000)); if (st.key !== url) return; }
+      try { useRaw(url, got, ua); } catch { return; }
+      saveRaw(x, got, ua).catch(() => {});
+      redraw();
+    })().finally(() => { refreshing = null; });
+    return refreshing;
+  }
   async function load() {
     const url = String((S.init && S.init.m3u_url) || "").trim();
     if (!url) { st = { status: "none", list: null, msg: "", key: "" }; return; }
     if (st.key === url && (st.status === "ok" || st.status === "error")) return;
     st = { status: "loading", list: null, msg: "", key: url };
+    const x = xtreamOf(url);
+    const old = await savedRaw(x).catch(() => null);
+    if (st.key !== url) return;
+    if (old) {
+      try { useRaw(url, old, old.ua); xtTs = old.ts; refresh(url, old.l); return; } catch { st = { status: "loading", list: null, msg: "", key: url }; }
+    }
     try {
-      const x = xtreamOf(url);
-      let raw = null, viaRelay = false, xt = null, lastParse = null;
-      xtDiag = "";
-      if (x && !mixedBlocked(url)) { try { raw = await loadXtream(x); } catch {} if (raw) xt = x; }
-      if (!raw && x) { raw = await loadXtream(x, getViaRelay); viaRelay = !!raw; if (raw) xt = x; } // channels open in a player app
-      if (!raw) {
-        if (mixedBlocked(url)) throw new Error(LIVE_NO); // an http link can't be read from this https page
-        let text;
-        try { text = await getText(url, 90000); } catch (e) {
-          // Sign-in worked but the channel list was empty, and the download failed too: the provider
-          // check is the specific fact worth showing, not the generic browser line.
-          if (xtDiag) throw new Error(`The playlist loaded but had no live channels in it. Provider check: ${xtDiag}.`);
-          throw e;
-        }
-        const parsed = parseM3u(text);
-        raw = parsed.list; lastParse = parsed.stats;
-      }
-      // Guide: a copy with no guide id of its own reads the id another copy of the same network carries (same
-      // name, id stem or call sign; West feeds read their East twin 3 hours later). guideMatch mirrors the TV's
-      // GuideMatch. The provider's guide table is per stream, so a borrowed id reads through the first copy that owns it.
-      const gm = guideMatch(raw.map((ch) => ({ name: ch.name, group: ch.group, id: ch.epg ? ch.epgId : "" })));
-      const sidOfId = new Map();
-      raw.forEach((ch) => { const e = ch.epg && ch.sid ? String(ch.epgId || "").trim().toLowerCase() : ""; if (e && !sidOfId.has(e)) sidOfId.set(e, ch.sid); });
-      // Organize: drop separators and repeated URLs, clean the names, pick a section.
-      const seen = new Set(), list = [];
-      for (let i = 0; i < raw.length; i++) {
-        const ch = raw[i];
-        if (LO.isSeparator(ch.name) || seen.has(ch.url)) continue;
-        seen.add(ch.url);
-        const sec = LO.section(ch.group, ch.name);
-        const sid = !gm.idOf[i] ? "" : ch.epg && ch.sid && gm.how[i] !== "west" ? ch.sid : sidOfId.get(gm.idOf[i]) || "";
-        list.push({ sid, shift: sid ? gm.shift[i] : 0, name: LO.cleanName(ch.name), raw: ch.name, logo: ch.logo, group: ch.group, url: ch.url, sec });
-      }
-      if (!list.length) {
-        // Name the exact reason, from the parse counts or the provider API check (never the link itself).
-        const s = lastParse;
-        let why;
-        if (s && s.entries > 0 && s.vod === s.entries) why = `All ${s.entries} entries in it were movies or series, which Live TV does not show. The link may now point at a video-on-demand playlist instead of the live one.`;
-        else if (xtDiag) why = `Provider check: ${xtDiag}.`;
-        else if (s && s.html) why = "It returned a web page instead of a playlist. The provider may be blocking this app or the link may have changed.";
-        else if (s && s.size === 0) why = "It downloaded an empty file.";
-        else if (s && !s.header && s.extinf === 0) why = `It does not look like a playlist: no playlist header and no channel entries in ${s.size} bytes.`;
-        else if (s && s.entries === 0) why = "It contained no channel entries at all.";
-        else if (s) why = `None of its ${s.entries} entries could be used as live channels.`;
-        else why = "It contained no channel entries at all.";
-        throw new Error("The playlist loaded but had no live channels in it. " + why);
-      }
-      if (isKids()) { // the Kids profile gets the Kids section and nothing else
-        const mine = list.filter((c) => c.sec === "Kids"); list.length = 0; list.push(...mine);
-        if (!list.length) throw new Error("Your playlist has no kids' channels.");
-      }
-      if (!viaRelay && list.every((c) => mixedBlocked(c.url))) throw new Error(LIVE_NO);
-      if (st.key === url) {
-        st = { status: "ok", list, msg: "", key: url, ext: viaRelay, ua: st.ua || "", xt, epgGet: viaRelay ? getViaRelay : getText };
-        // One entry per network (LH): the default view's tiles and All Channels A-Z.
-        st.chs = list.map((c) => ({ name: c.raw, group: c.group, url: c.url }));
-        st.idx = LH.groups(st.chs, (i) => LO.country(list[i].group, list[i].raw), (i) => LO.sectionTV(list[i].group, list[i].raw));
-        st.gix = new Map(st.idx.list.map((g) => [g.id, g]));
-        epgRestore(url);
-        setTimeout(gxLoad, 0); // extra guide for free streaming channels; never holds up the channel list
-      }
+      const got = await fetchRaw(url);
+      if (st.key !== url) return;
+      const ua = st.ua;
+      useRaw(url, got, ua);
+      saveRaw(x, got, ua).catch(() => {});
     } catch (e) {
-      if (st.key === url) st = { status: "error", list: null, msg: (e && e.message) || LIVE_NO, key: url };
+      if (st.key === url) st = { status: "error", list: null, msg: navigator.onLine === false ? OFFLINE : (e && e.message) || LIVE_NO, key: url };
     }
   }
+  const OFFLINE = "No internet connection. Live TV loads by itself when it is back.";
+  const onLive = () => parseRoute().path[0] === "live";
+  // The connection came back: load the list that failed. Back in the app after 6 hours: ask for a fresh one.
+  window.addEventListener("online", () => { if (st.status === "error") { reset(); if (onLive()) route(); } });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && st.status === "ok" && Date.now() - st.at > REFRESH_MS) refresh(st.key, "");
+  });
   // ---------- favorites, recent and sports, like the TV ----------
   // Favorites come from the TV (each profile's own, in the TV's order) and can be changed here: a change goes
   // to the TV too. Channels match by stream number, so the TV's and this app's copies of a link count as one.
@@ -1968,7 +2036,7 @@ const LV = (() => {
     if (st.status === "error") {
       // The browser can't read the provider, but VLC can: hand it the whole playlist (your own link from the TV).
       const m3u = String((S.init && S.init.m3u_url) || "").trim();
-      const vlc = st.msg === LIVE_NO && /^https?:\/\//i.test(m3u);
+      const vlc = st.msg === LIVE_NO && navigator.onLine !== false && /^https?:\/\//i.test(m3u);
       const app = isMac ? "iina" : "vlc";
       v.innerHTML = `<div class="page"><h1>Live TV</h1><div class="panel"><h2>Live TV</h2><p>${vlc ? `Your provider blocks web browsers, so the channel list can't load here. ${EXT_NAME[app]} can open it: ${isMac ? "click" : "tap"} below, then pick a channel in its playlist${isMac ? " (the list button in IINA's player)" : ""}. A big list can take a minute to load the first time.${isMac ? ` Get IINA free at <a href="https://iina.io" target="_blank" rel="noopener">iina.io</a>.` : ""}` : esc(st.msg)}</p>
         <div class="rowf" style="margin-top:10px">${vlc ? `<a class="btn small primary" href="${esc(extUrl(app, m3u) + (app === "iina" ? "&mpv_user-agent=" + encodeURIComponent(LIVE_UA) : ""))}">Open channels in ${EXT_NAME[app]}</a><button class="btn small" data-act="copym3u">Copy playlist link</button>` : ""}<button class="btn small" data-act="liveretry">Try again</button></div>
@@ -1980,7 +2048,7 @@ const LV = (() => {
     if (view.sec && !["All", "Favorites", "Recent"].includes(view.sec) && !String(view.sec).startsWith("game:")) view.sec = "";
     if (isKids() && !view.kindSet) { view.kind = "kids"; view.azOpen = true; view.kindSet = true; }
     const stale = !RC.ready() && S.link && S.status === "offline";
-    v.innerHTML = `<div class="page"><h1>Live TV</h1>
+    v.innerHTML = `<div class="page"><h1>Live TV</h1><p class="muted${st.note ? "" : " hidden"}" id="lvNote" role="status">${esc(st.note || "")}</p>
       ${stale ? `<div class="panel" id="lvStale" style="margin-bottom:12px"><h2>Connect this phone to your house</h2><p class="muted">So favorites and lists come from every TV, not just one: on any TV go to Settings &gt; Network &gt; Connect a phone, then type its code in this app's Settings &gt; House and devices.</p></div>` : ""}
       <div class="lv-wrap">
       <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].filter((s) => s === "Favorites" || c[s]).map((s) => `<button class="chip" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${L.emoji} ${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
@@ -2268,9 +2336,10 @@ const LV = (() => {
     if (b) b.remove();
     document.body.style.overflow = "";
   }
+  function reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; }
   return {
     show, play, closePlayer, xtreamOf, gkey,
-    reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; },
+    reset,
     redraw,
     section(sec) { view.sec = sec; view.q = ""; view.shown = 0; const q = $("#lvQ"); if (q) q.value = ""; drawGrid(); },
     fav: toggleFav,
