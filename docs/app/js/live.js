@@ -2166,6 +2166,7 @@ const LV = (() => {
   }
   const UPFRONT = { froze_before: "Playing 1080p. This channel froze in 4K here before.", slow_network: "Playing 1080p. Your connection is slower than this 4K stream." };
   const feedName = (c) => String(c.raw || c.name).replace(/^\s*[|[(]?\s*(?:US|USA)\s*[|:\])]\s*/i, "").trim();
+  let handed = { url: "", at: 0 }; // the last channel given to the player app
   /** Plays channel [i]. [feeds]: every feed of its network (best first), listed in the player to switch to. */
   async function play(i, feeds) {
     const picked = st.list && st.list[i]; if (!picked) return;
@@ -2175,6 +2176,8 @@ const LV = (() => {
     // The browser can't play this channel (provider blocks browsers, or an http stream on this https page):
     // hand it to the player app, named the way the provider accepted for the channel list.
     if (st.ext || mixedBlocked(ch.url)) {
+      if (handed.url === ch.url && Date.now() - handed.at < 2000) return; // a double tap opens the player app once
+      handed = { url: ch.url, at: Date.now() };
       // Live channels always go to VLC on a phone (the provider accepts VLC); movies and shows go to Infuse.
       const app = isMac ? "iina" : "vlc";
       const link = extUrl(app, extLive(ch.url)) + (app === "iina" ? "&mpv_user-agent=" + encodeURIComponent(st.ua || LIVE_UA) : "");

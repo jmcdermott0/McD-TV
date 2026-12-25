@@ -131,6 +131,8 @@ function lists() {
   return { watchlist: i.watchlist || [], favorites: i.favorites || [], cont: RC.mergeCont(i.continue || []), live: i.live_favorites || [] };
 }
 function savePlists() { LS.set(PLISTS_KEY, JSON.stringify(S.plists)); }
+// Another tab of this app changed the lists: use them here, so the next change made here keeps them.
+window.addEventListener("storage", (e) => { if (e.key === PLISTS_KEY && e.newValue) { S.plists = readJSON(PLISTS_KEY) || S.plists; LV.redraw(); } });
 function profiles() {
   const p = S.init && Array.isArray(S.init.profiles) ? S.init.profiles : [];
   return DEFAULT_PROFILES.map((d) => { const x = p.find((o) => o && o.id === d.id); return { id: d.id, name: String((x && x.name) || d.name).slice(0, 20) }; });

@@ -549,7 +549,7 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 .lv-nm b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lv-nm{display:flex;align-items:center;gap:6px;min-width:0}
 .lv-nm b{flex:0 1 auto;min-width:0}
-.lv-star{flex:0 0 auto;font-size:20px;line-height:1;padding:6px 8px;margin:-6px 0;color:var(--muted);cursor:pointer}
+.lv-star{flex:0 0 auto;font-size:20px;line-height:20px;min-width:44px;text-align:center;box-sizing:border-box;padding:12px 8px;margin:-12px 0;color:var(--muted);cursor:pointer}
 .lv-star.on{color:var(--warn)}
 .lv-hd{flex:0 0 auto;align-self:center;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);padding:0 4px}
 @media (min-width:900px){.lv-hd{padding:8px 4px 2px}}
