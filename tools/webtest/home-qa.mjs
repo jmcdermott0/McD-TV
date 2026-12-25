@@ -16,7 +16,7 @@ const title = (type, id, name) => ({ id, [type === 'movie' ? 'title' : 'name']: 
   genre_ids: [GENRE[type]], origin_country: ['US'], original_language: 'en', vote_count: 3000, vote_average: 7.5, poster_path: `/p${id}.jpg`, backdrop_path: `/b${id}.jpg`, overview: 'About ' + id });
 const run = (type, from, n) => Array.from({ length: n }, (_, i) => title(type, from + i));
 /** TMDB and its faults. [shelf] names the row a request is for, so one row can fail alone. */
-function lab(over = {}) { return { delay: 0, down: false, net: true, bad: new Set(), slow: new Set(), gone: new Set(), hits: 0, key: 'ok', ...over }; }
+function lab(over = {}) { return { delay: 0, down: false, net: true, bad: new Set(), slow: new Set(), gone: new Set(), hits: 0, asked: [], key: 'ok', ...over }; }
 const shelf = (u) => { const p = u.pathname; return /\/trending\//.test(p) ? 'trending' : /\/movie\/popular/.test(p) ? 'pm' : /\/tv\/popular/.test(p) ? 'ps' : /now_playing/.test(p) ? 'new' : /discover\/movie/.test(p) && u.searchParams.get('sort_by') === 'vote_average.desc' && u.searchParams.get('vote_count.gte') === '2500' ? 'top' : 'other'; };
 function answer(L, u) {
   const p = u.pathname.replace(/^\/3/, ''); let m;
@@ -38,7 +38,7 @@ async function phone(L, { profile = 'p1', cont = [], watchlist = [], init = {}, 
     if (h === '127.0.0.1') return r.continue().catch(() => {});
     if (!L.net) return r.abort('internetdisconnected').catch(() => {});
     if (h === 'api.themoviedb.org') {
-      L.hits++; const s = shelf(u);
+      L.hits++; const s = shelf(u); L.asked.push(s);
       if (L.delay || L.slow.has(s)) await sleep(L.delay || 9000);
       if (L.down || L.bad.has(s)) return send({ status: 503, body: '{}' });
       return send(answer(L, u));
@@ -83,15 +83,15 @@ it('first', 'favorite channels are on Home', async () => {
 });
 it('first', 'the big banner is not the same title as the row under it', async () => { const x = await phone(lab()); await loaded(x.p); const h = await x.p.evaluate(() => [...document.querySelectorAll('#hero h1')].map((e) => e.textContent)); return h.length > 1 && new Set(h).size === h.length; });
 // Weak connection
-it('network', 'a second visit shows Home at once while TMDB is slow', async () => { const L = lab(), x = await phone(L); await loaded(x.p); await loaded(x.p, 'new'); await sleep(600); L.delay = 12000; const p = await x.open(); await x.p.close(); return loaded(p, 'trending', 2500); });
-it('network', 'the last Home stays when TMDB is down', async () => { const L = lab(), x = await phone(L); await loaded(x.p); await loaded(x.p, 'new'); await sleep(600); L.down = true; const p = await x.open(); await x.p.close(); return (await loaded(p, 'trending', 5000)) && (await loaded(p, 'new', 3000)); });
-it('network', 'Continue Watching still shows its titles when TMDB is down', async () => { const L = lab(), x = await phone(L, { cont: CONT }); await loaded(x.p, 'continue'); await sleep(600); L.down = true; const p = await x.open(); await x.p.close(); return loaded(p, 'continue', 5000); });
+it('network', 'a second visit shows Home at once while TMDB is slow', async () => { const L = lab(), x = await phone(L); await loaded(x.p); await loaded(x.p, 'new'); await sleep(1500); L.delay = 12000; const p = await x.open(); await x.p.close(); return loaded(p, 'trending', 2500); });
+it('network', 'the last Home stays when TMDB is down', async () => { const L = lab(), x = await phone(L); await loaded(x.p); await loaded(x.p, 'new'); await sleep(1500); L.down = true; const p = await x.open(); await x.p.close(); return (await loaded(p, 'trending', 5000)) && (await loaded(p, 'new', 3000)); });
+it('network', 'Continue Watching still shows its titles when TMDB is down', async () => { const L = lab(), x = await phone(L, { cont: CONT }); await loaded(x.p, 'continue'); await sleep(1500); L.down = true; const p = await x.open(); await x.p.close(); return loaded(p, 'continue', 5000); });
 it('network', 'with no connection it says so once, not once per row', async () => { const L = lab({ net: false }), x = await phone(L); await sleep(2500); const t = await text(x.p); const n = (t.match(/internet|connection|offline/gi) || []).length; return n >= 1 && n <= 2 && !/failed to fetch/i.test(t); });
 it('network', 'it loads by itself when the connection comes back', async () => { const L = lab({ net: false }), x = await phone(L); await sleep(1500); await x.ctx.setOffline(true); await sleep(200); L.net = true; await x.ctx.setOffline(false); return loaded(x.p, 'trending', 8000); });
 it('network', 'one slow row does not hold the others', async () => { const x = await phone(lab({ slow: new Set(['pm']) })); return (await loaded(x.p, 'trending', 4000)) && (await loaded(x.p, 'new', 4000)); });
 it('network', 'one failed row leaves the rest, and can be tried again by itself', async () => {
-  const L = lab({ bad: new Set(['pm']) }), x = await phone(L); if (!(await loaded(x.p))) return false; await sleep(800); const b = x.p.locator('#row-pm').getByRole('button', { name: /try again/i }); await b.waitFor({ timeout: 2500 }); L.bad.clear(); L.hits = 0; await b.click();
-  return (await loaded(x.p, 'pm', 5000)) && L.hits <= 2;
+  const L = lab({ bad: new Set(['pm']) }), x = await phone(L); if (!(await loaded(x.p))) return false; await sleep(800); const b = x.p.locator('#row-pm').getByRole('button', { name: /try again/i }); await b.waitFor({ timeout: 2500 }); L.bad.clear(); await sleep(1500); L.asked.length = 0; await b.click();
+  return (await loaded(x.p, 'pm', 5000)) && !L.asked.some((s) => ['trending', 'ps', 'new', 'top'].includes(s));
 });
 it('network', 'one title that TMDB lost does not empty Continue Watching', async () => { const x = await phone(lab({ gone: new Set([12]) }), { cont: CONT }); return !!(await until(async () => { const c = await cards(x.p, 'continue'); return c.includes('Movie 11') && c.includes('Movie 13'); }, 6000)); });
 it('network', 'a rejected TMDB key is named once', async () => { const x = await phone(lab({ key: 'bad' })); await sleep(2000); const t = await text(x.p); const n = (t.match(/key was rejected/gi) || []).length; return n >= 1 && n <= 2; });

@@ -1471,6 +1471,19 @@ function noKeyHTML() {
 // ---------- router ----------
 let routeTok = 0, heroTimer = 0, curHash = "";
 const scrollMem = new Map();
+/** Back to where this page was scrolled. Rows fill in at their own pace, so it keeps trying for 5 s, until it gets there or
+ * the person scrolls. */
+function returnTo(y, tok) {
+  let stop = false;
+  const off = () => { stop = true; }, evs = ["touchstart", "wheel", "keydown", "pointerdown"];
+  evs.forEach((e) => window.addEventListener(e, off, { once: true, passive: true }));
+  const t0 = Date.now(), step = () => {
+    if (stop || tok !== routeTok) return;
+    window.scrollTo(0, y);
+    if (Date.now() - t0 < (window.scrollY >= y - 4 ? 900 : 5000)) setTimeout(step, 100); else evs.forEach((e) => window.removeEventListener(e, off));
+  };
+  setTimeout(step, 60);
+}
 const rowMem = new Map(); // page -> {row id: how far it was scrolled sideways}
 // The connection is back: a Home that could not load, or has a row that could not, loads again.
 window.addEventListener("online", () => { if ((parseRoute().path[0] || "home") === "home" && $("#view [data-failed]")) route(); });
@@ -1536,5 +1549,5 @@ async function route() {
     default: renderHome(v, tok);
   }
   const saved = scrollMem.get(curHash);
-  if (saved) { setTimeout(() => { if (tok === routeTok) window.scrollTo(0, saved); }, 60); setTimeout(() => { if (tok === routeTok && window.scrollY < saved - 4) window.scrollTo(0, saved); }, 900); }
+  if (saved) returnTo(saved, tok);
 }

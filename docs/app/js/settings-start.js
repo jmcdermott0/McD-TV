@@ -221,13 +221,46 @@ function setCatOk(id) {
     default: return null;
   }
 }
+// The overview's order: you, where titles come from, this house's devices, help.
+const SET_GROUPS = [["You", ["profile", "playback"]], ["Sources and keys", ["rd", "addons", "keys"]], ["TVs and phones", ["tvs", "house"]], ["Help", ["help"]]];
 function setListHTML(cur) {
-  return `<nav class="slist" aria-label="Settings">${SET_CATS.map(([id, name]) => {
-    const ok = setCatOk(id);
+  const row = (id) => {
+    const ok = setCatOk(id), name = SET_CATS.find((c) => c[0] === id)[1];
     return `<a class="srow${id === cur ? " on" : ""}" href="#/settings/${id}"${id === cur ? ' aria-current="page"' : ""}>
       <span class="stext"><b>${esc(name)}</b><span class="muted">${esc(setSummary(id))}</span></span>
       ${ok === null ? "" : `<span class="sdot ${ok ? "ok" : "no"}" aria-hidden="true"></span>`}<span class="chev" aria-hidden="true">›</span></a>`;
-  }).join("")}</nav>`;
+  };
+  return `<input type="search" id="setQ" placeholder="Search settings" aria-label="Search settings" autocomplete="off" enterkeyhint="search">
+    <div id="setHits" class="slist hidden" role="status"></div>
+    <nav class="slist" id="setNav" aria-label="Settings">${SET_GROUPS.map(([h, ids]) => `<h2>${esc(h)}</h2>${ids.map(row).join("")}`).join("")}</nav>`;
+}
+/** Every page's contents, by id. */
+const SET_PAGES = {
+  tvs: () => setTvsHTML(), profile: () => setProfileHTML(), rd: () => `<div id="rdPanel">${rdPanelHTML()}</div>`, playback: () => setPlaybackHTML(),
+  addons: () => `<section class="sgroup"><h2>Addons on this device</h2>${addonPanelHTML()}</section>`, keys: () => setKeysHTML(), house: () => setHouseHTML(), help: () => setHelpHTML(),
+};
+/** Search reads the pages themselves, so a new setting is found without being listed anywhere. One entry per section. */
+function setIndex() {
+  const out = [];
+  for (const [id, name] of SET_CATS) {
+    const t = document.createElement("template"); t.innerHTML = SET_PAGES[id]();
+    const secs = [...t.content.querySelectorAll("section")];
+    for (const x of secs.length ? secs : [t.content.firstElementChild]) {
+      if (!x) continue;
+      const h = x.querySelector("h2"), label = h ? h.textContent.trim() : name;
+      out.push({ id, name, label, title: (name + " " + label).toLowerCase(), text: x.textContent.replace(/\s+/g, " ").toLowerCase() });
+    }
+  }
+  return out;
+}
+let setGo = ""; // the section a search result opens on
+function setSearch(q, v) {
+  const box = $("#setHits", v), nav = $("#setNav", v), ws = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  box.classList.toggle("hidden", !ws.length); nav.classList.toggle("hidden", !!ws.length);
+  if (!ws.length) { box.innerHTML = ""; return; }
+  const hit = setIndex().map((e) => ({ e, r: ws.every((w) => e.title.includes(w)) ? 0 : e.text.includes(ws.join(" ")) ? 1 : ws.every((w) => e.title.includes(w) || e.text.includes(w)) ? 2 : 3 })).filter((x) => x.r < 3).sort((a, b) => a.r - b.r);
+  box.innerHTML = hit.length ? hit.map(({ e }) => `<a class="srow" href="#/settings/${e.id}" data-go="${esc(e.label)}"><span class="stext"><b>${esc(e.label)}</b><span class="muted">${esc(e.name)}</span></span><span class="chev" aria-hidden="true">›</span></a>`).join("")
+    : `<p class="muted">Nothing in Settings matches. Try another word.</p>`;
 }
 function setTvsHTML() {
   return `<section class="sgroup"><h2>This browser's TV</h2>
@@ -313,7 +346,7 @@ function setKeysHTML() {
 }
 function setHouseHTML() {
   return `<section class="sgroup"><h2>Connect with a code</h2>
-      <p class="muted">${RC.ready() ? pill(true, "Connected to your house") + " This phone stays in sync with every TV, whichever ones are on." : "Keeps this phone in sync with every TV in the house, not just one."} On any TV: Settings &gt; Network &gt; Connect a phone. Type the code it shows here.</p>
+      <p class="muted">${RC.ready() ? pill(true, "Connected to your house") + " This phone stays in sync with every TV, whichever ones are on." : "Keeps this phone in sync with every TV in the house, not just one, and opens Wall photos and calendars here."} On any TV: Settings &gt; Network &gt; Connect a phone. Type the code it shows here.</p>
       <div class="rowf"><input id="pairCode" inputmode="numeric" autocomplete="off" placeholder="8-digit code" maxlength="11" style="max-width:180px" aria-label="Code from your TV">
         <button class="btn small primary" data-act="paircode">Connect</button></div></section>
     ${RC.ready() ? `<section class="sgroup"><h2>Wall photos and calendars</h2>
@@ -352,14 +385,22 @@ function renderSettings(v) {
   // Phones: the overview is the list. Wide screens: the list stays on the left and the first category shows.
   const cur = SET_CATS.some(([id]) => id === asked) ? asked : wide ? "tvs" : "";
   const name = (SET_CATS.find(([id]) => id === cur) || [])[1] || "";
-  const body = {
-    tvs: setTvsHTML, profile: setProfileHTML, rd: () => `<div id="rdPanel">${rdPanelHTML()}</div>`, playback: setPlaybackHTML,
-    addons: () => `<section class="sgroup"><h2>Addons on this device</h2>${addonPanelHTML()}</section>`, keys: setKeysHTML, house: setHouseHTML, help: setHelpHTML,
-  }[cur];
   v.innerHTML = `<div class="page settings${cur ? " has-cat" : ""}">
     <div class="spane-list"><h1>Settings</h1>${setListHTML(cur)}</div>
-    ${cur ? `<div class="spane-body"><a class="sback" href="#/settings">‹ Settings</a><h1>${esc(name)}</h1>${body()}</div>` : ""}
+    ${cur ? `<div class="spane-body"><a class="sback" href="#/settings">‹ Settings</a><h1>${esc(name)}</h1>${SET_PAGES[cur]()}</div>` : ""}
   </div>`;
+  const sq = $("#setQ", v);
+  sq.addEventListener("input", () => setSearch(sq.value, v));
+  $("#setHits", v).addEventListener("click", (e) => {
+    const a = e.target.closest("a"); if (!a) return;
+    setGo = a.dataset.go;
+    if (a.getAttribute("href") === location.hash) { e.preventDefault(); renderSettings(v); } // already on that page
+  });
+  if (setGo && cur) {
+    const go = setGo, h = $$(".spane-body h2", v).find((x) => x.textContent.trim() === go); setGo = "";
+    const sect = h && h.closest("section");
+    if (sect) { sect.classList.add("found"); setTimeout(() => sect.scrollIntoView({ block: "center" }), 120); }
+  }
   const os = $("#originSel", v); if (os) {
     os.value = S.originPref || "";
     os.addEventListener("change", (e) => { S.originPref = e.target.value; if (S.originPref) LS.set("mcdtv_web_origin", S.originPref); else LS.del("mcdtv_web_origin"); toast("Saved"); });

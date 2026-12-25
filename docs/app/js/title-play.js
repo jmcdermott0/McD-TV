@@ -355,7 +355,7 @@ const extUrl = (app, direct) => app === "infuse" ? "infuse://x-callback-url/play
 function extPrefSelect(id) {
   const o = (isMac ? [["iina", "Open in IINA automatically"]] : [["vlc", "Open in VLC automatically"], ["infuse", "Open in Infuse automatically"]])
     .concat([["ask", "Ask me each time"]]);
-  return `<select id="${id}" data-extpref>${o.map(([v, t]) => `<option value="${v}"${extPref() === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+  return `<select id="${id}" data-extpref aria-label="Player app">${o.map(([v, t]) => `<option value="${v}"${extPref() === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
 }
 document.addEventListener("change", (e) => {
   const sel = e.target.closest && e.target.closest("[data-extpref]");

@@ -48,6 +48,8 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 |---|---|---|---|---|
 | Playlist (M3U or Xtream Codes) | Control page, TV home Wi-Fi page | `m3u_url`. Xtream user and password are read from the `get.php?username=&password=` link; there are no separate fields. | HouseSync, `web_init`. The phone loads it through `jarvis-rd.netlify.app/iptv`. | yes (the link holds the login) |
 | Last good channel list | no field (automatic) | TV: `filesDir/live_list.txt`; phone: IndexedDB `jarvis-iptv` key `live_list`. Stream numbers, names, groups and logos; the login is not in it (addresses are rebuilt from the playlist link, and a hash ties it to that link) | none | no |
+| Titles hidden from Continue Watching | the x on Home (phone) | web `mcdtv_web_cont_hide@pN`: {"movie:11": "season.episode.progress"}; this phone only, back when the title is watched again | none | no |
+| Last TMDB answers for Home | no field (automatic) | web IndexedDB `jarvis-iptv` key `tmdb_kept`; up to 140, 30 days, never the key | none | no |
 | Guide (XMLTV) | no field | taken from the playlist header (`url-tvg`, `x-tvg-url`) or Xtream `xmltv.php`; kept in memory on the TV; phone cache `mcdtv_web_epg` | none | through the link |
 | Extra guide for free streaming channels | no field (built in, additive) | i.mjh.nz Roku and Plex XMLTV from raw.githubusercontent.com; kept in memory on the TV (6 h) and in the page on the phone; its rows can land in `mcdtv_web_epg` under `x<n>:<id>` ids | none | public file, no link or key |
 | Guide for free channels (on/off) | TV Settings > Live TV > Live TV guide; web Settings > Playback > Live TV guide | TV pref `guide_extra` (default on); web `mcdtv_web_guide_extra_off` = "1" when off | this device only, never synced | no |
