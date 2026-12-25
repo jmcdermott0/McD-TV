@@ -160,10 +160,16 @@ object IptvVod {
         if (saved != null && now - saved.savedAt < INDEX_MAX_AGE) return keep(key, saved.index, saved.savedAt)
         // A download failed recently: use the old copy (or nothing) until it is time to try again.
         if (failedKey == key && now - failedAt < RETRY_AFTER) return saved?.let { keep(key, it.index, now - INDEX_MAX_AGE + RETRY_AFTER) }
-        val fresh = download(acct)
-        if (fresh == null) {
+        val got = download(acct)
+        if (got == null) {
             failedKey = key; failedAt = now
             return saved?.let { keep(key, it.index, now - INDEX_MAX_AGE + RETRY_AFTER) }
+        }
+        val fresh = got.index
+        // The series list failed: use the new movies with the saved series, save nothing, and ask again soon.
+        if (got.seriesMissing) {
+            failedKey = key; failedAt = now
+            return keep(key, XtreamVod.Index(fresh.movies, saved?.index?.series ?: fresh.series), now - INDEX_MAX_AGE + RETRY_AFTER)
         }
         if (file != null) runCatching {
             val tmp = File(file.parentFile, file.name + ".tmp")
@@ -182,7 +188,7 @@ object IptvVod {
      * Both lists, read as streams, by the remembered route then the other (XtreamVod.downloadIndex).
      * A failure names its reason in Recent errors instead of vanishing; the caller keeps any saved copy.
      */
-    private fun download(acct: XtreamVod.Account): XtreamVod.Index? {
+    private fun download(acct: XtreamVod.Account): XtreamVod.Downloaded? {
         val uas = (listOfNotNull(userAgent, M3u.userAgent) + USER_AGENTS).distinct()
         val got = try {
             XtreamVod.downloadIndex(acct, transport(M3u.Route.DIRECT), transport(M3u.Route.RELAY),
@@ -195,6 +201,6 @@ object IptvVod {
         }
         if (got == null) return null
         got.ua?.let { userAgent = it }
-        return got.index
+        return got
     }
 }

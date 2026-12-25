@@ -21,4 +21,5 @@ for url in http://127.0.0.1:8787/nope http://127.0.0.1:8788/api/nope http://127.
   echo "$url did not start"; cat "$TMP"/*.log; exit 1
 done
 node "$CF/tests/relay.test.mjs" http://127.0.0.1:8787
+node "$CF/tests/relay-iptv.test.mjs"
 WALL_KEYFILE="$KEY" node "$CF/tests/wall.test.mjs"

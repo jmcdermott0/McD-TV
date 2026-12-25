@@ -691,10 +691,15 @@ private fun MultiTile(
     var phase by remember { mutableStateOf(com.mcd.tv.data.MultiviewTile.Phase.PLAYING) }
     val failed = phase == com.mcd.tv.data.MultiviewTile.Phase.FAILED
 
+    // The address this tile plays: the channel link, or its MPEG-TS form when the HLS one does not play here.
+    val opened = remember { arrayOf((if (com.mcd.tv.data.StreamDiag.preferTs) com.mcd.tv.data.StreamDiag.tsUrl(ch.url) else null) ?: ch.url) }
     val player = remember {
         val http = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setUserAgent(M3u.userAgent)
+            // Same waits as the main player: IPTV servers are slow to send the first byte.
+            .setConnectTimeoutMs(12_000)
+            .setReadTimeoutMs(20_000)
         val dataSource = DefaultDataSource.Factory(context, http)
         val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
         ExoPlayer.Builder(context, renderers)
@@ -705,7 +710,7 @@ private fun MultiTile(
             .apply {
                 volume = 0f // the effect below turns the audio tile up
                 trackSelectionParameters = tileQuality(trackSelectionParameters, layout, isAudio)
-                setMediaItem(multiviewMediaItem(ch.url))
+                setMediaItem(multiviewMediaItem(opened[0]))
                 prepare()
                 playWhenReady = true
             }
@@ -738,6 +743,12 @@ private fun MultiTile(
                         retryJob?.cancel()
                         retryJob = scope.launch {
                             delay(com.mcd.tv.data.MultiviewTile.RETRY_DELAY_MS)
+                            // The one retry uses the provider's MPEG-TS form when it has one, like the main player.
+                            val ts = com.mcd.tv.data.StreamDiag.tsUrl(ch.url)
+                            if (ts != null && opened[0] != ts && com.mcd.tv.data.MultiviewTile.retryAsTs(e.errorCode)) {
+                                opened[0] = ts
+                                player.setMediaItem(multiviewMediaItem(ts))
+                            }
                             player.seekToDefaultPosition()
                             player.prepare()
                         }

@@ -67,4 +67,4 @@ The Worker makes its tables itself. Wrangler makes the KV namespace and the D1 d
    - `jarvis-rd` stays for good. It is the second relay for the IPTV channel list, and on December 24 it was the only one the provider answered.
    - `jarvis-wall` stays until the old-site proof (`OLD_SITE` in `wall/src/index.ts`) is out of the Worker. The Worker takes that address's word for a house's first keys, so whoever claimed the name after a delete could register keys of their own, read the calendar feed and upload photos.
 
-Local test, deploys nothing: `bash cloudflare/tests/run-local.sh` (84 checks). CI runs it on every change under `cloudflare/`.
+Local test, deploys nothing: `bash cloudflare/tests/run-local.sh` (89 checks). CI runs it on every change under `cloudflare/`.

@@ -257,6 +257,7 @@ fun PlayerScreen(
     var keepScreenOn by remember { mutableStateOf(true) }
     // Live: buffering right now (the stall watchdog below), and a short "Reconnecting" note.
     var buffering by remember { mutableStateOf(false) }
+    var hadPicture by remember { mutableStateOf(false) }
     // Live: how this channel plays, for Settings > Addons and Live TV.
     val stats = remember { if (live) com.mcd.tv.data.LiveStats.Recorder(title) else null }
     var liveEnds by remember { mutableIntStateOf(0) } // live streams that closed by themselves
@@ -578,6 +579,7 @@ fun PlayerScreen(
                 }
                 stallWatch.check(now).let { if (it.isNotEmpty()) onStruggle(it) }
                 if (state == Player.STATE_READY) {
+                    hadPicture = true
                     if (live && tsTried) StreamDiag.preferTs = true
                     if (live && busyTries > 0) com.mcd.tv.data.RecentErrors.note("Live: ${title.ifBlank { "channel" }}: played after $busyTries busy answers (HTTP 409)")
                     busyTries = 0
@@ -749,6 +751,9 @@ fun PlayerScreen(
             }
         }
         player.addListener(listener)
+        // prepare() ran before this listener existed, so its first BUFFERING event was never heard. Without this the
+        // stall watchdogs miss a stream that hangs on its first open.
+        buffering = player.playbackState == Player.STATE_BUFFERING
         val analytics = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
             override fun onDroppedVideoFrames(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
                 if (stats != null) stats.dropped += droppedFrames
@@ -885,7 +890,7 @@ fun PlayerScreen(
         // A loop, not one pass: stop() and prepare() leave [buffering] true as Compose sees it, so this effect does
         // not start again by itself. stop() first, because prepare() does nothing while the player is buffering.
         while (true) {
-            delay(LiveTuning.STALL_MS)
+            delay(if (hadPicture) LiveTuning.STALL_MS else LiveTuning.FIRST_OPEN_MS)
             if (player.playbackState != Player.STATE_BUFFERING || error != null) return@LaunchedEffect
             if (!player.playWhenReady) continue
             if (recoveries >= LiveTuning.MAX_RECOVERIES) {

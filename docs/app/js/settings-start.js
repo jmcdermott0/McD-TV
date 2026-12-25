@@ -73,7 +73,8 @@ const IV = (() => {
         const t = tmdbOf(o), id = o && idOf(o.series_id); if (!t || !id) continue;
         (s[t] || (s[t] = [])).push([id, String(o.name || "").trim().slice(0, 120)]);
       }
-      const out = { k, at: Date.now(), m, s, nm: Array.isArray(vod) ? vod.length : 0, ns: Array.isArray(ser) ? ser.length : 0 };
+      const whole = Array.isArray(vod) && Array.isArray(ser);
+      const out = { k, at: whole ? Date.now() : Date.now() - TTL + 5 * 60000, m, s, nm: Array.isArray(vod) ? vod.length : 0, ns: Array.isArray(ser) ? ser.length : 0 };
       vod = ser = null; // the big lists go; only the index stays
       mem = out;
       if (out.nm && out.ns) idbPut("index", out); // a partial list is not kept: the next page tries again

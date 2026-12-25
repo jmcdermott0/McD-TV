@@ -314,7 +314,7 @@ fun GamesScreen(nav: Nav, start: League) {
     val index: LiveIndex? = (indexLoad as? Load.Ok<LiveIndex?>)?.value
     LaunchedEffect(index) {
         val url = M3u.guideUrl
-        if (index != null && url.isNotBlank() && LiveSession.guide.isEmpty()) {
+        if (index != null && url.isNotBlank()) {
             val g = Epg.load(url, index.source)
             if (g.isNotEmpty()) LiveSession.guide = GuideExtra.withCached(g, index.source)
         }

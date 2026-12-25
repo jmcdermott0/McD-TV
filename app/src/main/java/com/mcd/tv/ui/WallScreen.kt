@@ -132,14 +132,14 @@ fun WallScreen() {
         LaunchedEffect(Unit) {
             while (true) {
                 // The order is shuffled (same order all day) so the album doesn't feel repetitive.
-                runCatching { Wall.loadPhotos() }.onSuccess { list ->
+                val got = runCatching { Wall.loadPhotos() }.onSuccess { list ->
                     if (list != photoIds) {
                         photoIds = list
                         photos = list.shuffled(java.util.Random(Day.today().toLong()))
                         photoIndex = 0
                     }
                 }
-                delay(PHOTO_LIST_MS)
+                delay(if (got.isSuccess) PHOTO_LIST_MS else FEED_MS) // a failed load is no empty album: ask again soon
             }
         }
         LaunchedEffect(photos) {

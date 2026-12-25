@@ -340,4 +340,16 @@ class M3uTest {
         // Stops reading right after the cap (an infinite playlist must not hang).
         assertEquals(6, pulled)
     }
+
+    @Test
+    fun aFailedRefreshKeepsTheLastGoodList() {
+        val playlist = "#EXTM3U\n#EXTINF:-1,CNN\nhttp://host/live/u/p/1.ts\n"
+        var up = true
+        withPlaylistServer({ _, _ -> if (up) playlist else "" }) { url ->
+            Prefs.m3uUrl = url
+            assertEquals(1, kotlinx.coroutines.runBlocking { M3u.load(force = true) }.size)
+            up = false
+            assertEquals(listOf("CNN"), kotlinx.coroutines.runBlocking { M3u.load(force = true) }.map { it.name })
+        }
+    }
 }

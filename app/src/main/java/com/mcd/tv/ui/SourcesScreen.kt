@@ -143,8 +143,8 @@ fun SourcesScreen(nav: Nav, meta: PlayMeta, imdbId: String, autoPlay: Boolean) {
         if (showHidden) { withFrameNanos { }; runCatching { hiddenFocus.requestFocus() } }
     }
     LaunchedEffect(l) {
-        if (l is Load.Ok && l.value.isEmpty() && autoPlay && meta.type == "tv" && meta.episode > 1) {
-            // Auto-advance ran past the last episode of the season: try the next season's first episode.
+        if (l is Load.Ok && l.value.isEmpty() && autoPlay && meta.type == "tv" && meta.episode > 1 && com.mcd.tv.data.Addons.lastFailed.isEmpty()) {
+            // Every addon answered (one that is down also gives an empty list). Auto-advance ran past the last episode of the season: try the next season's first episode.
             // Only from episode > 1, and the new screen asks for episode 1, so this rolls over at most once.
             nav.replace(Screen.Sources(meta.copy(season = meta.season + 1, episode = 1), imdbId, true))
         } else if (l is Load.Ok && l.value.isNotEmpty()) {

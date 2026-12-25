@@ -97,8 +97,10 @@ object TrueCrimeHub {
         val marquee = async { marqueeTitles() }
         val trueCrimeId = HistoryHub.keywordIds(listOf(TrueCrime.TRUE_CRIME)).firstOrNull()
         val docIds = HistoryHub.keywordIds(TrueCrime.DOC_DISCOVER_TERMS).joinToString("|")
-        val candidates = (marquee.await() + HistoryHub.discoverAll(queries(trueCrimeId, docIds))).distinctBy(::keyOf)
-        if (candidates.isEmpty()) throw IllegalStateException("Couldn't load True Crime. Check the network and try again.")
+        // discoverAll gives an empty list when TMDB can't be reached. The saved marquee titles alone must not replace a full shelf.
+        val found = HistoryHub.discoverAll(queries(trueCrimeId, docIds))
+        val candidates = (marquee.await() + found).distinctBy(::keyOf)
+        if (found.isEmpty()) throw IllegalStateException("Couldn't load True Crime. Check the network and try again.")
         val kws = HistoryHub.keywordsOf(candidates)
         val catalog = candidates.map { t ->
             CatalogTitle(

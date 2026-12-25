@@ -175,7 +175,7 @@ object XtreamVod {
     class AuthRejected(message: String) : Exception(message)
 
     /** A downloaded library and the user agent that served it (null through the relay: it picks its own). */
-    class Downloaded(val index: Index, val ua: String?)
+    class Downloaded(val index: Index, val ua: String?, val seriesMissing: Boolean = false)
 
     /**
      * Sign-in check for one route attempt. Throws [AuthRejected] on a rejected or inactive account,
@@ -185,7 +185,7 @@ object XtreamVod {
     private fun signedIn(acct: Account, get: Transport, ua: String, onDiag: (String) -> Unit): Boolean {
         val reply = runCatching { get.open(acct.api(), ua) }.getOrNull()
             ?: run { onDiag("the provider API could not be reached"); return false }
-        val body = reply.use { it.body?.readText() }
+        val body = runCatching { reply.use { it.body?.readText() } }.getOrNull()
         if (body == null) { onDiag("the provider API refused the sign-in check (code ${reply.code})"); return false }
         val info = runCatching { JSONObject(body).optJSONObject("user_info") }.getOrNull()
             ?: run { onDiag("the provider API did not answer the sign-in check"); return false }
@@ -216,6 +216,7 @@ object XtreamVod {
                       uas: List<String>, onDiag: (String) -> Unit, onRoute: (M3u.Route) -> Unit): Downloaded? {
         var directDiag = ""
         var relayDiag = ""
+        var moviesOnly: Pair<M3u.Route, Downloaded>? = null
         for (route in listOf(preferred, if (preferred == M3u.Route.DIRECT) M3u.Route.RELAY else M3u.Route.DIRECT)) {
             val get = if (route == M3u.Route.DIRECT) direct else relay
             val diag: (String) -> Unit =
@@ -224,7 +225,14 @@ object XtreamVod {
                 if (!signedIn(acct, get, ua, diag)) continue
                 val movies = readListBy(get, acct.api("get_vod_streams"), "stream_id", ua)
                 if (movies == null) { diag("the provider API did not return the movie list"); continue }
-                val series = readListBy(get, acct.api("get_series"), "series_id", ua) ?: HashMap()
+                val series = readListBy(get, acct.api("get_series"), "series_id", ua)
+                if (series == null) {
+                    // A failed series list is not "no series": try the other names and route, use the movies meanwhile.
+                    diag("the provider API did not return the series list")
+                    if (movies.isNotEmpty() && moviesOnly == null)
+                        moviesOnly = route to Downloaded(Index(movies, HashMap()), if (route == M3u.Route.DIRECT) ua else null, seriesMissing = true)
+                    continue
+                }
                 if (movies.isEmpty() && series.isEmpty()) {
                     diag("the provider API returned empty on-demand lists (0 movies, 0 series)")
                     continue
@@ -235,6 +243,7 @@ object XtreamVod {
         }
         val d = directDiag.ifBlank { relayDiag }
         if (d.isNotBlank()) onDiag(d)
+        moviesOnly?.let { (route, got) -> onRoute(route); return got }
         return null
     }
 
@@ -255,7 +264,7 @@ object XtreamVod {
                 if (route == M3u.Route.DIRECT) ({ d -> directDiag = d }) else ({ d -> relayDiag = d })
             if (!signedIn(acct, get, ua, diag)) continue
             val reply = runCatching { get.open(url, ua) }.getOrNull()
-            val body = reply?.use { it.body?.readText() }
+            val body = runCatching { reply?.use { it.body?.readText() } }.getOrNull()
             if (body == null) { diag("the provider API did not return the episode list"); continue }
             val eps = parseSeriesInfo(body)
             if (eps.isEmpty()) { diag("the provider API returned no episodes for a series"); continue }

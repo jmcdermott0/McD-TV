@@ -109,10 +109,15 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
     val currentPage = remember { java.util.concurrent.atomic.AtomicReference(startUrl) }
     val currentUa = remember { java.util.concurrent.atomic.AtomicReference(DESKTOP_UA) } // readable off the UI thread
 
+    // The page's own fullscreen callback: it must hear when fullscreen ends, or its player stays in that state.
+    val fullscreenEnd = remember { arrayOfNulls<WebChromeClient.CustomViewCallback>(1) }
+    var canGoBack by remember { mutableStateOf(false) }
     val chrome = remember {
         object : WebChromeClient() {
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-                val decor = activity?.window?.decorView as? FrameLayout ?: return
+                val decor = activity?.window?.decorView as? FrameLayout ?: return callback.onCustomViewHidden()
+                if (fullscreenView != null) return callback.onCustomViewHidden()
+                fullscreenEnd[0] = callback
                 decor.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                 fullscreenView = view
             }
@@ -121,6 +126,8 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
                 val decor = activity?.window?.decorView as? FrameLayout
                 fullscreenView?.let { decor?.removeView(it) }
                 fullscreenView = null
+                fullscreenEnd[0]?.onCustomViewHidden()
+                fullscreenEnd[0] = null
             }
         }
     }
@@ -170,6 +177,11 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
                     return null
                 }
 
+                /** Also for page changes inside a site that load no new page. */
+                override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                    canGoBack = view.canGoBack()
+                }
+
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                     if (url != null) currentPage.set(url)
                     mainHandler.post { found.clear() }
@@ -213,7 +225,7 @@ fun WebScreen(startUrl: String, onPlayVideo: (url: String, headers: Map<String, 
 
     fun js(code: String, say: (String) -> String) = web.evaluateJavascript(code) { r -> toast = say(r.trim('"')) }
 
-    BackHandler(enabled = showBar || fullscreenView != null || web.canGoBack()) {
+    BackHandler(enabled = showBar || fullscreenView != null || canGoBack) {
         when {
             showBar -> showBar = false
             fullscreenView != null -> chrome.onHideCustomView()

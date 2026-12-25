@@ -27,4 +27,10 @@ object MultiviewTile {
         phase == Phase.PLAYING -> Step(Phase.RETRYING, Act.RETRY_LATER)
         else -> Step(Phase.FAILED, Act.NONE)
     }
+
+    /** Media3 codes 3001 and 3002: the answer is not a playlist or container it can read. The same rule as the main player; a busy or refused stream is not one. */
+    fun retryAsTs(errorCode: Int): Boolean = errorCode in 3001..3002
+
+    /** The app came back to the front: must the tile be prepared again? ([errored]: the player holds an error or is idle.) */
+    fun reopenOnReturn(errored: Boolean): Boolean = errored
 }

@@ -197,4 +197,11 @@ class LiveFillTest {
         val hits = GameMatcher.match(listOf(g), index, emptyMap())[g.key]?.hits.orEmpty()
         assertEquals("US| WHNT News 19", index.channels[hits.first().idx].name)
     }
+
+    @Test
+    fun aTeamThatStartsLikeAMonthKeepsItsName() {
+        val now = java.time.Instant.parse("2026-10-11T12:00:00Z").toEpochMilli()
+        for (n in listOf("Marshall", "Maryland", "Marlins"))
+            assertTrue(n, LiveFill.eventProgramme("NCAAF 05: Alabama vs $n 10/11 3:30PM ET", "US| NCAAF", now)?.title.orEmpty().contains(n))
+    }
 }

@@ -3,6 +3,8 @@ package com.mcd.tv.data
 import com.mcd.tv.data.MultiviewTile.Act
 import com.mcd.tv.data.MultiviewTile.Phase
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MultiviewTileTest {
@@ -29,5 +31,17 @@ class MultiviewTileTest {
 
     @Test fun fallingBehindTheLiveEdgeIsNeverAFailure() {
         for (p in Phase.values()) assertEquals(MultiviewTile.Step(p, Act.JUMP_TO_LIVE), MultiviewTile.onError(p, true))
+    }
+
+    @Test fun onlyAnErroredTileIsReopenedOnReturn() {
+        assertTrue(MultiviewTile.reopenOnReturn(errored = true))
+        assertFalse(MultiviewTile.reopenOnReturn(errored = false))
+    }
+
+    @Test
+    fun onlyAnUnreadableAnswerIsOpenedAsMpegTs() {
+        assertTrue(MultiviewTile.retryAsTs(3002)) // manifest malformed
+        assertFalse(MultiviewTile.retryAsTs(2004)) // refused or busy (403, 409)
+        assertFalse(MultiviewTile.retryAsTs(4001)) // decoder
     }
 }
