@@ -91,7 +91,7 @@ it('network', 'it loads by itself when the connection comes back', async () => {
 it('network', 'one slow row does not hold the others', async () => { const x = await phone(lab({ slow: new Set(['pm']) })); return (await loaded(x.p, 'trending', 4000)) && (await loaded(x.p, 'new', 4000)); });
 it('network', 'one failed row leaves the rest, and can be tried again by itself', async () => {
   const L = lab({ bad: new Set(['pm']) }), x = await phone(L); if (!(await loaded(x.p))) return false; await sleep(800); const b = x.p.locator('#row-pm').getByRole('button', { name: /try again/i }); await b.waitFor({ timeout: 2500 }); L.bad.clear(); await sleep(1500); L.asked.length = 0; await b.click();
-  return (await loaded(x.p, 'pm', 5000)) && !L.asked.some((s) => ['trending', 'ps', 'new', 'top'].includes(s));
+  return (await loaded(x.p, 'pm', 5000)) && !L.asked.some((s) => ['trending', 'ps', 'new', 'top'].includes(s)) && !x.errors.length;
 });
 it('network', 'one title that TMDB lost does not empty Continue Watching', async () => { const x = await phone(lab({ gone: new Set([12]) }), { cont: CONT }); return !!(await until(async () => { const c = await cards(x.p, 'continue'); return c.includes('Movie 11') && c.includes('Movie 13'); }, 6000)); });
 it('network', 'a rejected TMDB key is named once', async () => { const x = await phone(lab({ key: 'bad' })); await sleep(2000); const t = await text(x.p); const n = (t.match(/key was rejected/gi) || []).length; return n >= 1 && n <= 2; });

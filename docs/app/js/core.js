@@ -1259,9 +1259,9 @@ async function tmdb(path, params) {
     return data;
   })();
   if (!kk) return fresh;
+  fresh.catch(() => {}); // it can fail while the kept answer is being read; whoever waits for it below still hears of it
   const old = await KEEP.get(kk);
   if (!old) return fresh;
-  fresh.catch(() => {});
   return Promise.race([fresh.catch((e) => { if (e.refused) throw e; return old; }), new Promise((r) => setTimeout(() => r(old), KEEP.wait))]);
 }
 const NO_NET = "No internet connection.";
