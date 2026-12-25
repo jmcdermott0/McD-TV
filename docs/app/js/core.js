@@ -1480,7 +1480,7 @@ function returnTo(y, tok) {
   const t0 = Date.now(), step = () => {
     if (stop || tok !== routeTok) return;
     window.scrollTo(0, y);
-    if (Date.now() - t0 < (window.scrollY >= y - 4 ? 900 : 5000)) setTimeout(step, 100); else evs.forEach((e) => window.removeEventListener(e, off));
+    if (Date.now() - t0 < (window.scrollY >= y - 4 ? 2500 : 5000)) setTimeout(step, 100); else evs.forEach((e) => window.removeEventListener(e, off));
   };
   setTimeout(step, 60);
 }
