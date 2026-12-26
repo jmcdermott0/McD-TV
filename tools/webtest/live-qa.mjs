@@ -336,7 +336,7 @@ it('app', 'on an iPhone, a Recently watched card asks too', async () => {
   await x.p.locator('.lh-row[data-row="recent"] .lh-tile').first().click(); await sleep(400); return !!(await sheet(x.p)) && !(await apps(x.p)).length && !L.plays.length;
 });
 it('app', 'after a feed played here, the other feeds are waiting, also when the iPhone loads the page again', async () => {
-  const L = lab(TWO), x = await phone(L, { app: true, ua: IPHONE }); await ready(x.p); await find(x.p, 'cnn'); await x.p.locator('.lv-here').first().click(); await sleep(700);
+  const L = lab(TWO), x = await phone(L, { app: true, ua: IPHONE }); await ready(x.p); await find(x.p, 'cnn'); await x.p.locator('.lv-row[data-sid="13"] .lv-here').click(); await sleep(700);
   if (L.plays.length !== 1) return false;
   await x.p.goBack(); await ready(x.p); await x.p.reload(); await ready(x.p); if (!(await until(async () => /Tried here/.test(await sheet(x.p)) && /no picture/i.test(await sheet(x.p))))) return false;
   await x.p.locator('#lvPick .lv-pf', { hasNotText: 'Tried here' }).first().locator('[data-act="lvpickhere"]').click(); await sleep(700);
@@ -352,6 +352,23 @@ it('app', 'the feed list keeps no playlist sign-in on the phone', async () => {
 });
 it('app', 'on an iPhone set to play inside Jarvis, a My Teams card plays at once, the feed most likely to show first', async () => {
   const L = lab(GAME()), x = await phone(L, { app: true, ua: IPHONE, clock: NOON, ls: { mcdtv_web_here: '1' } }); await ready(x.p); await team(x.p); await sleep(800); return L.plays.length === 1 && !/\/50\./.test(L.plays[0]);
+});
+it('app', 'a feed marked No picture is remembered: it goes last, and a tap set to play here opens VLC for it; Undo works', async () => {
+  const L = lab(TWO), x = await phone(L, { app: true, ua: IPHONE, ls: { mcdtv_web_here: '1' } }), row = () => x.p.locator('.lv-row[data-sid="13"] .lv-logo').click(), last = () => x.p.locator('#lvPick .lv-pf').last().innerText();
+  await ready(x.p); await find(x.p, 'cnn'); await row(); await sleep(700); if (L.plays.length !== 1) return false;
+  await x.p.goBack(); await ready(x.p); await x.p.click('[data-act="lvpickdark"]'); if (!(await until(async () => /No picture here/i.test(await last())))) return false;
+  await x.p.click('[data-act="lvpickx"]'); await x.p.reload(); await ready(x.p); await sleep(2100); await find(x.p, 'cnn'); await row(); await sleep(600);
+  if (L.plays.length !== 1 || (await apps(x.p)).length !== 1) return false;
+  // By script: this Chrome sends no taps while its "open VLC?" prompt waits.
+  await x.p.evaluate(() => document.querySelector('.lv-row[data-sid="3"]').click()); await sleep(700); await x.p.goBack(); await ready(x.p); await x.p.waitForSelector('#lvPick');
+  if (!/No picture here/i.test(await last())) return false;
+  await x.p.evaluate(() => [...document.querySelectorAll('[data-act="lvpickdark"]')].pop().click()); await sleep(300);
+  return (await x.p.evaluate(() => localStorage.getItem('mcdtv_web_here_dark'))) === '[]' && !x.errors.length;
+});
+it('app', 'Play here on a 4K feed, also in small raised letters, lists the feeds instead, the plain one first', async () => {
+  const L = lab({ channels: [[3, 'US| CNN \u2074\u1d37', 2], [13, 'US| CNN HD', 2], ...CHANNELS.filter((c) => c[0] !== 3)] }), x = await phone(L, { app: true, ua: IPHONE }); await ready(x.p); await find(x.p, 'cnn');
+  await x.p.locator('.lv-row[data-sid="3"] .lv-here').click(); await x.p.waitForSelector('#lvPick'); await sleep(300);
+  return !L.plays.length && /HD/.test(await x.p.locator('#lvPick .lv-pf b').first().innerText());
 });
 // The page as a whole
 it('page', 'no script errors through a normal visit', async () => { const x = await phone(lab()); await ready(x.p); for (const s of ['Favorites', "What's on"]) { await sec(x.p, s); await sleep(200); } await find(x.p, 'cnn'); await tap(x.p, 'CNN'); await moving(x.p); await x.p.click('#lvBack'); return !x.errors.length; });
