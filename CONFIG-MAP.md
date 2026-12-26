@@ -48,6 +48,7 @@ How every setting is entered, stored, synced and read across the TV app, the Con
 |---|---|---|---|---|
 | Playlist (M3U or Xtream Codes) | Control page, TV home Wi-Fi page | `m3u_url`. Xtream user and password are read from the `get.php?username=&password=` link; there are no separate fields. | HouseSync, `web_init`. The phone loads it through `jarvis-rd.netlify.app/iptv`. | yes (the link holds the login) |
 | Live TV and IPTV movies open in | iPhone web Settings > Playback | web `mcdtv_web_here`: "1" = Apple's player over Jarvis, not set = the player app | none | no |
+| Live TV feeds marked "No picture" | iPhone web, the feed list | web `mcdtv_web_here_dark`: stream numbers that open in the player app | none | no |
 | Last good channel list | no field (automatic) | TV: `filesDir/live_list.txt`; phone: IndexedDB `jarvis-iptv` key `live_list`. Stream numbers, names, groups and logos; the login is not in it (addresses are rebuilt from the playlist link, and a hash ties it to that link) | none | no |
 | Titles hidden from Continue Watching | the x on Home (phone) | web `mcdtv_web_cont_hide@pN`: {"movie:11": "season.episode.progress"}; this phone only, back when the title is watched again | none | no |
 | Last TMDB answers for Home | no field (automatic) | web IndexedDB `jarvis-iptv` key `tmdb_kept`; up to 140, 30 days, never the key | none | no |

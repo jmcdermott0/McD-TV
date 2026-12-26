@@ -834,6 +834,7 @@ document.addEventListener("click", async (e) => {
     case "lvrecent": LV.recent(+d.idx); break;
     case "lvpickhere": LV.pickHere(+d.idx); break;
     case "lvpickapp": LV.pickApp(+d.idx); break;
+    case "lvpickdark": LV.pickDark(+d.idx); break;
     case "lvpickx": LV.pickClose(); break;
     case "live": LV.playIn(+d.idx, d.g || ""); break;
     case "lvtile": LV.tile(d.row, +d.n); break;

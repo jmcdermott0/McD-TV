@@ -2261,9 +2261,15 @@ const LV = (() => {
   const PICK_KEY = "mcdtv_here_feeds"; // iPhone often loads Jarvis again after X: the open list is put back
   const PICK_MS = 4 * 3600000;
   let pick = null; // {title, keys, tried, pid, at}, replaced whole; null = closed
+  /** Feeds marked "No picture" on this phone: stream numbers. They open in the player app. */
+  const DARK_KEY = "mcdtv_web_here_dark";
+  const darks = () => { try { const a = JSON.parse(LS.get(DARK_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const isDark = (i) => darks().includes(favKey(st.list[i].url));
   const canHere = (i) => { const c = st.list && st.list[i]; return !!c && (st.ext || mixedBlocked(c.url)) && !!hereUrl(c.url); };
-  /** Feeds that are usually HEVC by their name go last. */
-  const hereOrder = (feeds) => { const hevc = (i) => (/HEVC|H\.?265|X265|4K|UHD|2160P|3840P|8K/i.test(st.list[i].raw || st.list[i].name) ? 1 : 0); return feeds.slice().sort((a, b) => hevc(a) - hevc(b)); };
+  /** HEVC by its name, small raised letters (\u2074\u1d37) included. */
+  const looksHevc = (i) => /HEVC|H\.?265|X265|4K|UHD|2160P|3840P|8K/i.test(String(st.list[i].raw || st.list[i].name).normalize("NFKC").replace(/\u2c7d/g, "V"));
+  /** Feeds that are usually HEVC go after the others, and feeds marked "No picture" last. */
+  const hereOrder = (feeds) => { const d = new Set(darks()), w = (i) => (d.has(favKey(st.list[i].url)) ? 2 : looksHevc(i) ? 1 : 0); return feeds.slice().sort((a, b) => w(a) - w(b)); };
   function setPick(next) {
     pick = next;
     try { if (pick) sessionStorage.setItem(PICK_KEY, JSON.stringify(pick)); else sessionStorage.removeItem(PICK_KEY); } catch {}
@@ -2271,7 +2277,7 @@ const LV = (() => {
   }
   function openPick(title, feeds, playing) {
     const keys = [...new Set(hereOrder(feeds).slice(0, 60).map((i) => favKey(st.list[i].url)))].filter((k) => k[0] === "#"); // stream numbers only, never a link
-    const same = pick && pick.title === title && pick.keys.join() === keys.join();
+    const same = pick && pick.title === title && pick.keys.slice().sort().join() === keys.slice().sort().join();
     const tried = same ? pick.tried : [], k = playing == null ? "" : favKey(st.list[playing].url);
     setPick({ title, keys, tried: k && !tried.includes(k) ? [...tried, k] : tried, pid: S.profile || "p1", at: Date.now() });
   }
@@ -2280,9 +2286,10 @@ const LV = (() => {
     const ix = pick && st.status === "ok" ? byKeys(pick.keys) : []; if (!ix.length) return;
     const box = document.createElement("div"); box.id = "lvPick"; box.className = "lv-pick";
     box.innerHTML = `<div class="lv-ps" role="dialog" aria-modal="true" aria-label="${esc(pick.title)}"><div class="lv-pt"><b>${esc(pick.title)}</b><button class="btn small" type="button" data-act="lvpickx">Close</button></div>
-      <p class="muted">${pick.tried.length ? "Sound but no picture? This iPhone can't show that feed. Try another one, or VLC." : "Play here stays in Jarvis. VLC plays every kind of feed."}</p>
-      <div class="lv-pl">${ix.map((i) => `<div class="lv-pf"><span><b>${esc(feedName(st.list[i]))}</b>${pick.tried.includes(favKey(st.list[i].url)) ? "<small>Tried here</small>" : ""}</span>
-        <button class="btn small primary" type="button" data-act="lvpickhere" data-idx="${i}">Play here</button><button class="btn small" type="button" data-act="lvpickapp" data-idx="${i}">VLC</button></div>`).join("")}</div></div>`;
+      <p class="muted">${pick.tried.length ? "Sound but no picture? This iPhone can't show that feed. Tap No picture, and Jarvis will use VLC for it." : "Play here stays in Jarvis. VLC plays every kind of feed."}</p>
+      <div class="lv-pl">${ix.map((i) => { const dark = isDark(i), tried = pick.tried.includes(favKey(st.list[i].url));
+        return `<div class="lv-pf"><span><b>${esc(feedName(st.list[i]))}</b>${dark ? "<small>No picture here</small>" : tried ? "<small>Tried here</small>" : ""}</span>
+        ${dark || tried ? `<button class="btn small" type="button" data-act="lvpickdark" data-idx="${i}">${dark ? "Undo" : "No picture"}</button>` : ""}${dark ? "" : `<button class="btn small${tried ? "" : " primary"}" type="button" data-act="lvpickhere" data-idx="${i}">${tried ? "Again" : "Play here"}</button>`}<button class="btn small${dark ? " primary" : ""}" type="button" data-act="lvpickapp" data-idx="${i}">VLC</button></div>`; }).join("")}</div></div>`;
     box.addEventListener("click", (e) => { if (e.target === box) setPick(null); });
     document.body.appendChild(box); $(".lv-pl", box).scrollTop = top;
   }
@@ -2297,7 +2304,8 @@ const LV = (() => {
   /** A card (a game, a recent channel): on an iPhone it asks where to play, unless Settings says inside Jarvis. */
   function openCard(list, title, feeds) {
     if (!canHere(feeds[0]) || favKey(st.list[feeds[0]].url)[0] !== "#") { openFrom(list, feeds[0], feeds); return; }
-    if (hereOn()) play(hereOrder(feeds)[0], feeds, null, true, title); else openPick(title, feeds);
+    const best = hereOrder(feeds)[0];
+    if (hereOn()) play(best, feeds, null, !isDark(best), title); else openPick(title, feeds);
   }
 
   const OFF_AIR = "This channel isn't playing right now. It may be off the air. Try again, or pick another channel.";
@@ -2317,7 +2325,7 @@ const LV = (() => {
     if (st.ext || mixedBlocked(ch.url)) {
       if (handed.url === ch.url && Date.now() - handed.at < 2000) return; // a double tap opens the player app once
       handed = { url: ch.url, at: Date.now() };
-      const url = here || (here !== false && hereOn()) ? hereUrl(ch.url) : "";
+      const url = here || (here !== false && hereOn() && !isDark(i)) ? hereUrl(ch.url) : "";
       if (url) { closePlayer(); openPick(title || ch.name, feeds || feedsOf(i) || [i], i); location.href = url; return; } // Apple's player, on top of this page
       // Live channels always go to VLC on a phone (the provider accepts VLC); movies and shows go to Infuse.
       const app = isMac ? "iina" : "vlc";
@@ -2569,7 +2577,16 @@ const LV = (() => {
     game(id) { view.game = view.game === id ? "" : id; drawGrid(true); },
     more() { view.shown += PAGE; drawGrid(); },
     /** "Play here" on a channel row. */
-    here(i) { play(i, null, null, true); },
+    here(i) { // a feed that is likely black here, with others to pick from: show them first
+      const own = feedsOf(i), best = own ? hereOrder(own)[0] : i;
+      if (best !== i && (isDark(i) || looksHevc(i))) openPick(st.list[i].name, own); else play(i, null, null, true);
+    },
+    /** "No picture" on a feed, or Undo. */
+    pickDark(i) {
+      const k = favKey(st.list[i].url), d = darks(), was = d.includes(k);
+      LS.set(DARK_KEY, JSON.stringify(was ? d.filter((x) => x !== k) : [k, ...d].slice(0, 500)));
+      if (pick) openPick(pick.title, byKeys(pick.keys), null);
+    },
     /** The feed list on an iPhone: play one here, open one in the player app, or close it. */
     pickHere(i) { if (pick) play(i, byKeys(pick.keys), null, true, pick.title); },
     pickApp(i) { play(i, null, null, false); },
