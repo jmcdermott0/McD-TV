@@ -66,6 +66,12 @@ object GuideDiag {
         list.forEach { log("extra", it) }
     }
 
+    /** The listings the TV read itself ([GuideWeb]): one more line after the free channels guide. */
+    fun web(t: GuideTry) {
+        extra = extra.filter { it.host != t.host } + t
+        log("web", t)
+    }
+
     private fun log(kind: String, t: GuideTry) {
         runCatching { android.util.Log.i("JarvisGuide", "$kind ${t.json()}") }
     }
