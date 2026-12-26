@@ -79,4 +79,15 @@ class GuideRelayTest {
         Prefs.putJson("iptv_relay_last", "")
         assertEquals(Endpoints.IPTV_RELAYS, M3u.relays())
     }
+
+    @Test fun anEmptyProviderGuideStopsEarlyAndIsNamed() = runBlocking {
+        account()
+        val asked = java.util.concurrent.atomic.AtomicInteger()
+        val all = List(150) { ch(it + 1, "id$it") }
+        assertTrue(GuideRelay.load(all, all, {}, { asked.incrementAndGet(); """{"epg_listings":[]}""" }).isEmpty())
+        assertTrue(GuideRelay.providerEmpty && asked.get() <= 17)
+        account()
+        GuideRelay.load(all.take(1).map { ch(1) }, all, {}, { null })
+        assertTrue(!GuideRelay.providerEmpty)
+    }
 }
