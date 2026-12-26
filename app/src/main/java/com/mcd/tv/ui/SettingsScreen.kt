@@ -540,6 +540,12 @@ private fun LiveTvCategory(ctx: SettingsCtx) {
             LiveSession.guide = com.mcd.tv.data.GuideExtra.withoutExtra(LiveSession.guide, com.mcd.tv.data.Epg.current)
         }
     }
+    var preview by remember { mutableStateOf(Prefs.guidePreview) }
+    SettingsRow(
+        "Picture in My Guide",
+        { preview = com.mcd.tv.data.GuidePreviewRule.next(preview); Prefs.guidePreview = preview },
+        ctx.row().modifier, value = com.mcd.tv.data.GuidePreviewRule.label(preview),
+    )
 
     // Per profile, this TV. Hiding a league only hides it in Live Games; the playlist stays as it is.
     SettingsSection("Live Games")
@@ -624,6 +630,9 @@ private fun NetworkCategory(ctx: SettingsCtx) {
     InfoRow("Control page link", Relay.status)
     SettingsRow("Connect a phone", { ctx.nav.push(Screen.ConnectPhone) }, ctx.row().modifier, value = "Link a phone with a code. Works away from home too.")
     SettingsSection("Other TVs")
+    if (HouseSync.joining()) {
+        SettingsNote("This TV joined your other TVs and waits for their settings. Turn on another TV with Jarvis. It keeps asking every 5 minutes.")
+    }
     SettingsRow("Join my other TVs", { ctx.nav.push(Screen.JoinHouse) }, ctx.row().modifier, value = "Share profiles, settings and Real-Debrid with another TV.")
     SettingsSection("Connection")
     InfoRow("Home Wi-Fi address", remember { LocalWeb.addresses().firstOrNull() ?: "Not on Wi-Fi" })

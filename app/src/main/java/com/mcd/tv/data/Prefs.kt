@@ -166,6 +166,11 @@ object Prefs {
         get() = sp.getBoolean("guide_extra", true)
         set(v) = sp.edit().putBoolean("guide_extra", v).apply()
 
+    /** My Guide's muted picture: "auto", "on" or "off" (GuidePreviewRule). This TV only. */
+    var guidePreview: String
+        get() = sp.getString("guide_preview", "auto") ?: "auto"
+        set(v) = sp.edit().putString("guide_preview", v).apply()
+
     /** Settings > Playback > Quality: "auto" (step down from 4K when it struggles), "4k" or "1080". This TV only, never synced. */
     var qualityMode: String
         get() = QualityMode.clean(sp.getString("quality_mode", QualityMode.AUTO))
@@ -503,6 +508,12 @@ object Prefs {
     var rdLastAdd: Long
         get() = sp.getLong("rd_last_add", 0L)
         set(v) = sp.edit().putLong("rd_last_add", v).apply()
+
+    /** A whole Real-Debrid sign-in in one write, so another TV never copies a new key with an old token. */
+    fun saveRealDebrid(clientId: String, clientSecret: String, access: String, refresh: String, expiresAt: Long) {
+        sp.edit().putString("rd_client_id", clientId).putString("rd_client_secret", clientSecret)
+            .putString("rd_access", access).putString("rd_refresh", refresh).putLong("rd_expires", expiresAt).apply()
+    }
 
     fun clearRealDebrid() {
         sp.edit().remove("rd_client_id").remove("rd_client_secret").remove("rd_access")

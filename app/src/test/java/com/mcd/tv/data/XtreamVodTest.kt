@@ -256,6 +256,13 @@ class XtreamVodTest {
         assertEquals("4K", StreamInfo.parse(iptv[3]).resolution)
     }
 
+    @Test(timeout = 5_000)
+    fun aStrayBraceInTheListDoesNotHang() {
+        val got = ArrayList<String?>()
+        JsonScan(StringReader("""[{"name":"A"}},{"name":"B"}]""")).eachObject(setOf("name")) { got += it["name"] }
+        assertEquals(listOf<String?>("A", "B"), got)
+    }
+
     /** Movies answer and the series list fails (null = refused). */
     private fun moviesOnlyApi(calls: MutableList<String>) = XtreamVod.Transport { url, _ ->
         val action = url.substringAfter("action=", "sign-in")

@@ -64,6 +64,15 @@ object LiveSession {
         set(v) { field = v; feedsOf = null }
     var guide by mutableStateOf<Map<String, List<Programme>>>(emptyMap())
 
+    /**
+     * Where the guide is: asking the provider, asking channel by channel through the relay because the provider did not
+     * give this house its guide, or done (with or without listings). STATE-MACHINES.md, "Guide on screen".
+     */
+    enum class GuideLoad { PROVIDER, RELAY, DONE }
+    var guideLoad by mutableStateOf(GuideLoad.PROVIDER)
+    /** AT&T's filter (HomeBlock) stands between this house and the provider: said on the rows that have no listings. */
+    var homeBlocked by mutableStateOf(false)
+
     /** When [channels] are the feeds of one network or game (What's On, All Channels A-Z): its name, else null. */
     var feedsOf: String? = null
 

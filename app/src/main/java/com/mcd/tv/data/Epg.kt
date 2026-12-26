@@ -4,6 +4,7 @@ import android.util.Xml
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -101,11 +102,45 @@ object Epg {
     /** Key a channel is filed under in the guide map. */
     fun keyOf(ch: Channel): String = ch.url
 
+    private val background = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private var diskKey = ""
+
+    /** Takes the guide saved on this TV when nothing is loaded for [key] yet. Call with [lock] held. */
+    private suspend fun fromDisk(url: String, channels: List<Channel>, key: String) {
+        if (key == cacheKey || key == diskKey) return
+        diskKey = key // one look per playlist
+        val x = M3u.xtreamOf(Prefs.m3uUrl) ?: return
+        val s = withContext(Dispatchers.IO) { GuideCache.read(x, url, channels.size) } ?: return
+        val age = System.currentTimeMillis() - s.at
+        if (age !in 0 until WINDOW_MS) return // nothing in it is still to come
+        current = s.guide
+        cacheKey = key
+        cacheAt = s.at
+        lastStats = Stats(s.channels, s.withId, s.listed, emptyMap())
+    }
+
+    /**
+     * The guide this TV saved for this playlist, to show while [load] asks for a new one ([load] itself returns it when
+     * it is less than [CACHE_MS] old). Empty when there is none, or its listings are all over.
+     */
+    suspend fun saved(url: String, channels: List<Channel>): Map<String, List<Programme>> {
+        if (url.isBlank() || channels.isEmpty()) return emptyMap()
+        val key = "$url|${channels.size}"
+        return try {
+            lock.withLock { fromDisk(url, channels, key); lastGood(key) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            emptyMap()
+        }
+    }
+
     suspend fun load(url: String, channels: List<Channel>): Map<String, List<Programme>> {
         if (url.isBlank() || channels.isEmpty()) return emptyMap()
         val key = "$url|${channels.size}"
         return try {
             lock.withLock {
+                fromDisk(url, channels, key)
                 if (key == cacheKey && System.currentTimeMillis() - cacheAt < CACHE_MS) return@withLock current
                 if (key == failKey && System.currentTimeMillis() - failAt < RETRY_MS) return@withLock lastGood(key)
                 val t0 = System.currentTimeMillis()
@@ -143,6 +178,12 @@ object Epg {
                 cacheKey = key
                 cacheAt = System.currentTimeMillis() - if (cutOff) CACHE_MS - CUT_OFF_MS else 0L
                 failKey = ""
+                val x = M3u.xtreamOf(Prefs.m3uUrl)
+                val st = lastStats
+                if (x != null && st != null) {
+                    val s = GuideCache.Saved(current, cacheAt, channels.size, st.withId, st.listed)
+                    background.launch { GuideCache.write(x, url, s) }
+                }
                 current
             }
         } catch (e: CancellationException) {
@@ -152,6 +193,25 @@ object Epg {
             emptyMap() // OutOfMemoryError included: a guide is never worth a crash
         }
     }
+
+    /** The last [load] could not get the provider's guide for this playlist (refused, or a web page instead of a guide). */
+    fun failing(url: String, channels: List<Channel>): Boolean = failKey == "$url|${channels.size}"
+
+    /** The guide read channel by channel through the relay ([GuideRelay]) stands in for the provider's, for two hours. */
+    suspend fun adopt(url: String, channels: List<Channel>, guide: Map<String, List<Programme>>) {
+        if (guide.isEmpty()) return
+        lock.withLock {
+            val key = "$url|${channels.size}"
+            current = guide
+            cacheKey = key
+            cacheAt = System.currentTimeMillis() - CACHE_MS + RELAY_MS
+            failKey = ""
+            lastStats = Stats(channels.size, guide.size, guide.size, mapOf("relay" to guide.size))
+            val x = M3u.xtreamOf(Prefs.m3uUrl)
+            if (x != null) GuideCache.Saved(guide, cacheAt, channels.size, guide.size, guide.size).let { s -> background.launch { GuideCache.write(x, url, s) } }
+        }
+    }
+    private const val RELAY_MS = 2 * 3600_000L
 
     /** What's on now and next for a channel key, from [guide] (defaults to the last loaded guide). */
     fun nowNext(key: String, guide: Map<String, List<Programme>> = current, now: Long = System.currentTimeMillis()): Pair<Programme?, Programme?> {
@@ -210,15 +270,24 @@ object Epg {
                 val conn = c ?: continue
                 if (tried.http !in 200..299) { if (n < agents.lastIndex) continue else return emptyMap() }
                 val raw = BufferedInputStream(Counting(conn.inputStream, tried), 64 * 1024)
-                raw.mark(4)
+                raw.mark(4096)
                 val b0 = raw.read()
                 val b1 = raw.read()
                 raw.reset()
+                // A web page: does it say that the home's own internet service blocked the address?
+                if (b0 == '<'.code) {
+                    val head = ByteArray(2048)
+                    var n0 = 0
+                    while (n0 < head.size) { val r = raw.read(head, n0, head.size - n0); if (r < 0) break; n0 += r }
+                    raw.reset()
+                    HomeBlock.reason(String(head, 0, n0)).takeIf { it.isNotEmpty() }?.let { tried.error = it; return emptyMap() }
+                }
                 if (b0 < 0) { tried.error = "empty answer"; if (n < agents.lastIndex) continue else return emptyMap() }
                 val input: InputStream = if (b0 == 0x1f && b1 == 0x8b) BufferedInputStream(GZIPInputStream(raw, 64 * 1024), 64 * 1024) else raw
                 tried.error = ""
                 val g = input.use { parse(it, channels) }
                 tried.programmes = g.values.sumOf { it.size }
+                if (g.isEmpty() && b0 == '<'.code && lastXmlChannels == 0 && lastXmlProgrammes == 0) tried.error = "a web page instead of a guide"
                 return g
             } finally {
                 c?.disconnect()

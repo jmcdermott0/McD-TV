@@ -201,7 +201,7 @@ hgtv|HGTV|ent|prime|HGTV
 food|Food Network|ent|prime|FOOD
 tlc|TLC|ent|prime|TLC
 paramount|Paramount Network|ent|prime|PARAMOUNT,SPIKE
-comedy|Comedy Central|ent|prime|COMEDY CENTRAL
+comedy|Comedy Central|ent|prime,comedy|COMEDY CENTRAL
 syfy|Syfy|ent|prime|SYFY,SCI FI
 discovery|Discovery|docs|prime,docs|DISCOVERY
 history|History|docs|prime,docs,military|HISTORY
@@ -210,7 +210,7 @@ hallmark|Hallmark Channel|ent|prime|HALLMARK
 lifetime|Lifetime|ent|prime|LIFETIME
 freeform|Freeform|ent|prime|FREEFORM
 trutv|truTV|ent|prime|TRUTV,TRU
-tvland|TV Land|ent|prime|TV LAND
+tvland|TV Land|ent|prime,comedy|TV LAND
 e|E!|ent|prime|E!,E! ENTERTAINMENT
 bet|BET|ent|prime|BET
 hbo|HBO|movies|prime|HBO
@@ -274,12 +274,12 @@ bounce|Bounce TV|ent||BOUNCE
 bouncexl|Bounce XL|ent||BOUNCE XL
 buzzr|Buzzr|ent||BUZZR
 byutv|BYUtv|ent||BYU,BYUTV
-catchy|Catchy Comedy|ent||CATCHY COMEDY
+catchy|Catchy Comedy|ent|comedy|CATCHY COMEDY
 charge|Charge!|ent||CHARGE!
 circle|Circle|ent||CIRCLE
 cleo|Cleo TV|ent||CLEO
 cnc3|CNC3 Trinidad|ent||CNC 3 TRINIDAD,CNC3
-comedytv|Comedy.TV|ent||COMEDY
+comedytv|Comedy.TV|ent|comedy|COMEDY
 comet|Comet|ent||COMET
 cooking|Cooking Channel|ent||COOKING
 courttv|Court TV|ent||COURT
@@ -317,7 +317,7 @@ ionmystery|ION Mystery|ent||ION MYSTERY
 ionplus|ION Plus|ent||ION PLUS
 jewelry|Jewelry TV|ent||JEWELRY
 justicecentral|Justice Central|ent||JUSTICE CENTRAL
-laff|Laff|ent||LAFF
+laff|Laff|ent|comedy|LAFF
 pasiones|Pasiones|ent||PASIONES,LATIN PASIONES
 lawcrime|Law & Crime|ent||LAW & CRIME
 lmn|Lifetime Movies|movies||LMN,LIFETIME MOVIE,LIFETIME MOVIES
@@ -702,7 +702,8 @@ fanduel|FanDuel TV|sports||FANDUEL
     const mil = !notDoc && (/\b(?:military|war)\b/i.test(cats) || (MILITARY.test(all) && !MIL_EXCL.test(all) && (docCat || !cats || MILITARY.test(p.title || ""))));
     const tech = !/\b(?:sitcom|reality|game show|cooking)\b/i.test(cats) && (/\b(?:technology|tech)\b/i.test(cats) || (TECH.test(text.replace(/\bAI\b/g, " ai ")) && (/\b(?:AI|A\.I\.)\b/.test(text) || TECH.test(p.title || "") || /\b(?:science|documentary|business)\b/i.test(cats))));
     const docs = !notDoc && (docCat || (!cats && HISTORY.test(text)) || (HISTORY.test(p.title || "") && !/\breality\b/i.test(cats)));
-    return { docs, military: mil, airforce: mil && AIR_FORCE.test(all), tech };
+    const comedy = /\b(?:comedy|sitcoms?|stand-?up)\b/i.test(cats) || (!cats && /\b(?:stand-?up|comedy|comedians?|roast of)\b/i.test(p.title || ""));
+    return { docs, military: mil, airforce: mil && AIR_FORCE.test(all), tech, comedy };
   }
 
   // ---------------------------------------------------------------- rows
@@ -863,6 +864,7 @@ fanduel|FanDuel TV|sports||FANDUEL
     const docs = topicRow("docs", "docs", 15);
     const mil = topicRow("military", "military", 15, (tp) => (tp.airforce ? 20 : 0));
     const tech = topicRow("tech", "tech", 15);
+    const comedy = topicRow("comedy", "comedy", 15);
 
     // ---- Primetime Entertainment: curated networks in catalog order; before 7 PM, tonight's 7 PM show
     const hourCT = +fmt(now, { hour: "numeric", hourCycle: "h23" });
@@ -886,6 +888,7 @@ fanduel|FanDuel TV|sports||FANDUEL
       { id: "docs", title: "History & Docs On Now", tiles: docs },
       { id: "military", title: "Military On Now", tiles: mil },
       { id: "tech", title: "Cyber, AI & Tech On Now", tiles: tech },
+      { id: "comedy", title: "Comedy On Now", tiles: comedy },
       { id: "prime", title: "Primetime Entertainment", tiles: prime },
     ];
     return { rows };
@@ -893,7 +896,7 @@ fanduel|FanDuel TV|sports||FANDUEL
   /** A-Z kinds for the chips in All Channels. */
   const KINDS = [["all", "All"], ["sports", "Sports"], ["news", "News"], ["ent", "Entertainment"], ["docs", "Docs"], ["movies", "Movies"], ["local", "Local"],
     ["kids", "Kids"], ["music", "Music"], ["events", "Events"], ["247", "24/7"], ["free", "Free channels"], ["intl", "International"], ["other", "Other"]];
-  return { CATALOG, netKey, identify, groups, gameOf, topics, gameKey, home, whenCT, timeCT, KINDS, feedScore, cmpLabel };
+  return { CATALOG, netKey, identify, groups, gameOf, topics, gameKey, home, isMine, whenCT, timeCT, KINDS, feedScore, cmpLabel };
 })();
 // <<< LiveHome
 
@@ -1804,7 +1807,8 @@ const LV = (() => {
   }
   async function loadLeague(L, quick) {
     const c = SCHED[L.id];
-    const busy = c && c.games.some((g) => g.state === "in");
+    // Live, or due to start: scores and the change to LIVE are a minute old at most.
+    const busy = c && c.games.some((g) => g.state === "in" || (g.state === "pre" && Math.abs(g.start - Date.now() + 36e5) < 39e5));
     // A counts-only copy (quick) is not enough once the league is opened: then load the full week.
     if (c && (quick || !c.quick) && Date.now() - c.at < (busy ? 60000 : 600000)) return c;
     const urls = [];
@@ -1842,12 +1846,22 @@ const LV = (() => {
     const other = OTHER_SPORT[g.L.sport];
     const team = (t) => [g.L.sport === "soccer" ? t.short : t.nick, g.L.id === "NCAAF" ? t.loc : ""].filter((x) => x && x.length > 2);
     const A = team(g.away), H = team(g.home);
+    const [x, y] = [g.away.abbr, g.home.abbr].map((s) => String(s || "").replace(/[^A-Za-z0-9]/g, ""));
+    const abbr = x.length > 1 && y.length > 1 ? new RegExp(`(?:^|[^A-Za-z0-9])(?:${x}\\s*(?:vs?\\.?|at|@|-)\\s*${y}|${y}\\s*(?:vs?\\.?|at|@|-)\\s*${x})(?![A-Za-z0-9])`, "i") : null;
+    const others = [...new Set(((SCHED[g.L.id] || {}).games || []).flatMap((x) => [...team(x.away), ...team(x.home)]))].filter((p) => !A.includes(p) && !H.includes(p));
+    const both = (t) => { const w = words(t); return A.some((p) => hasPhrase(w, p)) && H.some((p) => hasPhrase(w, p)); };
     const offer = (i, score, why) => { const ch = list[i]; const s = score + (fav.has(favKey(ch.url)) ? 40 : 0) + (/\b(hd|fhd)\b/i.test(ch.raw) ? 1 : 0); const o = out.get(i); if (!o || o.score < s) out.set(i, { i, score: s, why }); };
     list.forEach((ch, i) => {
       const t = chT(i); if (other.test(t)) return;
       const w = chW(i);
       const a = A.some((p) => hasPhrase(w, p)), h = H.some((p) => hasPhrase(w, p));
-      if (a && h) offer(i, 100, "This game");
+      if (a && h) { offer(i, 100, "This game"); return; }
+      // "NFL 03: PHI @ DAL": both short names with a vs, v, at or @ between them.
+      if (abbr && (ch.sec === "Sports" || ch.sec === "Events & PPV") && abbr.test(ch.raw)) { offer(i, 90, "This game"); return; }
+      // One team with a vs or at, and no other team of this league in the name ("Eagles vs Giants" is another game).
+      if ((a || h) && (ch.sec === "Sports" || ch.sec === "Events & PPV") && /\b(?:vs?|at)\b|@/i.test(ch.raw) && !others.some((p) => hasPhrase(w, p))) offer(i, 55, "This game");
+      // The guide names both teams around kickoff (only guides already loaded; no request).
+      if (ch.sid && EPG.has(ch.sid) && progsOf(i).some((p) => p.start < g.start + 45 * 60000 && p.end > g.start + 15 * 60000 && both(p.title))) offer(i, 85, "This game");
     });
     g.casts.forEach((b, order) => {
       const phrases = NETS[b] || [b.toLowerCase()];
@@ -1911,7 +1925,7 @@ const LV = (() => {
     more.classList.add("hidden");
     if (!SCHED[L.id]) g.innerHTML = `<div class="notice"><div class="spinner"></div><p class="muted">Loading ${esc(L.label)}&#8230;</p></div>`;
     const sc = await loadLeague(L).catch(() => null);
-    if (view.sec !== "game:" + L.id || !$("#lvGrid")) return;
+    if (view.sec !== "game:" + L.id || view.q || !$("#lvGrid")) return;
     if (!sc || !sc.ok) { g.innerHTML = `<p class="muted">Couldn't load the ${esc(L.label)} schedule. Check your internet and try again.</p>`; return; }
     const lc = leagueChannels(L);
     const byDay = new Map();
@@ -1926,6 +1940,18 @@ const LV = (() => {
     watchRows(g); wantFirst(g);
     $$("#lvChips .chip").forEach((b) => b.classList.toggle("on", b.dataset.sec === view.sec));
     liveOddsLoop(L, sc);
+    scoresSoon(() => view.sec === "game:" + L.id && !view.q && $("#lvGrid"), () => drawGames(L));
+  }
+  // Scores refresh by themselves: once a minute while [here] says the page is still open and on screen. The schedule
+  // itself is asked for only when it is due (loadLeague: a minute while a game is on, else ten).
+  let scoresT = 0;
+  function scoresSoon(here, again) {
+    clearTimeout(scoresT);
+    scoresT = setTimeout(() => {
+      if (!here()) return;
+      if (document.visibilityState !== "visible" || $("#lvPlayer")) { scoresSoon(here, again); return; }
+      again();
+    }, 61000);
   }
   // Live lines for the live games on screen: every 30 s while this league stays open; each changed card is redrawn.
   let oddsT = 0;
@@ -1944,6 +1970,7 @@ const LV = (() => {
     tick();
   }
   async function loadGameCounts() {
+    scoresSoon(() => !view.sec && !view.q && $("#lvHome"), loadGameCounts);
     for (const L of LEAGUES.filter((x) => inSeason(x) && HOME_LEAGUES.has(x.id))) {
       loadLeague(L, true).then((sc) => {
         const b = $(`#lvChips .chip[data-sec="game:${L.id}"] span+span`);
@@ -2477,6 +2504,15 @@ const LV = (() => {
     seq = { list: l.includes(i) ? l : [i], at: Math.max(0, l.indexOf(i)), timer: 0, now: i };
     play(i, feeds);
   }
+  /** The channel list is loaded (Home asks for it without opening Live TV). False when it can't load. */
+  async function ready() {
+    const url = String((S.init && S.init.m3u_url) || "").trim(); if (!url) return false;
+    if (st.status !== "ok" || st.key !== url) {
+      if (!loading || loading.url !== url) { const job = { url, p: null }; job.p = load().finally(() => { if (loading === job) loading = null; }); loading = job; }
+      await loading.p;
+    }
+    return st.status === "ok";
+  }
   function reset() { st = { status: "idle", list: null, msg: "", key: "" }; view = { sec: "", q: "", shown: 0 }; loading = null; }
   return {
     show, closePlayer, xtreamOf, gkey,
@@ -2504,14 +2540,36 @@ const LV = (() => {
     feeds(gid) { view.open = view.open === gid ? "" : gid; drawHome(true); },
     kind(k) { view.kind = k; view.azShown = 0; view.open = ""; drawHome(true); },
     azMore() { view.azShown += PAGE; drawHome(true); },
+    /**
+     * Home's game banner, the same rule as the TV (data/HomeBanner.kt): a favorite team's game that is live or starts
+     * within half an hour, and that a channel in the playlist carries. null when there is none.
+     */
+    async gameNow() {
+      if (isKids() || !(S.init && S.init.m3u_url)) return null;
+      const mine = teams(), of = (g, t) => LH.isMine(t, g.L.id, g.away.name, g.home.name);
+      const ls = LEAGUES.filter((x) => HOME_LEAGUES.has(x.id) && inSeason(x) && mine.some((t) => t.league === x.id));
+      const got = await Promise.all(ls.map((x) => loadLeague(x, true).catch(() => null)));
+      const now = Date.now();
+      const games = got.flatMap((x) => (x ? x.games : [])).filter((g) => (g.state === "in" || (g.state === "pre" && g.start - now >= 0 && g.start - now <= 30 * 60000)) && mine.some((t) => of(g, t)))
+        .sort((a, b) => (b.state === "in") - (a.state === "in") || a.start - b.start);
+      if (!games.length || !(await ready())) return null;
+      for (const g of games) {
+        const ch = channelsFor(g); if (!ch.length) continue;
+        const homeMine = mine.some((t) => t.league === g.L.id && LH.isMine(t, g.L.id, g.home.name, g.home.name));
+        const live = g.state === "in", min = Math.floor((g.start - now) / 60000);
+        return { id: g.id, league: g.L.id, live, mine: homeMine ? g.home : g.away, other: homeMine ? g.away : g.home, cast: g.casts[0] || "", channel: st.list[ch[0].i].name,
+          status: live ? g.detail || "Live" : min <= 0 ? "Starting now" : `Starts in ${min} min` };
+      }
+      return null;
+    },
+    /** A tap on that banner: its best channel, with the others in the player. */
+    playGame(id) {
+      const g = Object.values(SCHED).flatMap((x) => x.games || []).find((x) => x.id === id), ch = g && st.status === "ok" ? channelsFor(g).map((x) => x.i) : [];
+      if (ch.length) openFrom(ch, ch[0], ch);
+    },
     /** Home's Live TV row: favorite channels and what is on, in favorites order. [] when the list can't load. */
     async favNow() {
-      const url = String((S.init && S.init.m3u_url) || "").trim(); if (!url) return [];
-      if (st.status !== "ok" || st.key !== url) {
-        if (!loading || loading.url !== url) { const job = { url, p: null }; job.p = load().finally(() => { if (loading === job) loading = null; }); loading = job; }
-        await loading.p;
-      }
-      if (st.status !== "ok") return [];
+      if (!(await ready())) return [];
       const ix = byKeys(lists().live.map(favKey)).slice(0, 20);
       ix.forEach((i) => want(st.list[i].sid));
       await until(() => ix.every((i) => !st.list[i].sid || EPG.get(st.list[i].sid)), 2500);

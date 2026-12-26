@@ -2,7 +2,7 @@
 # channel list; the channels themselves come from server.py over plain http. /seed links the app to that provider.
 import http.server, json, ssl, sys, os, mimetypes, urllib.parse
 IP = sys.argv[1]; S = f'http://{IP}:8080'; ROOT = 'docs/app'
-CH = [(1, 'US| GOOD NEWS HD'), (2, 'US| REFUSED NEWS HD'), (3, 'US| SILENT NEWS HD')]
+CH = [(1, 'US| ALPHA NEWS HD'), (2, 'US| BRAVO NEWS HD'), (3, 'US| CHARLIE NEWS HD'), (4, 'US| DELTA NEWS HD'), (5, 'US| ECHO NEWS HD'), (6, 'US| FOXTROT NEWS HD'), (7, 'US| GOLF NEWS HD'), (8, 'US| HOTEL NEWS HD')]
 def api(u):
     a = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('action', [''])[0]
     if a == '': return {'user_info': {'auth': 1, 'status': 'Active', 'allowed_output_formats': ['m3u8', 'ts']}}

@@ -371,6 +371,7 @@ internal class JsonScan(private val r: java.io.Reader) {
                 -1, ']'.code -> return
                 ','.code -> next()
                 '{'.code -> onObject(readObject(keys))
+                '}'.code -> next() // a stray brace: skipValue would stay on it for good
                 else -> skipValue()
             }
         }
