@@ -170,7 +170,9 @@ object Addons {
                 }
             }
         }.awaitAll()
-        lastFailed = replies.filter { it.second == null }.map { nameOf(it.first, fallback = "An addon") }
+        // Only for the message: an addon that is down must not hold up the list while its name is looked up.
+        lastFailed = replies.filter { it.second == null }
+            .map { async { withTimeoutOrNull(1_500) { nameOf(it.first, fallback = "An addon") } ?: "An addon" } }.awaitAll()
         (iptv.await() + replies.flatMap { it.second.orEmpty() }).let { sort(it) }
     }
 

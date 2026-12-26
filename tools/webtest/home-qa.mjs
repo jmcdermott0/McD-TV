@@ -94,6 +94,13 @@ it('network', 'one failed row leaves the rest, and can be tried again by itself'
   return (await loaded(x.p, 'pm', 5000)) && !L.asked.some((s) => ['trending', 'ps', 'new', 'top'].includes(s)) && !x.errors.length;
 });
 it('network', 'one title that TMDB lost does not empty Continue Watching', async () => { const x = await phone(lab({ gone: new Set([12]) }), { cont: CONT }); return !!(await until(async () => { const c = await cards(x.p, 'continue'); return c.includes('Movie 11') && c.includes('Movie 13'); }, 6000)); });
+it('network', 'My List says why when none of its titles could load, and Try again fills it', async () => {
+  const L = lab({ down: true }), x = await phone(L, { watchlist: [{ type: 'movie', id: 21 }], hash: '#/list?tab=watchlist' }); const b = x.p.locator('#listWrap button'); await b.waitFor({ timeout: 20000 });
+  L.down = false; await b.click(); return !!(await until(async () => (await x.p.$$('#listWrap .card')).length === 1));
+});
+it('page', 'today is the date on this phone, also late in the evening', async () => {
+  const x = await phone(lab()); return x.p.evaluate(() => { const d = new Date(); d.setHours(23, 30); const R = Date; window.Date = class extends R { constructor(...a) { super(...(a.length ? a : [d.getTime()])); } }; const t = today(); window.Date = R; return +t.slice(8) === d.getDate(); });
+});
 it('network', 'a rejected TMDB key is named once', async () => { const x = await phone(lab({ key: 'bad' })); await sleep(2000); const t = await text(x.p); const n = (t.match(/key was rejected/gi) || []).length; return n >= 1 && n <= 2; });
 // Moving around
 it('moving', 'Back from a title returns to the same place on the page', async () => { const x = await phone(lab()); await loaded(x.p, 'new'); await sleep(500); await x.p.locator('#row-new .card').first().scrollIntoViewIfNeeded(); await sleep(200); await x.p.locator('#row-new .card').first().click(); await sleep(150); const y = await x.p.evaluate(() => [...scrollMem.values()].pop()); await sleep(900); await x.p.goBack(); await loaded(x.p, 'new'); await sleep(1300); return y > 600 && Math.abs((await x.p.evaluate(() => scrollY)) - y) < 80; });

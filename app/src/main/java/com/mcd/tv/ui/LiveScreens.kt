@@ -103,7 +103,7 @@ fun LiveTvScreen(nav: Nav) {
     val catalogs by rememberLoad(Prefs.addonUrls) { Addons.liveCatalogs() }
     val hasPlaylist = Prefs.m3uUrl.isNotBlank()
     // null = the M3U playlist; otherwise the index into the catalog list.
-    var source by remember { mutableStateOf<Int?>(null) }
+    var source by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) } // kept for Back from a channel
     // An addon's channels carry no section, so the Kids profile gets the playlist's kids' channels only.
     val cats: List<LiveCatalog> = catalogs.let { if (it is Load.Ok && !Prefs.isKidsProfile) it.value else emptyList() }
     if (!hasPlaylist && source == null && cats.isNotEmpty()) source = 0
@@ -1231,7 +1231,10 @@ private fun CatalogList(nav: Nav, cat: LiveCatalog) {
     var page by remember(cat) { mutableIntStateOf(0) }
     var status by remember(cat) { mutableStateOf("Loading…") }
     var more by remember(cat) { mutableStateOf(true) }
-    LaunchedEffect(cat, page) {
+    var retry by remember(cat) { mutableIntStateOf(0) }
+    var failed by remember(cat) { mutableStateOf(false) }
+    LaunchedEffect(cat, page, retry) {
+        failed = false
         runCatching { Addons.catalog(cat, skip = list.size) }
             .onSuccess { got ->
                 // Addons can repeat an item within one page or send blank ids; both would crash the keyed list.
@@ -1240,9 +1243,14 @@ private fun CatalogList(nav: Nav, cat: LiveCatalog) {
                 more = fresh.isNotEmpty()
                 status = if (list.isEmpty()) "Nothing listed right now." else ""
             }
-            .onFailure { status = "Could not load this list: ${it.message}" }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                status = "Could not load this list: ${it.message ?: "no answer"}"
+                failed = true
+            }
     }
     if (status.isNotBlank()) StatusText(status, Modifier.padding(start = 48.dp))
+    if (failed && list.isEmpty()) ActionButton("Try again", { status = "Loading…"; retry++ }, Modifier.padding(start = 48.dp), primary = true)
     LazyColumn(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(list, key = { it.id }) { item -> LiveItemRow(item) { nav.push(Screen.LiveChannel(item)) } }
         if (list.isNotEmpty() && more) item(key = "loadMore") { ActionButton("Load more", { page++ }) }

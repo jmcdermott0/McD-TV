@@ -41,19 +41,20 @@ fun UpdateScreen(nav: Nav) {
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { canInstall = Updater.canInstall(ctx) }
     }
-    LaunchedEffect(Unit) {
-        Updater.check(ctx, force = true)
+    LaunchedEffect(Unit) { Updater.check(ctx, force = true) }
+    val r = Updater.available
+    // The first button changes (Back, Allow, Update now): each one takes the focus when it appears.
+    LaunchedEffect(r == null, canInstall || noSwitchScreen) {
         withFrameNanos { }
         runCatching { first.requestFocus() }
     }
-    val r = Updater.available
 
     Column(Modifier.fillMaxSize().hudBackground().padding(48.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         McdLogo()
         Text("UPDATE JARVIS", style = broadcastStyle(36.sp))
         Text("Installed: version ${Updater.installedName(ctx)}", fontSize = 20.sp, color = McdColors.White)
         if (r == null) {
-            Text(if (Updater.status.isNotBlank()) Updater.status else "You have the latest version.", fontSize = 20.sp, color = McdColors.Muted)
+            Text(if (Updater.checking) "Checking for updates…" else Updater.status.ifBlank { "You have the latest version." }, fontSize = 20.sp, color = McdColors.Muted)
             ActionButton("Back", { nav.back() }, Modifier.focusRequester(first), primary = true)
             return@Column
         }

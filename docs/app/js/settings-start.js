@@ -466,11 +466,11 @@ async function netCheck() {
     if (k.length > 40) headers.Authorization = "Bearer " + k; else p.set("api_key", k);
     const res = await netProbe(TMDB + "/configuration?" + p, 6000, { headers });
     if (!res.r) return fail(res);
-    if (res.r.status === 401) return { ok: false, note: "Reachable, but the TMDB key was rejected. Check it below." };
+    if (res.r.status === 401) return { ok: false, note: "Reachable, but the TMDB key was rejected. Check it in Settings > Keys." };
     return res.r.ok ? { ok: true, note: "Working (" + res.ms + " ms)." } : { ok: false, note: "TMDB answered with error " + res.r.status + ". Try again later." };
   }));
   const addons = addonUrls();
-  if (!addons.length) rows.push({ name: "Addons", ok: false, note: "No addons on this device yet. Open Jarvis with a TV on, or add one above." });
+  if (!addons.length) rows.push({ name: "Addons", ok: false, note: "No addons on this device yet. Open Jarvis with a TV on, or add one in Settings > Addons." });
   addons.forEach((u) => jobs.push(job("Addon: " + host(u), async () => {
     const res = await netProbe(u, 8000);
     if (!res.r) return fail(res);

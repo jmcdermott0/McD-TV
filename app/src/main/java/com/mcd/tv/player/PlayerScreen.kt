@@ -885,10 +885,17 @@ fun PlayerScreen(
 
     // Leaving the app (Home button, screensaver, TV off): pause so audio does not play behind the launcher.
     DisposableEffect(lifecycleOwner, player) {
+        var stoppedLive = false // Live TV was playing when the app went to the back: it goes on, at the live edge, when it returns
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
+                stoppedLive = live && player.playWhenReady && error == null
                 player.pause()
                 progress.save(player, force = true)
+            } else if (event == Lifecycle.Event.ON_START && stoppedLive) {
+                stoppedLive = false
+                player.seekToDefaultPosition()
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                player.play()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

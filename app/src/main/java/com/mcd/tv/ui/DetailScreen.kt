@@ -95,6 +95,9 @@ private fun DetailBody(nav: Nav, d: Details) {
     val cloud = com.mcd.tv.data.ResumeCloud.version
     val last = remember(cloud) { Library.history().firstOrNull { it.meta.historyKey == "tv:${t.id}" } }
     var season by remember { mutableIntStateOf(last?.meta?.season?.takeIf { it > 0 } ?: d.seasons.firstOrNull()?.number ?: 1) }
+    // A newer spot from another device can arrive while the page is open: follow it until a season is picked here.
+    var seasonPicked by remember { mutableStateOf(false) }
+    LaunchedEffect(last?.meta?.season) { if (!seasonPicked) last?.meta?.season?.takeIf { it > 0 }?.let { season = it } }
 
     fun meta(s: Int = 0, e: Int = 0) = PlayMeta(t.type, t.id, t.name, t.poster, t.backdrop, s, e)
 
@@ -112,7 +115,8 @@ private fun DetailBody(nav: Nav, d: Details) {
     LaunchedEffect(more) {
         if (more) { withFrameNanos { }; runCatching { moreFocus.requestFocus() } }
     }
-    val movieProgress = remember(cloud) { if (t.type == "movie") Library.history().firstOrNull { it.meta.historyKey == "movie:${t.id}" } else null }
+    var marked by remember { mutableIntStateOf(0) } // goes up on Mark as Watched, so Play stops saying Resume
+    val movieProgress = remember(cloud, marked) { if (t.type == "movie") Library.history().firstOrNull { it.meta.historyKey == "movie:${t.id}" } else null }
     // The last episode was finished: Play starts the next one (Sources rolls over to the next season).
     val upNext = last?.takeIf { it.meta.season > 0 }?.let { ContinueRules.playEpisode(it.meta.season, it.meta.episode, it.progress) }
         ?: (season to 1)
@@ -207,7 +211,7 @@ private fun DetailBody(nav: Nav, d: Details) {
                                         note = if (liked) "Got it. You'll see more like this." else ""
                                     })
                                 }
-                                if (t.type == "movie") item { ActionButton("Mark as Watched", { Library.markWatched(meta()); note = "Marked as watched" }) }
+                                if (t.type == "movie") item { ActionButton("Mark as Watched", { Library.markWatched(meta()); marked++; note = "Marked as watched" }) }
                                 if (t.type == "tv") item {
                                     ActionButton(if (noise) "✓ In Background Noise" else "+ Background Noise", { noise = Library.toggleNoise(t) })
                                 }
@@ -225,7 +229,7 @@ private fun DetailBody(nav: Nav, d: Details) {
                 Column(Modifier.padding(top = 12.dp)) {
                     RailHeader("Episodes", Modifier.padding(start = 48.dp))
                     LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(d.seasons, key = { it.number }) { s -> ActionButton(s.name, { season = s.number }, primary = s.number == season) }
+                        items(d.seasons, key = { it.number }) { s -> ActionButton(s.name, { season = s.number; seasonPicked = true }, primary = s.number == season) }
                     }
                 }
             }
@@ -252,7 +256,7 @@ private fun DetailBody(nav: Nav, d: Details) {
 @Composable
 private fun EpisodeRow(tvId: Int, season: Int, onPlay: (Episode) -> Unit) {
     val eps by rememberLoad(tvId, season) { Tmdb.season(tvId, season) }
-    val watched = remember(tvId, season) { Library.seasonProgress(tvId, season) }
+    val watched = remember(tvId, season, com.mcd.tv.data.ResumeCloud.version) { Library.seasonProgress(tvId, season) }
     when (val l = eps) {
         is Load.Loading -> StatusText("Loading episodes…", Modifier.padding(start = 48.dp))
         is Load.Err -> StatusText(l.message, Modifier.padding(start = 48.dp))
@@ -262,7 +266,7 @@ private fun EpisodeRow(tvId: Int, season: Int, onPlay: (Episode) -> Unit) {
         ) {
             items(l.value, key = { it.number }) { e ->
                 val p = watched[e.number]
-                val done = p != null && p >= 0.9f
+                val done = p != null && ContinueRules.finished(p)
                 WideCard(
                     title = "${e.number}. ${e.name}",
                     subtitle = if (done) "✓ Watched   ${e.airDate}" else e.airDate,

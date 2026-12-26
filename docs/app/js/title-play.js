@@ -1717,7 +1717,13 @@ async function renderList(v, tok, tab) {
     wrap.innerHTML = `<p class="muted">${tab === "watchlist" ? "Nothing in your watchlist yet. Tap + Watchlist on any title." : tab === "favorites" ? "No favorites yet. Add favorites on the TV." : "Nothing to continue. Start something on the TV."}</p>`;
     return;
   }
-  const items = await refsToTitles(cur[2], 60);
+  let items;
+  try { items = await refsToTitles(cur[2], 60); } catch (e) {
+    if (tok !== routeTok) return;
+    wrap.innerHTML = `<p class="muted">${esc(e.message || "Couldn't load your list.")}</p><button class="btn small" type="button">Try again</button>`;
+    $("button", wrap).addEventListener("click", () => renderList(v, tok, tab));
+    return;
+  }
   if (tok !== routeTok) return;
   wrap.innerHTML = tab === "continue"
     ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--ww)),1fr))">${items.map((t) => contCard(t).replace('class="wcard"', 'class="wcard" style="width:auto"')).join("")}</div>`

@@ -287,7 +287,7 @@ function render() {
   $("rd").innerHTML = state.rd_connected ? '<span class="pill ok">Connected</span>' : '<span class="pill no">Not connected</span>';
   $("tmdbState").innerHTML = state.tmdb_set ? '<span class="pill ok">TMDB key set</span>' : '<span class="pill no">No TMDB key</span>';
   $("mdbState").innerHTML = state.mdblist_set ? '<span class="pill ok">MDBList key set</span>' : '<span class="pill no">No MDBList key</span>';
-  $("wallState").innerHTML = state.wall_key_set ? '<span class="pill ok">Wall key set</span>' : '<span class="pill no">No wall key</span>';
+  $("wallState").innerHTML = state.wall_key_set ? '<span class="pill ok">Wall key set</span>' : '<span class="muted">Not set. Most TVs do not need one.</span>';
   $("tvLabel").value = state.tv_label || "";
   $("tvInfo").textContent = [state.platform || state.device_name || "TV", state.model && !KNOWN_MODELS.includes(state.model.toUpperCase()) ? "model " + state.model : "", state.version ? "Jarvis v" + state.version : ""].filter(Boolean).join("  ·  ");
   $("wallMode").value = ["photos", "fireplace"].includes(state.wall_mode) ? state.wall_mode : "";

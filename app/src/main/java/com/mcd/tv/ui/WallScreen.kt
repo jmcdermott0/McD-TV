@@ -628,7 +628,9 @@ private fun timeLabel(e: Wall.Event, day: Int): String {
     val en = e.end ?: s
     val fmt = SimpleDateFormat("h:mm a", Locale.US)
     return when {
+        e.firstDay < day && e.lastDay > day -> "All day"
         e.firstDay < day -> "Until " + fmt.format(Date(en))
+        e.lastDay > day -> "From " + fmt.format(Date(s))
         en - s <= 60_000 -> fmt.format(Date(s)) // a deadline, not a meeting
         else -> fmt.format(Date(s)) + " to " + fmt.format(Date(en))
     }

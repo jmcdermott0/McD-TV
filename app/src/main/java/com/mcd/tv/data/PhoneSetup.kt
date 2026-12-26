@@ -64,7 +64,7 @@ class PhoneSetupServer(private val onChange: (String) -> Unit) {
         private const val MAX_BODY = 65_536
         private const val MAX_HEADERS = 100
 
-        /** Every likely address of this TV on the home network (Wi-Fi first, then Ethernet). */
+        /** Every likely address of this TV on the home network (Wi-Fi first, then Ethernet). Empty with no network. */
         fun addresses(): List<String> {
             val all = runCatching {
                 NetworkInterface.getNetworkInterfaces().toList()
@@ -74,7 +74,7 @@ class PhoneSetupServer(private val onChange: (String) -> Unit) {
                     .filter { it is Inet4Address && !it.isLoopbackAddress }
                     .mapNotNull { it.hostAddress }
             }.getOrDefault(emptyList())
-            return all.distinct().map { "http://$it:$PORT" }.ifEmpty { listOf("http://this-tv-ip:$PORT") }
+            return all.distinct().map { "http://$it:$PORT" }
         }
     }
 
