@@ -323,7 +323,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                 com.mcd.tv.data.GuideWeb.load(index.source, had, onPart = { LiveSession.guide = com.mcd.tv.data.GuideWeb.over(had, it) })
             }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyMap())
             // Without a guide from the provider these are the guide: kept on this TV, so they show at once after a restart.
-            if (web.isNotEmpty() && com.mcd.tv.data.GuideDiag.provider?.ok != true)
+            if (web.isNotEmpty() && (com.mcd.tv.data.GuideDiag.provider?.channels ?: 0) == 0)
                 Epg.adopt(M3u.guideUrl, index.source, com.mcd.tv.data.GuideWeb.over(Epg.current, web))
             LiveSession.guideLoad = LiveSession.GuideLoad.DONE
             delay(2 * 3600_000L)
