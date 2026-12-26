@@ -109,13 +109,16 @@ fun SourcesScreen(nav: Nav, meta: PlayMeta, imdbId: String, autoPlay: Boolean) {
                 val order = SourceHealth.demote(
                     StreamInfo.playOrder(all, episode = meta.type == "tv" || all.any { it.episode != null }), bad, SourceHealth::key,
                 )
-                val queue = SourceQueue.put(order)
+                // The one that plays can be far down that list (already in the account, or the IPTV copy). The ones above it
+                // come last instead of never.
+                val at = order.indexOf(src).coerceAtLeast(0)
+                val queue = SourceQueue.put(order.drop(at) + order.take(at))
                 pick = SourcePick.opened(pick)
-                nav.replace(Screen.Player(url, meta.label, meta, imdbId, headers = src.headers, queue = queue, queuePos = order.indexOf(src)))
+                nav.replace(Screen.Player(url, meta.label, meta, imdbId, headers = src.headers, queue = queue, queuePos = 0))
             }
             .onFailure {
                 if (it is CancellationException) throw it
-                pick = SourcePick.fail(pick, "${it.message} Pick one below.")
+                pick = SourcePick.fail(pick, "${it.message ?: "No source could be opened."} Pick one below.")
                 withFrameNanos { }
                 runCatching { firstFocus.requestFocus() }
             }

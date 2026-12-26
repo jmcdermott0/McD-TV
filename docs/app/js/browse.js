@@ -380,8 +380,8 @@ function renderKidsHome(v, tok, L) {
 function homeListRows(tok, L) {
   const cr = $("#row-continue"), wr = $("#row-watchlist"), hero = $("#hero");
   if (hero) hero.classList.toggle("below", !!L.cont.length); // not first on the page: it does not slide under the header
-  if (cr) { if (!L.cont.length) cr.classList.add("hidden"); else { cr.classList.remove("hidden"); fillRow("continue", refsToTitles(L.cont, 20), contCard, tok); } }
-  if (wr) { if (!L.watchlist.length) wr.classList.add("hidden"); else { wr.classList.remove("hidden"); fillRow("watchlist", refsToTitles(L.watchlist, 20), posterCard, tok); } }
+  if (cr) { if (!L.cont.length) cr.classList.add("hidden"); else { cr.classList.remove("hidden"); fillRow("continue", () => refsToTitles(L.cont, 20), contCard, tok); } }
+  if (wr) { if (!L.watchlist.length) wr.classList.add("hidden"); else { wr.classList.remove("hidden"); fillRow("watchlist", () => refsToTitles(L.watchlist, 20), posterCard, tok); } }
 }
 function renderHero(items, tok, kicker) {
   const h = $("#hero"); if (!h || !items.length) { if (h) h.remove(); return; }

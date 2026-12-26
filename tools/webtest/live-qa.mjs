@@ -370,6 +370,11 @@ it('app', 'Play here on a 4K feed, also in small raised letters, lists the feeds
   await x.p.locator('.lv-row[data-sid="3"] .lv-here').click(); await x.p.waitForSelector('#lvPick'); await sleep(300);
   return !L.plays.length && /HD/.test(await x.p.locator('#lvPick .lv-pf b').first().innerText());
 });
+it('page', 'a game with no set time says TBD, and a live game is marked in red', async () => {
+  const e = nfl('pre', 'TBD', NOON + 5 * 36e5, EAGLES(0), COWBOYS(0)); e.competitions[0].timeValid = false; const live = nfl('in', 'Q2 5:00', NOON - 36e5, ['New York', 'Giants', 'NYG', 3], ['Dallas', 'Rams', 'LAR', 7]);
+  const x = await phone(lab({ espn: () => [e, live] }), { clock: NOON }); await ready(x.p); await sec(x.p, 'NFL'); await x.p.waitForSelector('.gm-card');
+  const t = await x.p.locator('.gm-card', { hasText: 'Eagles' }).innerText(), red = await x.p.$eval('.gm-live', (n) => getComputedStyle(n).color.match(/\d+/g).map(Number)); return /TBD/.test(t) && !/\d:\d\d/.test(t) && red[0] > 200 && red[2] < 150;
+});
 // The page as a whole
 it('page', 'no script errors through a normal visit', async () => { const x = await phone(lab()); await ready(x.p); for (const s of ['Favorites', "What's on"]) { await sec(x.p, s); await sleep(200); } await find(x.p, 'cnn'); await tap(x.p, 'CNN'); await moving(x.p); await x.p.click('#lvBack'); return !x.errors.length; });
 it('page', 'nothing is wider than a phone', async () => { const x = await phone(lab(), { app: true }); await ready(x.p); await sleep(500); return x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); });

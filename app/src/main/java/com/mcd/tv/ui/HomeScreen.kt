@@ -371,7 +371,7 @@ private fun MoreRow(nav: Nav, focus: FocusMemory) {
             item { CompactTile("Browse", "Genres, years, languages, services", { nav.tab(NavTab.Browse) }, tile(0)) }
             item { CompactTile("Live TV", "Your channels and favorites", { nav.tab(NavTab.Live) }, tile(1)) }
             item { CompactTile("Games", "Every NFL game this week", { nav.push(Screen.Games(com.mcd.tv.data.League.NFL)) }, tile(2)) }
-            if (!Prefs.isKidsProfile) item { CompactTile("Websites", "Sites you added on the Control page", { nav.push(Screen.Sports) }, tile(3)) }
+            if (!Prefs.isKidsProfile) item { CompactTile("Websites", "Sites you added in Phone & Computer Setup", { nav.push(Screen.Sports) }, tile(3)) }
             item { CompactTile("Background Noise", "Random episodes of your shows", { nav.push(Screen.Noise) }, tile(if (Prefs.isKidsProfile) 3 else 4)) }
         }
     }

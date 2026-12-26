@@ -593,7 +593,7 @@ function resumeAt(m, durMs) {
   cands.sort((a, b) => b.at - a.at);
   const dur = durMs || (cl && cl.dur) || (saved && saved.d) || 0;
   const top = cands[0];
-  if (top) return top.p > 30000 && (!dur || top.p < dur * 0.95) ? top.p : 0;
+  if (top) return top.p > 30000 && (!dur || top.p < dur * 0.92) ? top.p : 0;
   const c = lists().cont.find((r) => r.type === m.type && +r.id === +m.id);
   if (c && dur && (m.type !== "tv" || (c.season === +m.season && c.episode === +m.episode)) && c.progress > 0.02 && c.progress < 0.92) return c.progress * dur;
   return 0;
@@ -1217,7 +1217,8 @@ const TV_GENRES = [[10759, "Action & Adventure"], [16, "Animation"], [35, "Comed
 const LANGS = [["en", "English"], ["es", "Spanish"], ["fr", "French"], ["ko", "Korean"], ["ja", "Japanese"], ["hi", "Hindi"], ["it", "Italian"],
   ["de", "German"], ["pt", "Portuguese"], ["zh", "Chinese"], ["sv", "Swedish"], ["da", "Danish"], ["no", "Norwegian"], ["tr", "Turkish"], ["th", "Thai"], ["ta", "Tamil"]];
 const SERVICES = [[8, "Netflix", "#b20710"], [9, "Prime Video", "#0f79af"], [337, "Disney+", "#0b2f8f"], [1899, "Max", "#1d2bd6"],
-  [15, "Hulu", "#118a4e"], [350, "Apple TV+", "#2a2f3a"], [531, "Paramount+", "#0050d0"], [386, "Peacock", "#3a2c6e"]];
+  [15, "Hulu", "#118a4e"], [350, "Apple TV+", "#2a2f3a"], [531, "Paramount+", "#0050d0"], [386, "Peacock", "#3a2c6e"],
+  [283, "Crunchyroll", "#c2560c"], [43, "Starz", "#1c3f45"]];
 const thisYear = new Date().getFullYear();
 
 const tcache = new Map();
@@ -1327,7 +1328,8 @@ function allowed(t) {
 }
 function toList(arr, forced, filter = true) { return (arr || []).map((o) => norm(o, forced)).filter(Boolean).filter((t) => !filter || allowed(t)); }
 const region = () => (usOnly() ? { region: "US" } : {});
-const today = () => new Date().toISOString().slice(0, 10);
+/** This phone's own date: the UTC one is a day ahead in the evening. */
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const api = {
   trending: (type = "all", page = 1) => isKids() ? (type === "tv" ? api.kidsShows(page) : api.kidsMovies(10751, false, page)) : tmdb(`/trending/${type}/week`, { page }).then((d) => toList(d.results, type === "all" ? null : type)),
   popular: (type, page = 1) => isKids() ? (type === "tv" ? api.kidsShows(page) : api.kidsMovies(10751, false, page)) : tmdb(`/${type}/popular`, { ...region(), page }).then((d) => toList(d.results, type)),
@@ -1383,8 +1385,12 @@ async function mapPool(items, n, fn) {
 }
 /** List ids from the TV -> cards. The user's own lists are not origin-filtered. */
 async function refsToTitles(refs, cap) {
-  const got = await mapPool(refs.slice(0, cap), 6, async (r) => { const t = norm(await api.lite(r.type, r.id), r.type); if (t) t.ref = r; return t; });
-  return got.filter(Boolean);
+  let err = null;
+  const got = (await mapPool(refs.slice(0, cap), 6, async (r) => {
+    try { const t = norm(await api.lite(r.type, r.id), r.type); if (t) t.ref = r; return t; } catch (e) { err = e; return null; }
+  })).filter(Boolean);
+  if (!got.length && err) throw err; // nothing could be loaded: say so, instead of an empty list
+  return got;
 }
 async function mdbRatings(type, id) {
   const k = keys().mdb; if (!k) return null;

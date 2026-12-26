@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -289,10 +290,12 @@ fun SearchScreen(nav: Nav) {
 @Composable
 fun LibraryScreen(nav: Nav) {
     val openTitle: (Title) -> Unit = { nav.push(Screen.Detail(it.type, it.id)) }
-    val history = remember { Library.history() }
-    val watchlist = remember { Library.watchlist() }
-    val favorites = remember { Library.favorites() }
-    val noiseShows = remember { Library.noiseShows() }
+    // Lists can change while this page is open: from the phone's watchlist or another TV.
+    val lists by com.mcd.tv.data.LibraryEvents.version.collectAsState()
+    val history = remember(lists, com.mcd.tv.data.ResumeCloud.version) { Library.history() }
+    val watchlist = remember(lists) { Library.watchlist() }
+    val favorites = remember(lists) { Library.favorites() }
+    val noiseShows = remember(lists) { Library.noiseShows() }
     TabPage(nav, NavTab.Library) {
         LazyColumn(contentPadding = PaddingValues(bottom = 48.dp)) {
             // The account's files have no ratings, so they are not on the Kids profile.
@@ -316,7 +319,7 @@ fun LibraryScreen(nav: Nav) {
                     }
                 }
             }
-            if (history.isEmpty() && watchlist.isEmpty() && favorites.isEmpty()) item {
+            if (history.isEmpty() && watchlist.isEmpty() && favorites.isEmpty() && noiseShows.isEmpty()) item {
                 StatusText("Nothing here yet. Use Favorite and Watchlist on any title page.", Modifier.padding(start = 48.dp))
             }
         }

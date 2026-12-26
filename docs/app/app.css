@@ -427,8 +427,6 @@ nav.tabbar a.on svg{filter:none}
 .pill.ok{background:rgba(59,227,138,.14);color:var(--ok)}.pill.no{background:rgba(255,48,69,.14);color:#FF5468}
 select,input[type=text],input[type=search],input[type=password],input[type=url]{background:rgba(5,6,7,.8)}
 .sk{background:linear-gradient(90deg,#0B0D10 0,#151920 45%,#0B0D10 90%);background-size:220% 100%}
-.gm-card.live{border-color:rgba(255,48,69,.7)}
-.gm-live{color:var(--bad)}
 .gm-h{font-family:var(--disp);font-size:15px;font-weight:800;letter-spacing:1.2px;color:var(--white)}
 #toast{background:rgba(11,13,16,.97)}
 
@@ -518,7 +516,7 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 .profrow{display:flex;gap:8px;flex-wrap:wrap}
 
 /* ---------- switches ---------- */
-.panel label.switch{display:flex;align-items:center;gap:12px;color:var(--white);font-size:15px;cursor:pointer;margin:12px 0}
+.panel label.switch,.sgroup label.switch{display:flex;align-items:center;gap:12px;color:var(--white);font-size:15px;cursor:pointer;margin:12px 0}
 .switch input{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:44px;height:24px;border-radius:12px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
 .switch input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
 .switch input:checked{background:rgba(0,229,255,.25);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -558,7 +556,7 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 .gm-week{margin:4px 0 0}
 .gm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .gm-card{border:1px solid var(--line);background:var(--card);clip-path:var(--cut)}
-.gm-card.live{border-color:var(--accent)}
+.gm-card.live{border-color:rgba(255,48,69,.7)}
 .gm-card.open{grid-column:1/-1}
 .gm-main{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;background:none;border:0;color:var(--white);font:inherit;text-align:left;cursor:pointer}
 .gm-teams{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
@@ -569,7 +567,7 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
 .gm-team b{font-variant-numeric:tabular-nums}
 .gm-when{flex:0 0 auto;text-align:right;font-size:13px;max-width:45%}
 .gm-when small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-.gm-live{color:var(--accent);font-weight:700;font-size:11px;letter-spacing:1px}
+.gm-live{color:var(--bad);font-weight:700;font-size:11px;letter-spacing:1px}
 .gm-chans{padding:0 10px 10px}
 /* odds board: spread, total and moneyline cells per side, like a sportsbook (Odds.kt on the TV) */
 .gm-grid.book{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}

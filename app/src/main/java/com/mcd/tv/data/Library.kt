@@ -144,7 +144,7 @@ object Library {
     @Volatile private var watchedCache: Pair<String, Set<Int>>? = null
 
     /**
-     * True if this movie was watched to the end (history progress >= 0.9). Cheap enough for every
+     * True if this movie was watched to the end ([HistoryEntry.finished], the same line Continue Watching uses). Cheap enough for every
      * poster card: the parsed set is reused until the stored history changes. Shows always return false
      * (show history only tracks the latest episode).
      */
@@ -153,7 +153,7 @@ object Library {
         val raw = Prefs.json(Prefs.profileKey("lib_history"))
         val cached = watchedCache
         val set = if (cached != null && cached.first == raw) cached.second else {
-            history().filter { it.meta.type == "movie" && it.progress >= 0.9f }.map { it.meta.tmdbId }.toSet()
+            history().filter { it.meta.type == "movie" && it.finished }.map { it.meta.tmdbId }.toSet()
                 .also { watchedCache = raw to it }
         }
         return id in set

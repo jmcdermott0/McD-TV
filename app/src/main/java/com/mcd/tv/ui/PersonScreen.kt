@@ -70,7 +70,7 @@ fun PersonScreen(nav: Nav, id: Int) {
                                         p.department.ifBlank { null },
                                         p.birthday.ifBlank { null }?.let { "Born $it" },
                                         p.placeOfBirth.ifBlank { null },
-                                        "${p.acting.size + p.crew.size} titles",
+                                        "${(p.acting + p.crew.map { it.first }).distinctBy { it.type to it.id }.size} titles",
                                     ).joinToString("   •   "),
                                     color = McdColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 6.dp),
                                 )

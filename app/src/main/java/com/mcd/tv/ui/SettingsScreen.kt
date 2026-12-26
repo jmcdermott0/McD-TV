@@ -761,7 +761,7 @@ fun PhoneSetupScreen(nav: Nav) {
                 })
             }
             Text(
-                "Home Wi-Fi page: ${addrs.first()}   •   ${if (webRunning) "running" else "stopped"}   •   browser requests: ${LocalWeb.requests}",
+                "Home Wi-Fi page: ${addrs.firstOrNull() ?: "this TV is not on Wi-Fi"}   •   ${if (webRunning) "running" else "stopped"}   •   browser requests: ${LocalWeb.requests}",
                 fontSize = 13.sp, color = McdColors.Muted,
             )
             Text(LocalWeb.error?.let { "Home page error: $it" } ?: LocalWeb.lastMessage, fontSize = 13.sp, color = McdColors.Muted)

@@ -679,6 +679,14 @@ if ! grep -q "Plays in" qa-out/ui-playnext-dismissed.xml && adb shell dumpsys ac
 else
   fail "Play Next: BACK hides the card and the credits keep playing"
 fi
+# What McD-Server's updater reads (tools/mcd-server/update-tvs.sh): a playing TV is left alone, a stopped one is not.
+# The grep is the updater's own.
+PLAYING_RX="$(sed -n "s/.*dumpsys media_session | grep -cE '\([^']*\)'.*/\1/p" tools/mcd-server/update-tvs.sh)"
+[ -n "$PLAYING_RX" ] && [ "$(adb shell dumpsys media_session | grep -cE "$PLAYING_RX")" -gt 0 ] \
+  && pass "The updater sees that Jarvis is playing" || fail "The updater sees that Jarvis is playing"
+adb shell input keyevent KEYCODE_HOME; sleep 3
+[ "$(adb shell dumpsys media_session | grep -cE "$PLAYING_RX")" = 0 ] \
+  && pass "The updater sees that Jarvis has stopped" || fail "The updater sees that Jarvis has stopped"
 
 # 4cap) Captions default to English (data/Captions.kt). Test files: app/src/test/resources/captions (README there).
 # Each file marks Spanish as its default track, so the player's own rules would show Spanish. PAUSE shows the controls

@@ -62,10 +62,11 @@ fun RdCloudScreen(nav: Nav) {
     var status by remember { mutableStateOf("") }
     // One file opening at a time: a second OK while it opens would push two players.
     var opening by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val scope = rememberCoroutineScope()
     val items by rememberLoad(refresh) { RdCloud.list() }
     // Back inside a folder returns to the list instead of leaving the screen.
-    BackHandler(enabled = opened != null) { opened = null }
+    BackHandler(enabled = opened != null) { job?.cancel(); opened = null }
     // After opening or closing a folder, focus its first row (or the Refresh button) once it is laid out.
     val firstRow = remember { FocusRequester() }
     val refreshFocus = remember { FocusRequester() }
@@ -84,7 +85,7 @@ fun RdCloudScreen(nav: Nav) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("REAL-DEBRID CLOUD", style = broadcastStyle(30.sp))
                 ActionButton("Refresh", { status = ""; refresh++ }, Modifier.focusRequester(refreshFocus))
-                if (opened != null) ActionButton("Back to list", { opened = null })
+                if (opened != null) ActionButton("Back to list", { job?.cancel(); opened = null })
             }
             if (!RealDebrid.connected) StatusText("Connect Real-Debrid in Settings first.")
             if (status.isNotBlank()) Text(status, color = McdColors.Accent, fontSize = 14.sp)
@@ -102,7 +103,7 @@ fun RdCloudScreen(nav: Nav) {
                             if (!opening) {
                                 opening = true
                                 status = "Opening…"
-                                scope.launch {
+                                job = scope.launch {
                                     try {
                                         runCatching { RealDebrid.unrestrict(file.link) }
                                             .onSuccess { status = ""; nav.push(Screen.Player(it, file.name)) }

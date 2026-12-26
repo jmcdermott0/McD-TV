@@ -1801,7 +1801,7 @@ const LV = (() => {
       const home = side("home"), away = side("away"); if (!home || !away) continue;
       const st2 = ((e.status || c.status || {}).type) || {};
       const casts = [...new Set([...(c.broadcasts || []).flatMap((b) => b.names || []), ...(c.geoBroadcasts || []).map((b) => b.media && b.media.shortName).filter(Boolean)])];
-      out.push({ id: L.id + ":" + e.id, eid: e.id, L, state: st2.state || "pre", detail: st2.shortDetail || "", start: Date.parse(e.date || c.date || "") || 0, home, away, casts, odds: ODDS.fromComp(c) });
+      out.push({ id: L.id + ":" + e.id, eid: e.id, L, state: st2.state || "pre", detail: st2.shortDetail || "", start: Date.parse(e.date || c.date || "") || 0, tbd: (c.timeValid ?? e.timeValid) === false, home, away, casts, odds: ODDS.fromComp(c) });
     }
     return { games: out, week: j.week && j.week.number };
   }
@@ -1895,7 +1895,7 @@ const LV = (() => {
     const ia = ODDS.implied(o.awayMl) || 0, ih = ODDS.implied(o.homeMl) || 0;
     const row = (tm, sp, spp, spk, tot, totp, totk, ml, mlk, best) => `<span class="gm-team">${tm.logo ? `<img src="${esc(tm.logo)}" alt="" loading="lazy">` : ""}<span>${tm.rank ? `<small>${tm.rank}</small> ` : ""}${esc(tm.short || tm.name)}</span>${live ? `<b>${esc(tm.score)}</b>` : ""}</span>${cell(sp, spp, spk)}${cell(tot, totp, totk)}${cell(ml, "", mlk, true, best)}`;
     const w = ODDS.win(o);
-    const when = live ? `<span class="gm-live">LIVE</span> ${esc(g.detail)}` : esc(clock(g.start));
+    const when = live ? `<span class="gm-live">LIVE</span> ${esc(g.detail)}` : g.tbd ? "TBD" : esc(clock(g.start));
     return `<div class="gm-book"><span class="st">${when}<small>${esc(g.casts.slice(0, 2).join(" · "))}</small></span><span class="mh">Spread</span><span class="mh">Total</span><span class="mh">Money</span>
       ${row(g.away, o.awaySpread, o.awaySpreadPrice, "awaySpread", o.total ? "O " + o.total : "", o.overPrice, "over", o.awayMl, "awayMl", ia > ih)}
       ${row(g.home, o.homeSpread, o.homeSpreadPrice, "homeSpread", o.total ? "U " + o.total : "", o.underPrice, "under", o.homeMl, "homeMl", ih >= ia)}
@@ -1912,7 +1912,7 @@ const LV = (() => {
     }
     const live = g.state === "in", post = g.state === "post";
     const side = (t) => `<div class="gm-team">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ""}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.short || t.name)}</span>${live || post ? `<b>${esc(t.score)}</b>` : ""}</div>`;
-    const when = live ? `<span class="gm-live">LIVE</span> ${esc(g.detail)}` : post ? esc(g.detail || "Final") : esc(clock(g.start));
+    const when = live ? `<span class="gm-live">LIVE</span> ${esc(g.detail)}` : post ? esc(g.detail || "Final") : g.tbd ? "TBD" : esc(clock(g.start));
     const open = view.game === g.id;
     const chans = open ? channelsFor(g) : null;
     return `<div class="gm-card${live ? " live" : ""}${open ? " open" : ""}" data-gid="${esc(g.id)}"><button class="gm-main" type="button" data-act="livegame" data-id="${esc(g.id)}">
@@ -1954,18 +1954,19 @@ const LV = (() => {
     }, 61000);
   }
   // Live lines for the live games on screen: every 30 s while this league stays open; each changed card is redrawn.
-  let oddsT = 0;
+  let oddsT = 0, oddsRun = 0;
   function liveOddsLoop(L, sc) {
     clearTimeout(oddsT);
+    const my = ++oddsRun; // a loop that was waiting for an answer when a new one started stops there
     if (isKids()) return;
     const sec = "game:" + L.id;
     const tick = async () => {
-      if (view.sec !== sec || !$("#lvGrid")) return;
+      if (my !== oddsRun || view.sec !== sec || !$("#lvGrid")) return;
       const live = sc.games.filter((x) => x.state === "in").slice(0, 10);
       for (const gm of live) {
         if (await ODDS.refresh(gm)) { const el = $(`.gm-card[data-gid="${CSS.escape(gm.id)}"]`); if (el && view.sec === sec) el.outerHTML = gameCard(gm); }
       }
-      if (live.length && view.sec === sec) oddsT = setTimeout(tick, 30000);
+      if (live.length && my === oddsRun && view.sec === sec) oddsT = setTimeout(tick, 30000);
     };
     tick();
   }
@@ -2619,7 +2620,7 @@ const LV = (() => {
       const ls = LEAGUES.filter((x) => HOME_LEAGUES.has(x.id) && inSeason(x) && mine.some((t) => t.league === x.id));
       const got = await Promise.all(ls.map((x) => loadLeague(x, true).catch(() => null)));
       const now = Date.now();
-      const games = got.flatMap((x) => (x ? x.games : [])).filter((g) => (g.state === "in" || (g.state === "pre" && g.start - now >= 0 && g.start - now <= 30 * 60000)) && mine.some((t) => of(g, t)))
+      const games = got.flatMap((x) => (x ? x.games : [])).filter((g) => (g.state === "in" || (g.state === "pre" && !g.tbd && g.start - now >= 0 && g.start - now <= 30 * 60000)) && mine.some((t) => of(g, t)))
         .sort((a, b) => (b.state === "in") - (a.state === "in") || a.start - b.start);
       if (!games.length || !(await ready())) return null;
       for (const g of games) {

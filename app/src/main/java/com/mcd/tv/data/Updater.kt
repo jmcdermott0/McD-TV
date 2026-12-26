@@ -89,12 +89,15 @@ object Updater {
         return try {
             // A release with no version, no Jarvis.apk, or a download from outside this repo is ignored (UpdateRules).
             val found = UpdateRules.parse(Http.get(Endpoints.LATEST_RELEASE, mapOf("Accept" to "application/vnd.github+json"), timeoutMs = 15_000))
-                ?: return available
+            if (found == null) {
+                if (force) { status = "The update list could not be read. Try again later."; checkError = "The update list could not be read. Try again later." }
+                return available
+            }
             available = if (UpdateRules.newer(found, installedCode(ctx))) found else null
             latestName = found.name
             checkedAt = System.currentTimeMillis()
             checkError = ""
-            if (status.startsWith("Couldn't check")) status = ""
+            if (status.startsWith("Couldn't check") || status.startsWith("The update list")) status = ""
             runCatching { Prefs.putJson(CHECK_KEY, JSONObject().put("latest", latestName).put("at", checkedAt).toString()) }
             available
         } catch (e: Exception) {

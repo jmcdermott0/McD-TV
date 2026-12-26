@@ -113,7 +113,7 @@ while read -r ip; do
   name="$(ash "$ip" settings get global device_name)"; [ "$name" = "null" ] && name=""
   wake="$(ash "$ip" dumpsys power | sed -n 's/.*mWakefulness=\([A-Za-z]*\).*/\1/p' | head -1)"
   jtop=0; ash "$ip" dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|ResumedActivity:' | head -4 | grep -q "$PKG/" && jtop=1
-  playing="$(ash "$ip" dumpsys media_session | grep -c 'state=PlaybackState {state=3')"
+  playing="$(ash "$ip" dumpsys media_session | grep -cE 'state=PlaybackState \{state=(PLAYING\()?3[,)]')"
   awake=0; [ "$wake" = "Awake" ] && awake=1
   # Lets Jarvis open itself when the TV starts (Android 10 and later block that without it). Harmless elsewhere.
   [ "$MODE" = "--check" ] || ash "$ip" appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null
