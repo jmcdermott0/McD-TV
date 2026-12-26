@@ -90,7 +90,7 @@ hgtv|HGTV|ent|prime|HGTV
 food|Food Network|ent|prime|FOOD
 tlc|TLC|ent|prime|TLC
 paramount|Paramount Network|ent|prime|PARAMOUNT,SPIKE
-comedy|Comedy Central|ent|prime|COMEDY CENTRAL
+comedy|Comedy Central|ent|prime,comedy|COMEDY CENTRAL
 syfy|Syfy|ent|prime|SYFY,SCI FI
 discovery|Discovery|docs|prime,docs|DISCOVERY
 history|History|docs|prime,docs,military|HISTORY
@@ -99,7 +99,7 @@ hallmark|Hallmark Channel|ent|prime|HALLMARK
 lifetime|Lifetime|ent|prime|LIFETIME
 freeform|Freeform|ent|prime|FREEFORM
 trutv|truTV|ent|prime|TRUTV,TRU
-tvland|TV Land|ent|prime|TV LAND
+tvland|TV Land|ent|prime,comedy|TV LAND
 e|E!|ent|prime|E!,E! ENTERTAINMENT
 bet|BET|ent|prime|BET
 hbo|HBO|movies|prime|HBO
@@ -163,12 +163,12 @@ bounce|Bounce TV|ent||BOUNCE
 bouncexl|Bounce XL|ent||BOUNCE XL
 buzzr|Buzzr|ent||BUZZR
 byutv|BYUtv|ent||BYU,BYUTV
-catchy|Catchy Comedy|ent||CATCHY COMEDY
+catchy|Catchy Comedy|ent|comedy|CATCHY COMEDY
 charge|Charge!|ent||CHARGE!
 circle|Circle|ent||CIRCLE
 cleo|Cleo TV|ent||CLEO
 cnc3|CNC3 Trinidad|ent||CNC 3 TRINIDAD,CNC3
-comedytv|Comedy.TV|ent||COMEDY
+comedytv|Comedy.TV|ent|comedy|COMEDY
 comet|Comet|ent||COMET
 cooking|Cooking Channel|ent||COOKING
 courttv|Court TV|ent||COURT
@@ -206,7 +206,7 @@ ionmystery|ION Mystery|ent||ION MYSTERY
 ionplus|ION Plus|ent||ION PLUS
 jewelry|Jewelry TV|ent||JEWELRY
 justicecentral|Justice Central|ent||JUSTICE CENTRAL
-laff|Laff|ent||LAFF
+laff|Laff|ent|comedy|LAFF
 pasiones|Pasiones|ent||PASIONES,LATIN PASIONES
 lawcrime|Law & Crime|ent||LAW & CRIME
 lmn|Lifetime Movies|movies||LMN,LIFETIME MOVIE,LIFETIME MOVIES
@@ -735,10 +735,12 @@ fanduel|FanDuel TV|sports||FANDUEL
     private val AI_WORD = Regex("\\b(?:AI|A\\.I\\.)\\b")
     private val AI_ANY = Regex("\\bAI\\b")
     private val TECH_OK_CAT = Regex("\\b(?:science|documentary|business)\\b", I)
+    private val COMEDY_CAT = Regex("\\b(?:comedy|sitcoms?|stand-?up)\\b", I)
+    private val COMEDY = Regex("\\b(?:stand-?up|comedy|comedians?|roast of)\\b", I)
     private val REALITY = Regex("\\breality\\b", I)
 
     /** Topics of a programme from its categories, title and description. */
-    class Topics(val docs: Boolean, val military: Boolean, val airforce: Boolean, val tech: Boolean)
+    class Topics(val docs: Boolean, val military: Boolean, val airforce: Boolean, val tech: Boolean, val comedy: Boolean)
 
     fun topics(p: Programme): Topics {
         val cats = SCIFI.replace(p.categories.joinToString(" "), "scifi")
@@ -751,7 +753,8 @@ fanduel|FanDuel TV|sports||FANDUEL
         val tech = !NOT_TECH_CAT.containsMatchIn(cats) && (TECH_CAT.containsMatchIn(cats) ||
             (TECH.containsMatchIn(AI_ANY.replace(text, " ai ")) && (AI_WORD.containsMatchIn(text) || TECH.containsMatchIn(p.title) || TECH_OK_CAT.containsMatchIn(cats))))
         val docs = !notDoc && (docCat || (cats.isEmpty() && HISTORY.containsMatchIn(text)) || (HISTORY.containsMatchIn(p.title) && !REALITY.containsMatchIn(cats)))
-        return Topics(docs, mil, mil && AIR_FORCE.containsMatchIn(all), tech)
+        val comedy = COMEDY_CAT.containsMatchIn(cats) || (cats.isEmpty() && COMEDY.containsMatchIn(p.title))
+        return Topics(docs, mil, mil && AIR_FORCE.containsMatchIn(all), tech, comedy)
     }
 
     // ---------------------------------------------------------------- rows
@@ -949,6 +952,7 @@ fanduel|FanDuel TV|sports||FANDUEL
         val docs = topicRow({ it.docs }, "docs", 15)
         val mil = topicRow({ it.military }, "military", 15) { if (it.airforce) 20 else 0 }
         val tech = topicRow({ it.tech }, "tech", 15)
+        val comedy = topicRow({ it.comedy }, "comedy", 15)
 
         // ---- Primetime Entertainment: curated networks in catalog order; before 7 PM, tonight's 7 PM show
         val hour = hourCT(now)
@@ -975,6 +979,7 @@ fanduel|FanDuel TV|sports||FANDUEL
             HomeRow("docs", "History & Docs On Now", docs),
             HomeRow("military", "Military On Now", mil),
             HomeRow("tech", "Cyber, AI & Tech On Now", tech),
+            HomeRow("comedy", "Comedy On Now", comedy),
             HomeRow("prime", "Primetime Entertainment", prime),
         )
     }

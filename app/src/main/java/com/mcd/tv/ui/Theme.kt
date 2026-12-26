@@ -10,15 +10,22 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,9 +77,31 @@ val ScreenBackground = Brush.verticalGradient(
  * The full page background: [ScreenBackground], a faint diagonal hatch (every 12dp at 2.5%) and a vignette toward
  * the edges. Use instead of `.background(ScreenBackground)`.
  */
-fun Modifier.hudBackground(): Modifier = this
+fun Modifier.hudBackground(): Modifier = if (HudLite.on) hudBackgroundPicture() else this
     .background(ScreenBackground)
-    .drawBehind {
+    .drawBehind { hudPattern() }
+
+/**
+ * Lighter drawing for 1 GB sticks. Measured on the Wall's Fire TV Stick (December 25, 2026): scrolling My Guide drew a
+ * frame in 46 ms, 12 to 19 ms of it for the page background and the focus glow. Set once at start (MainActivity).
+ */
+object HudLite {
+    var on = false
+}
+
+/** The same background, painted once into a half-size picture and drawn as that picture on every frame. */
+private fun Modifier.hudBackgroundPicture(): Modifier = drawWithCache {
+    val w = (size.width / 2).toInt().coerceAtLeast(1)
+    val h = (size.height / 2).toInt().coerceAtLeast(1)
+    val picture = ImageBitmap(w, h)
+    CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(picture), Size(w.toFloat(), h.toFloat())) {
+        drawRect(ScreenBackground)
+        scale(0.5f, 0.5f, pivot = Offset.Zero) { hudPattern(Size(w * 2f, h * 2f)) }
+    }
+    onDrawBehind { drawImage(picture, dstSize = IntSize(size.width.toInt(), size.height.toInt())) }
+}
+
+private fun DrawScope.hudPattern(size: Size = this.size) {
         val step = 12.dp.toPx()
         val line = Color.White.copy(alpha = 0.025f)
         var x = -size.height
@@ -90,9 +119,10 @@ fun Modifier.hudBackground(): Modifier = this
                     center = Offset(size.width / 2f, size.height * 0.38f),
                     radius = radius,
                 ),
+                size = size,
             )
         }
-    }
+}
 
 /** Saira Condensed: tall, narrow display face for headings, the wordmark, tab labels and big numbers (SIL OFL). */
 val HudDisplay = FontFamily(

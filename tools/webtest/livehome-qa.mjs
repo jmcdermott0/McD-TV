@@ -64,7 +64,7 @@ async function run(name, { at, games, width = 390, profile = 'p1', fresh = false
   return { rows, az, p, ctx, errs };
 }
 const ids = (r) => r.rows.map((x) => x.id).join(',');
-const ORDER = 'myteams,games,docs,military,tech,prime';
+const ORDER = 'myteams,games,docs,military,tech,comedy,prime';
 
 // 1. Sunday 12:40 PM CT, guide only (ESPN empty): the live Eagles game must be pinned from the guide alone.
 {

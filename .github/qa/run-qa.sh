@@ -266,6 +266,21 @@ describe() {
   echo "      [$1] focused holds: $(python3 .github/qa/focused.py "qa-out/ui-$1.xml" | cut -c1-300)"
   echo "      [$1] text: $(grep -o 'text="[^"]\+"' "qa-out/ui-$1.xml" 2>/dev/null | sed 's/text=//' | tr '\n' ' ' | cut -c1-700)"
 }
+# Moves RIGHT in My Teams to the made-up live Eagles game. The app reads ESPN's real scores, so a real live game of
+# another favorite team (76ers, Flyers, Phillies) that started earlier is rightly first. Every tile passed on the way
+# must be a live game of a favorite team; anything else means the Eagles game is not pinned.
+# Usage: to_eagles <name> <first dump>. Fails when the Eagles tile is not reached.
+to_eagles() {
+  local x="$2" k foc
+  for k in 1 2 3 4; do
+    foc=$(python3 .github/qa/focused.py "$x")
+    echo "$foc" | grep -q "LIVE" && echo "$foc" | grep -qi "MY TEAM" || return 1
+    echo "$foc" | grep -q "Eagles" && return 0
+    adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
+    dump "ui-$1-$k"; x="qa-out/ui-$1-$k.xml"
+  done
+  return 1
+}
 # What's On rows: a lazy list only has the rows on screen, so walk DOWN through them and collect every dump.
 # Usage: rows_seen <name> (Live TV open on What's On). Writes qa-out/ui-<name>-all.xml.
 rows_seen() {
@@ -448,7 +463,7 @@ LINK=$(curl -sf -m 10 http://127.0.0.1:8642/qa-relay)
 sleep 15
 
 # (a) A fresh open of Live TV lands on What's On: rows from the guide (guide.xml from make_m3u.py, built around this
-# emulator's clock), focus on the first tile, which is the live Eagles game pinned in My Teams.
+# emulator's clock), focus on the first tile of My Teams, a live game; the live Eagles game is pinned there too (see to_eagles).
 adb shell am start -S -n com.mcd.tv/.MainActivity --es screen live >/dev/null
 sleep 20
 shot live-a-landing
@@ -456,7 +471,7 @@ describe live-a-landing
 L=qa-out/ui-live-a-landing.xml
 FOC=$(python3 .github/qa/focused.py "$L")
 echo "      focused: $FOC" | tee -a "$R"
-echo "$FOC" | grep -q "Eagles" && echo "$FOC" | grep -qi "MY TEAM" \
+echo "$FOC" | grep -q "LIVE" && echo "$FOC" | grep -qi "MY TEAM" && to_eagles live-a-eagles "$L" \
   && pass "Live TV: opens on the live Eagles game, pinned first in My Teams" || fail "Live TV: opens on the live Eagles game, pinned first in My Teams"
 grep -q "Inter Miami" "$L" && fail "Live TV: an MLS game shows in Live Games" || pass "Live TV: no MLS or WNBA game in Live Games"
 grep -q 'All Channels A–Z' "$L" && pass "Live TV: All Channels A–Z is one entry" || fail "Live TV: All Channels A–Z is one entry"
@@ -624,7 +639,7 @@ adb shell am start -S -n com.mcd.tv/.MainActivity --es screen live >/dev/null
 sleep 20
 shot live-fresh
 describe live-fresh
-python3 .github/qa/focused.py qa-out/ui-live-fresh.xml | grep -q "Eagles" && pass "Fresh install: the live Eagles game is pinned first" || fail "Fresh install: the live Eagles game is pinned first"
+to_eagles live-fresh-eagles qa-out/ui-live-fresh.xml && pass "Fresh install: the live Eagles game is pinned first" || fail "Fresh install: the live Eagles game is pinned first"
 rows_seen live-fresh-rows
 F=qa-out/ui-live-fresh-rows-all.xml; MISSING=$(rows_missing)
 [ -z "$MISSING" ] && pass "Fresh install: What's On shows the same six rows" || fail "Fresh install: What's On rows missing:$MISSING"

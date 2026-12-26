@@ -19,7 +19,7 @@
   "food|Food Network|ent|prime|FOOD",
   "tlc|TLC|ent|prime|TLC",
   "paramount|Paramount Network|ent|prime|PARAMOUNT,SPIKE",
-  "comedy|Comedy Central|ent|prime|COMEDY CENTRAL",
+  "comedy|Comedy Central|ent|prime,comedy|COMEDY CENTRAL",
   "syfy|Syfy|ent|prime|SYFY,SCI FI",
   "discovery|Discovery|docs|prime,docs|DISCOVERY",
   "history|History|docs|prime,docs,military|HISTORY",
@@ -28,7 +28,7 @@
   "lifetime|Lifetime|ent|prime|LIFETIME",
   "freeform|Freeform|ent|prime|FREEFORM",
   "trutv|truTV|ent|prime|TRUTV,TRU",
-  "tvland|TV Land|ent|prime|TV LAND",
+  "tvland|TV Land|ent|prime,comedy|TV LAND",
   "e|E!|ent|prime|E!,E! ENTERTAINMENT",
   "bet|BET|ent|prime|BET",
   "hbo|HBO|movies|prime|HBO",
@@ -92,12 +92,12 @@
   "bouncexl|Bounce XL|ent||BOUNCE XL",
   "buzzr|Buzzr|ent||BUZZR",
   "byutv|BYUtv|ent||BYU,BYUTV",
-  "catchy|Catchy Comedy|ent||CATCHY COMEDY",
+  "catchy|Catchy Comedy|ent|comedy|CATCHY COMEDY",
   "charge|Charge!|ent||CHARGE!",
   "circle|Circle|ent||CIRCLE",
   "cleo|Cleo TV|ent||CLEO",
   "cnc3|CNC3 Trinidad|ent||CNC 3 TRINIDAD,CNC3",
-  "comedytv|Comedy.TV|ent||COMEDY",
+  "comedytv|Comedy.TV|ent|comedy|COMEDY",
   "comet|Comet|ent||COMET",
   "cooking|Cooking Channel|ent||COOKING",
   "courttv|Court TV|ent||COURT",
@@ -135,7 +135,7 @@
   "ionplus|ION Plus|ent||ION PLUS",
   "jewelry|Jewelry TV|ent||JEWELRY",
   "justicecentral|Justice Central|ent||JUSTICE CENTRAL",
-  "laff|Laff|ent||LAFF",
+  "laff|Laff|ent|comedy|LAFF",
   "pasiones|Pasiones|ent||PASIONES,LATIN PASIONES",
   "lawcrime|Law & Crime|ent||LAW & CRIME",
   "lmn|Lifetime Movies|movies||LMN,LIFETIME MOVIE,LIFETIME MOVIES",
@@ -1213,7 +1213,7 @@
     ]
    },
    "game": null,
-   "topics": ""
+   "topics": "comedy"
   },
   {
    "p": {
@@ -1261,6 +1261,35 @@
     "title": "Battlebots",
     "cats": [
      "Competition"
+    ]
+   },
+   "game": null,
+   "topics": ""
+  },
+  {
+   "p": {
+    "title": "Seinfeld",
+    "cats": [
+     "Sitcom",
+     "Comedy"
+    ]
+   },
+   "game": null,
+   "topics": "comedy"
+  },
+  {
+   "p": {
+    "title": "Bill Burr: Stand-Up Special"
+   },
+   "game": null,
+   "topics": "comedy"
+  },
+  {
+   "p": {
+    "title": "The King of Comedy",
+    "cats": [
+     "Movie",
+     "Drama"
     ]
    },
    "game": null,
@@ -1314,6 +1343,13 @@
      "PBS | NOVA: Cyberwar Threat | On now · until 1:00 PM CT | US| PBS HD | 61",
      "Science Channel | The Rise of AI | On now · until 1:00 PM CT | US| Science Channel FHD | 10",
      "Bloomberg TV | Bloomberg Technology | On now · until 1:00 PM CT | US| Bloomberg TV FHD | 9"
+    ]
+   },
+   {
+    "id": "comedy",
+    "tiles": [
+     "FXX | It's Always Sunny in Philadelphia | On now · until 1:00 PM CT | US| FXX FHD | 10",
+     "Freeform | Grown-ish | On now · until 1:00 PM CT | US| Freeform FHD | 7"
     ]
    },
    {
@@ -1403,6 +1439,13 @@
     ]
    },
    {
+    "id": "comedy",
+    "tiles": [
+     "FXX | It's Always Sunny in Philadelphia | On now · until 1:00 PM CT | US| FXX FHD | 10",
+     "Freeform | Grown-ish | On now · until 1:00 PM CT | US| Freeform FHD | 7"
+    ]
+   },
+   {
     "id": "prime",
     "tiles": [
      "ABC | WAAY 31 News | Tonight 7:00 PM CT | US| ABC 31 WAAY Huntsville HD | 65",
@@ -1484,6 +1527,14 @@
     ]
    },
    {
+    "id": "comedy",
+    "tiles": [
+     "FX | The Bear | On now · until 8:00 PM CT | US| FX FHD | 7",
+     "FXX | It's Always Sunny in Philadelphia | On now · until 8:00 PM CT | US| FXX FHD | 10",
+     "Freeform | Grown-ish | On now · until 8:00 PM CT | US| Freeform FHD | 7"
+    ]
+   },
+   {
     "id": "prime",
     "tiles": [
      "ABC | Dancing with the Stars | On now · until 9:00 PM CT | US| ABC 31 WAAY Huntsville HD | 65",
@@ -1562,6 +1613,13 @@
      "PBS | NOVA: Cyberwar Threat | On now · until 1:00 PM CT | US| PBS HD | 61",
      "Science Channel | The Rise of AI | On now · until 1:00 PM CT | US| Science Channel FHD | 10",
      "Bloomberg TV | Bloomberg Technology | On now · until 1:00 PM CT | US| Bloomberg TV FHD | 9"
+    ]
+   },
+   {
+    "id": "comedy",
+    "tiles": [
+     "FXX | It's Always Sunny in Philadelphia | On now · until 1:00 PM CT | US| FXX FHD | 10",
+     "Freeform | Grown-ish | On now · until 1:00 PM CT | US| Freeform FHD | 7"
     ]
    },
    {
