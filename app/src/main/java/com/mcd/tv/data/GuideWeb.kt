@@ -17,7 +17,7 @@ import java.util.TimeZone
  * The provider answers every guide request with an empty list, so this fills the channels that no other source has:
  * after the provider, the relay and [GuideExtra], only for channels that still have nothing. The source is the one J
  * chose for the house guide (tools/house-guide): tvpassport.com, one page per station and day. The listings stay on
- * the TV: they are never sent to a relay or published. Same switch as the free channels guide (Prefs.guideExtra).
+ * the TV: they are never sent to a relay or published. The switch "Guide for free channels" is about Roku and Plex only.
  */
 internal object GuideWeb {
     const val HOST = "tvpassport.com"
