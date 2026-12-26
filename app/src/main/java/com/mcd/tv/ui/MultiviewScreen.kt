@@ -768,6 +768,10 @@ private fun MultiTile(
     }
 
     DisposableEffect(player) {
+        val playing = com.mcd.tv.player.PlayingSession(context, player, controls = false)
+        onDispose { playing.release() }
+    }
+    DisposableEffect(player) {
         var retryJob: Job? = null
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {

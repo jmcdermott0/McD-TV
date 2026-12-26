@@ -883,6 +883,12 @@ fun PlayerScreen(
         }
     }
 
+    // Android and McD-Server's updater see that this TV is playing.
+    DisposableEffect(player) {
+        val playing = PlayingSession(context, player, controls = true)
+        onDispose { playing.release() }
+    }
+
     // Leaving the app (Home button, screensaver, TV off): pause so audio does not play behind the launcher.
     DisposableEffect(lifecycleOwner, player) {
         var stoppedLive = false // Live TV was playing when the app went to the back: it goes on, at the live edge, when it returns
