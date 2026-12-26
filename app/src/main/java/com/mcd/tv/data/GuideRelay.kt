@@ -69,7 +69,10 @@ internal object GuideRelay {
         val api = "${x.base}/player_api.php?username=${enc(x.user)}&password=${enc(x.pass)}&action=get_simple_data_table&stream_id="
         val twins = withContext(Dispatchers.Default) { copies(all) }
         val out = HashMap<String, List<Programme>>()
-        val todo = want.distinctBy { it.url }.filter { streamId(it.url) != null }.take(MAX_CHANNELS)
+        // Channels with a guide id first: they are the ones a provider has listings for.
+        val todo = want.distinctBy { it.url }.filter { streamId(it.url) != null }.sortedBy { it.tvgId.isNullOrBlank() }.take(MAX_CHANNELS)
+        providerEmpty = false
+        var answered = false
         // One request first: it finds the relay that this provider answers, so the others do not all wait on the wrong one.
         val parts = if (todo.isEmpty()) emptyList() else listOf(todo.take(1)) + todo.drop(1).chunked(PART)
         for ((n, part) in parts.withIndex()) {
@@ -88,14 +91,20 @@ internal object GuideRelay {
                 for (c in twins[ch.tvgId?.lowercase().orEmpty()].orEmpty()) out.putIfAbsent(c.url, list)
                 out[ch.url] = list
             }
-            // The first channels all failed: the relay is refused too, so the other hundred are not asked.
-            if (n == 1 && out.isEmpty() && lists.all { it.second == null }) break
+            if (lists.any { it.second != null }) answered = true
+            // The first channels gave nothing: the relay is refused, or the provider's guide is empty. The rest are not asked.
+            if (n == 1 && out.isEmpty()) break
             if (out.isNotEmpty()) onPart(HashMap(out))
         }
         GuideDiag.provider(GuideTry(now(), 0, "relay", http = if (out.isEmpty()) lastCode else 200, programmes = out.values.sumOf { it.size }, channels = out.size,
-            error = if (out.isEmpty() && todo.isNotEmpty()) "the relay got no guide from the provider either" else ""))
+            error = if (out.isNotEmpty() || todo.isEmpty()) "" else if (answered) "the provider answered with an empty guide" else "the relay got no guide from the provider either"))
+        providerEmpty = answered && out.isEmpty()
         out
     }
+
+    /** The provider did answer the relay, with no listings at all: its guide is empty, whatever blocks this house. */
+    @Volatile var providerEmpty = false
+        private set
 
     @Volatile private var lastCode = 0
 

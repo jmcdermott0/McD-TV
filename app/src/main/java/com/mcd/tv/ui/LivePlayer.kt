@@ -66,9 +66,9 @@ object LiveSession {
 
     /**
      * Where the guide is: asking the provider, asking channel by channel through the relay because the provider did not
-     * give this house its guide, or done (with or without listings). STATE-MACHINES.md, "Guide on screen".
+     * give this house its guide, reading the listings of the channels that still have none ([GuideWeb]), or done (with or without listings). STATE-MACHINES.md, "Guide on screen".
      */
-    enum class GuideLoad { PROVIDER, RELAY, DONE }
+    enum class GuideLoad { PROVIDER, RELAY, LISTINGS, DONE }
     var guideLoad by mutableStateOf(GuideLoad.PROVIDER)
     /** AT&T's filter (HomeBlock) stands between this house and the provider: said on the rows that have no listings. */
     var homeBlocked by mutableStateOf(false)

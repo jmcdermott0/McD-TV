@@ -281,10 +281,10 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                 if (g.isNotEmpty()) LiveSession.guide = GuideExtra.withCached(g, index.source)
                 // Refused, or a web page instead of a guide: the effect below reads it channel by channel.
                 LiveSession.homeBlocked = Epg.lastError.contains(com.mcd.tv.data.HomeBlock.ATT)
-                LiveSession.guideLoad = if (Epg.failing(url, index.source)) LiveSession.GuideLoad.RELAY else LiveSession.GuideLoad.DONE
-                if (LiveSession.guideLoad == LiveSession.GuideLoad.DONE) break
+                LiveSession.guideLoad = if (Epg.failing(url, index.source)) LiveSession.GuideLoad.RELAY else LiveSession.GuideLoad.LISTINGS
+                if (LiveSession.guideLoad != LiveSession.GuideLoad.RELAY) break
             }
-        } else LiveSession.guideLoad = LiveSession.GuideLoad.DONE
+        } else LiveSession.guideLoad = LiveSession.GuideLoad.LISTINGS
     }
     // The guide through the relay: the channels a person sees first (favorites, recent, My Guide, then one per network).
     val relayGuide = LiveSession.guideLoad == LiveSession.GuideLoad.RELAY
@@ -304,12 +304,31 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
             LiveSession.guide = GuideExtra.withCached(GuideExtra.merge(got, had), index.source)
             Epg.adopt(M3u.guideUrl, index.source, got)
         }
-        LiveSession.guideLoad = LiveSession.GuideLoad.DONE
+        if (com.mcd.tv.data.GuideRelay.providerEmpty) LiveSession.homeBlocked = false // the filter is not why the rows are empty
+        LiveSession.guideLoad = LiveSession.GuideLoad.LISTINGS
     }
     // Extra guide for free streaming channels the provider's guide lacks (GuideExtra): added when it arrives.
     LaunchedEffect(index) {
         val x = GuideExtra.load(index.source)
         if (x.isNotEmpty()) LiveSession.guide = GuideExtra.merge(LiveSession.guide, x)
+    }
+    // Last: the known networks that still have nothing are read from TV listings (GuideWeb), again every two hours.
+    val listings = LiveSession.guideLoad >= LiveSession.GuideLoad.LISTINGS
+    LaunchedEffect(index, listings) {
+        if (!listings) return@LaunchedEffect
+        while (GuideExtra.enabled()) {
+            val x = GuideExtra.load(index.source)
+            val had = GuideExtra.merge(LiveSession.guide, x)
+            val web = runCatching {
+                com.mcd.tv.data.GuideWeb.load(index.source, had, onPart = { LiveSession.guide = com.mcd.tv.data.GuideWeb.over(had, it) })
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyMap())
+            // Without a guide from the provider these are the guide: kept on this TV, so they show at once after a restart.
+            if (web.isNotEmpty() && com.mcd.tv.data.GuideDiag.provider?.ok != true)
+                Epg.adopt(M3u.guideUrl, index.source, com.mcd.tv.data.GuideWeb.over(Epg.current, web))
+            LiveSession.guideLoad = LiveSession.GuideLoad.DONE
+            delay(2 * 3600_000L)
+        }
+        LiveSession.guideLoad = LiveSession.GuideLoad.DONE
     }
     // Start on the card last played (Back from the player). Otherwise on What's On's first tile, or in Schedules on
     // the open league's chip, else on the selected rail entry.
