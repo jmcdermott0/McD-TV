@@ -16,8 +16,8 @@
     // The feed builder: GitHub Actions runs of this workflow, on main, in this repo (OIDC, no secret).
     "GH_REPO": "jmcdermott0/McD-TV",
     "GH_WORKFLOW": "wall-feed-build.yml",
-    // Optional second builder on any computer: its Ed25519 public key (builder/keygen.mjs). Not a secret.
-    "FEED_PUBKEY": "",
+    // The second builder, McD-Server (tools/mcd-server, installed December 25, 2026): its Ed25519 public key (builder/keygen.mjs). Not a secret.
+    "FEED_PUBKEY": "p9lOVVIpfIxXM44486MupT4-tpqkeKOfMbdLZpB1vvI",
     "OLD_SITE": "https://jarvis-wall.netlify.app"
   },
   "observability": { "enabled": false }
