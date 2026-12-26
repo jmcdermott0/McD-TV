@@ -8,7 +8,7 @@ jobs:
   iphone:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-26, macos-latest, macos-15] }
+      matrix: { mac: [macos-15, macos-14, macos-26] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     steps:
@@ -27,6 +27,10 @@ jobs:
           mk mpeg2 -c:v mpeg2video -b:v 6M -g 60 $H -hls_segment_filename mpeg2/s%03d.ts mpeg2/x.m3u8
           mk hevcmp4 -c:v libx265 -preset ultrafast -tag:v hvc1 -pix_fmt yuv420p -x265-params $X $H -hls_segment_type fmp4 -hls_fmp4_init_filename init.mp4 -hls_segment_filename hevcmp4/s%03d.m4s hevcmp4/x.m3u8
           for d in */; do echo "$d $(ls $d | wc -l)"; done
+      - name: Apple's player, one format at a time
+        run: |
+          python3 tools/iphone/server.py v 8081 out/probe-provider.log > out/probe-server.txt 2>&1 &
+          sleep 2; swiftc -O tools/iphone/probe.swift -o probe && ./probe http://127.0.0.1:8081 | tee out/probe.txt
       - name: Start an iPhone
         run: |
           xcrun simctl list runtimes | grep iOS
