@@ -831,6 +831,10 @@ document.addEventListener("click", async (e) => {
     case "homegame": LV.playGame(d.id); break;
     case "contdel": CW.hide(type, id); onListsChanged(); toast(d.name + " is off Continue Watching on this device.", "ok", () => { CW.show(type, id); onListsChanged(); }); break;
     case "livehere": LV.here(+d.idx); break;
+    case "lvrecent": LV.recent(+d.idx); break;
+    case "lvpickhere": LV.pickHere(+d.idx); break;
+    case "lvpickapp": LV.pickApp(+d.idx); break;
+    case "lvpickx": LV.pickClose(); break;
     case "live": LV.playIn(+d.idx, d.g || ""); break;
     case "lvtile": LV.tile(d.row, +d.n); break;
     case "lvfeeds": LV.feeds(d.g); break;

@@ -2031,7 +2031,7 @@ const LV = (() => {
   function recentHtml() {
     const ix = byKeys(recents()).slice(0, 10); if (!ix.length) return "";
     return `<section class="lh-row" data-row="recent"><h2>Recently watched</h2><div class="lh-strip">${ix.map((i) => { const p = nowOn(i), ch = st.list[i];
-      return `<button class="lh-tile" type="button" data-act="live" data-idx="${i}"><span class="lh-badge">${p ? "ON NOW" : ""}&#8203;</span><b>${esc(p ? p.title : ch.name)}</b><small>${esc(p ? ch.name : "")}</small></button>`; }).join("")}</div></section>`;
+      return `<button class="lh-tile" type="button" data-act="lvrecent" data-idx="${i}"><span class="lh-badge">${p ? "ON NOW" : ""}&#8203;</span><b>${esc(p ? p.title : ch.name)}</b><small>${esc(p ? ch.name : "")}</small></button>`; }).join("")}</div></section>`;
   }
   function azRow(g) {
     const open = view.open === g.id, f = favs();
@@ -2145,7 +2145,7 @@ const LV = (() => {
       }
     }
     render(v);
-    if (st.status === "ok") gxLoad();
+    if (st.status === "ok") { restorePick(); gxLoad(); }
   }
 
   // ---------- player ----------
@@ -2255,13 +2255,59 @@ const LV = (() => {
     if (leaving) { leaving = false; if ($("#lvPlayer")) history.pushState({ lv: 1 }, ""); return; }
     if ($("#lvPlayer")) closePlayer();
   });
+  // ---------- the feeds of one game or network, on an iPhone ----------
+  // Jarvis can't see what Apple's player shows, and that player has no picture for HEVC in a live channel: the sound and
+  // the clock run on black (tools/iphone, December 25, 2026). So the feeds stay listed under it: X, then the next one.
+  const PICK_KEY = "mcdtv_here_feeds"; // iPhone often loads Jarvis again after X: the open list is put back
+  const PICK_MS = 4 * 3600000;
+  let pick = null; // {title, keys, tried, pid, at}, replaced whole; null = closed
+  const canHere = (i) => { const c = st.list && st.list[i]; return !!c && (st.ext || mixedBlocked(c.url)) && !!hereUrl(c.url); };
+  /** Feeds that are usually HEVC by their name go last. */
+  const hereOrder = (feeds) => { const hevc = (i) => (/HEVC|H\.?265|X265|4K|UHD|2160P|3840P|8K/i.test(st.list[i].raw || st.list[i].name) ? 1 : 0); return feeds.slice().sort((a, b) => hevc(a) - hevc(b)); };
+  function setPick(next) {
+    pick = next;
+    try { if (pick) sessionStorage.setItem(PICK_KEY, JSON.stringify(pick)); else sessionStorage.removeItem(PICK_KEY); } catch {}
+    paintPick();
+  }
+  function openPick(title, feeds, playing) {
+    const keys = [...new Set(hereOrder(feeds).slice(0, 60).map((i) => favKey(st.list[i].url)))].filter((k) => k[0] === "#"); // stream numbers only, never a link
+    const same = pick && pick.title === title && pick.keys.join() === keys.join();
+    const tried = same ? pick.tried : [], k = playing == null ? "" : favKey(st.list[playing].url);
+    setPick({ title, keys, tried: k && !tried.includes(k) ? [...tried, k] : tried, pid: S.profile || "p1", at: Date.now() });
+  }
+  function paintPick() {
+    const old = $("#lvPick"), top = old ? $(".lv-pl", old).scrollTop : 0; if (old) old.remove();
+    const ix = pick && st.status === "ok" ? byKeys(pick.keys) : []; if (!ix.length) return;
+    const box = document.createElement("div"); box.id = "lvPick"; box.className = "lv-pick";
+    box.innerHTML = `<div class="lv-ps" role="dialog" aria-modal="true" aria-label="${esc(pick.title)}"><div class="lv-pt"><b>${esc(pick.title)}</b><button class="btn small" type="button" data-act="lvpickx">Close</button></div>
+      <p class="muted">${pick.tried.length ? "Sound but no picture? This iPhone can't show that feed. Try another one, or VLC." : "Play here stays in Jarvis. VLC plays every kind of feed."}</p>
+      <div class="lv-pl">${ix.map((i) => `<div class="lv-pf"><span><b>${esc(feedName(st.list[i]))}</b>${pick.tried.includes(favKey(st.list[i].url)) ? "<small>Tried here</small>" : ""}</span>
+        <button class="btn small primary" type="button" data-act="lvpickhere" data-idx="${i}">Play here</button><button class="btn small" type="button" data-act="lvpickapp" data-idx="${i}">VLC</button></div>`).join("")}</div></div>`;
+    box.addEventListener("click", (e) => { if (e.target === box) setPick(null); });
+    document.body.appendChild(box); $(".lv-pl", box).scrollTop = top;
+  }
+  /** After X, when the page was loaded again: the list that was open. */
+  function restorePick() {
+    if (pick || !isPhoneApple) return;
+    let o = null; try { o = JSON.parse(sessionStorage.getItem(PICK_KEY) || "null"); } catch {}
+    if (o && Array.isArray(o.keys) && Array.isArray(o.tried) && o.pid === (S.profile || "p1") && Date.now() - o.at < PICK_MS) setPick(o); else if (o) setPick(null);
+  }
+  window.addEventListener("hashchange", () => { if (pick) setPick(null); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pick) setPick(null); });
+  /** A card (a game, a recent channel): on an iPhone it asks where to play, unless Settings says inside Jarvis. */
+  function openCard(list, title, feeds) {
+    if (!canHere(feeds[0]) || favKey(st.list[feeds[0]].url)[0] !== "#") { openFrom(list, feeds[0], feeds); return; }
+    if (hereOn()) play(hereOrder(feeds)[0], feeds, null, true, title); else openPick(title, feeds);
+  }
+
   const OFF_AIR = "This channel isn't playing right now. It may be off the air. Try again, or pick another channel.";
   let everPlayed = false; // a channel played in this browser: later failures are the channel's, not the browser's
   /**
    * Plays channel [i]. [tried]: feeds of this network that did not open just now (skipped). [feeds]: every feed of its network (best first), listed in the player to switch to.
    * An open player changes channel and keeps its video element, which the first tap unlocked on iPhone.
+   * [here]: true = Apple's player, false = the player app, not set = what Settings says.
    */
-  async function play(i, feeds, tried, here) {
+  async function play(i, feeds, tried, here, title) {
     const picked = st.list && st.list[i]; if (!picked) return;
     feeds = Array.isArray(feeds) && feeds.length > 1 && feeds.includes(i) ? feeds.slice(0, 80) : null;
     let ch = picked;
@@ -2271,8 +2317,8 @@ const LV = (() => {
     if (st.ext || mixedBlocked(ch.url)) {
       if (handed.url === ch.url && Date.now() - handed.at < 2000) return; // a double tap opens the player app once
       handed = { url: ch.url, at: Date.now() };
-      const url = here || hereOn() ? hereUrl(ch.url) : "";
-      if (url) { closePlayer(); location.href = url; return; } // Apple's player, on top of this page
+      const url = here || (here !== false && hereOn()) ? hereUrl(ch.url) : "";
+      if (url) { closePlayer(); openPick(title || ch.name, feeds || feedsOf(i) || [i], i); location.href = url; return; } // Apple's player, on top of this page
       // Live channels always go to VLC on a phone (the provider accepts VLC); movies and shows go to Infuse.
       const app = isMac ? "iina" : "vlc";
       const link = extUrl(app, extLive(ch.url)) + (app === "iina" ? "&mpv_user-agent=" + encodeURIComponent(st.ua || LIVE_UA) : "");
@@ -2524,11 +2570,17 @@ const LV = (() => {
     more() { view.shown += PAGE; drawGrid(); },
     /** "Play here" on a channel row. */
     here(i) { play(i, null, null, true); },
+    /** The feed list on an iPhone: play one here, open one in the player app, or close it. */
+    pickHere(i) { if (pick) play(i, byKeys(pick.keys), null, true, pick.title); },
+    pickApp(i) { play(i, null, null, false); },
+    pickClose() { setPick(null); },
+    /** A Recently watched card. */
+    recent(i) { const p = nowOn(i); if (canHere(i)) openCard([], p ? p.title : st.list[i].name, feedsOf(i) ? [i, ...feedsOf(i).filter((j) => j !== i)] : [i]); else LV.playIn(i, ""); },
     /** A row tile: its first feed, with the rest in the player. Channel up and down go through the row. */
     tile(r, n) {
       const row = st.home && st.home.rows.find((x) => x.id === r), t = row && row.tiles[n]; if (!t || !t.feeds.length) return;
       const l = row.tiles.filter((x) => x.feeds.length).map((x) => x.feeds[0]);
-      openFrom(l, t.feeds[0], t.feeds);
+      openCard(l, t.title, t.feeds);
     },
     /** A channel from a list; [gid] is its network in A-Z, so the player lists the other feeds. */
     playIn(i, gid) {
@@ -2565,7 +2617,7 @@ const LV = (() => {
     /** A tap on that banner: its best channel, with the others in the player. */
     playGame(id) {
       const g = Object.values(SCHED).flatMap((x) => x.games || []).find((x) => x.id === id), ch = g && st.status === "ok" ? channelsFor(g).map((x) => x.i) : [];
-      if (ch.length) openFrom(ch, ch[0], ch);
+      if (ch.length) openCard(ch, g.away.name + " at " + g.home.name, ch);
     },
     /** Home's Live TV row: favorite channels and what is on, in favorites order. [] when the list can't load. */
     async favNow() {
@@ -2576,7 +2628,7 @@ const LV = (() => {
       return ix.map((i) => { const p = nowOn(i); return { key: favKey(st.list[i].url), name: st.list[i].name, show: p ? p.title : "" }; });
     },
     /** A tap in that row: channel up and down go through the favorites. */
-    playFav(k) { const ix = byKeys(lists().live.map(favKey)), i = keyIdx().get(k); if (i != null) openFrom(ix, i, null); },
+    playFav(k) { const ix = byKeys(lists().live.map(favKey)), i = keyIdx().get(k); if (i == null) return; if (canHere(i)) LV.recent(i); else openFrom(ix, i, null); },
     /** For tests: the rows as built now. */
     homeNow() { return st.idx ? buildHome() : null; },
     /** Settings > Playback > Live TV guide changed. */
