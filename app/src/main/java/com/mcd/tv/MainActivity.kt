@@ -220,6 +220,10 @@ class MainActivity : ComponentActivity() {
         }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         com.mcd.tv.data.IptvVod.init(this)
         com.mcd.tv.data.LiveListCache.file = java.io.File(filesDir, "live_list.txt")
+        com.mcd.tv.data.GuideCache.file = java.io.File(filesDir, "guide.gz")
+        com.mcd.tv.ui.HudLite.on = com.mcd.tv.data.VodBuffer.plan(
+            android.app.ActivityManager.MemoryInfo().also { (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(it) }.totalMem,
+        ) != null
         com.mcd.tv.ui.AppImages.install(this)
         val qaMode = intent?.getBooleanExtra("qa_mode", false) == true
         if (qaMode) { LocalWeb.qaMode = true; Prefs.qaMode = true }

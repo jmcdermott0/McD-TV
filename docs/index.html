@@ -257,7 +257,9 @@ async function onMessage(m) {
   tvUpsert({ id: link.id, key: link.key, name: s.device_name || "", house: s.house || "", dev: s.device_id || "", label: s.tv_label || "", platform: s.platform || "", model: s.model || "", version: s.version || "", seen: s.ts || Date.now() });
   if (fresh) setTimeout(() => findTvs(false), 1500); // once per page open: the other TVs' names and versions
   drawNow(s.now_playing);
-  if (fresh || !dirtyFlag) render();
+  // A report the TV sent before it got this save still has the old values: keep the form until the TV confirms (20 s at most).
+  if (/Saved/.test(s.note || "")) sentAt = 0;
+  if (fresh || (!dirtyFlag && Date.now() - sentAt > 20000)) render();
   renderShare();
   if (/Saved/.test(s.note || "")) { $("saveMsg").className = "good"; $("saveMsg").textContent = "Saved on the TV ✓"; }
   else if (/Real-Debrid/.test(s.note || "")) { $("saveMsg").className = /failed/.test(s.note) ? "err" : "good"; $("saveMsg").textContent = s.note; }
@@ -275,7 +277,7 @@ async function connect() {
 }
 
 // ---------- page ----------
-let dirtyFlag = false;
+let dirtyFlag = false, sentAt = 0;
 // Models the TV app already labels (TvIdentity.kt). Others show their model, so they can be added there.
 const KNOWN_MODELS = ["AFTHY7ABBA"];
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -406,7 +408,7 @@ async function save() {
   if ($("voiceBackup").value.trim()) data.voice_id_backup = $("voiceBackup").value.trim();
   try {
     await send({ cmd: "set", data });
-    $("tmdb").value = ""; $("mdb").value = ""; $("jarvisKey").value = ""; $("voiceKey").value = ""; $("voiceId").value = ""; $("voiceBackup").value = ""; $("wallKey").value = ""; dirtyFlag = false; $("saveBtn").disabled = true;
+    $("tmdb").value = ""; $("mdb").value = ""; $("jarvisKey").value = ""; $("voiceKey").value = ""; $("voiceId").value = ""; $("voiceBackup").value = ""; $("wallKey").value = ""; dirtyFlag = false; sentAt = Date.now(); $("saveBtn").disabled = true;
     $("saveMsg").className = "msg"; $("saveMsg").textContent = "Sent. Waiting for the TV to confirm…";
   } catch (e) { $("saveMsg").className = "err"; $("saveMsg").textContent = e.message; }
 }

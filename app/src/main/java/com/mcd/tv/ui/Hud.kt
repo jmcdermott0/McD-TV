@@ -99,6 +99,12 @@ fun Modifier.hudBrackets(
  */
 fun Modifier.hudGlow(visible: Boolean, shape: Shape = HudShape, color: Color = McdColors.Accent, layers: Int = 4): Modifier =
     if (!visible) this else drawBehind {
+        if (HudLite.on) { // one soft edge instead of four big shapes
+            val g = 4.dp.toPx()
+            val outline = shape.createOutline(Size(size.width + 2 * g, size.height + 2 * g), layoutDirection, this)
+            translate(-g, -g) { drawOutline(outline, color.copy(alpha = 0.16f)) }
+            return@drawBehind
+        }
         val step = 2.5.dp.toPx()
         for (k in layers downTo 1) {
             val g = k * step

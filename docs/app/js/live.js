@@ -201,7 +201,7 @@ hgtv|HGTV|ent|prime|HGTV
 food|Food Network|ent|prime|FOOD
 tlc|TLC|ent|prime|TLC
 paramount|Paramount Network|ent|prime|PARAMOUNT,SPIKE
-comedy|Comedy Central|ent|prime|COMEDY CENTRAL
+comedy|Comedy Central|ent|prime,comedy|COMEDY CENTRAL
 syfy|Syfy|ent|prime|SYFY,SCI FI
 discovery|Discovery|docs|prime,docs|DISCOVERY
 history|History|docs|prime,docs,military|HISTORY
@@ -210,7 +210,7 @@ hallmark|Hallmark Channel|ent|prime|HALLMARK
 lifetime|Lifetime|ent|prime|LIFETIME
 freeform|Freeform|ent|prime|FREEFORM
 trutv|truTV|ent|prime|TRUTV,TRU
-tvland|TV Land|ent|prime|TV LAND
+tvland|TV Land|ent|prime,comedy|TV LAND
 e|E!|ent|prime|E!,E! ENTERTAINMENT
 bet|BET|ent|prime|BET
 hbo|HBO|movies|prime|HBO
@@ -274,12 +274,12 @@ bounce|Bounce TV|ent||BOUNCE
 bouncexl|Bounce XL|ent||BOUNCE XL
 buzzr|Buzzr|ent||BUZZR
 byutv|BYUtv|ent||BYU,BYUTV
-catchy|Catchy Comedy|ent||CATCHY COMEDY
+catchy|Catchy Comedy|ent|comedy|CATCHY COMEDY
 charge|Charge!|ent||CHARGE!
 circle|Circle|ent||CIRCLE
 cleo|Cleo TV|ent||CLEO
 cnc3|CNC3 Trinidad|ent||CNC 3 TRINIDAD,CNC3
-comedytv|Comedy.TV|ent||COMEDY
+comedytv|Comedy.TV|ent|comedy|COMEDY
 comet|Comet|ent||COMET
 cooking|Cooking Channel|ent||COOKING
 courttv|Court TV|ent||COURT
@@ -317,7 +317,7 @@ ionmystery|ION Mystery|ent||ION MYSTERY
 ionplus|ION Plus|ent||ION PLUS
 jewelry|Jewelry TV|ent||JEWELRY
 justicecentral|Justice Central|ent||JUSTICE CENTRAL
-laff|Laff|ent||LAFF
+laff|Laff|ent|comedy|LAFF
 pasiones|Pasiones|ent||PASIONES,LATIN PASIONES
 lawcrime|Law & Crime|ent||LAW & CRIME
 lmn|Lifetime Movies|movies||LMN,LIFETIME MOVIE,LIFETIME MOVIES
@@ -702,7 +702,8 @@ fanduel|FanDuel TV|sports||FANDUEL
     const mil = !notDoc && (/\b(?:military|war)\b/i.test(cats) || (MILITARY.test(all) && !MIL_EXCL.test(all) && (docCat || !cats || MILITARY.test(p.title || ""))));
     const tech = !/\b(?:sitcom|reality|game show|cooking)\b/i.test(cats) && (/\b(?:technology|tech)\b/i.test(cats) || (TECH.test(text.replace(/\bAI\b/g, " ai ")) && (/\b(?:AI|A\.I\.)\b/.test(text) || TECH.test(p.title || "") || /\b(?:science|documentary|business)\b/i.test(cats))));
     const docs = !notDoc && (docCat || (!cats && HISTORY.test(text)) || (HISTORY.test(p.title || "") && !/\breality\b/i.test(cats)));
-    return { docs, military: mil, airforce: mil && AIR_FORCE.test(all), tech };
+    const comedy = /\b(?:comedy|sitcoms?|stand-?up)\b/i.test(cats) || (!cats && /\b(?:stand-?up|comedy|comedians?|roast of)\b/i.test(p.title || ""));
+    return { docs, military: mil, airforce: mil && AIR_FORCE.test(all), tech, comedy };
   }
 
   // ---------------------------------------------------------------- rows
@@ -863,6 +864,7 @@ fanduel|FanDuel TV|sports||FANDUEL
     const docs = topicRow("docs", "docs", 15);
     const mil = topicRow("military", "military", 15, (tp) => (tp.airforce ? 20 : 0));
     const tech = topicRow("tech", "tech", 15);
+    const comedy = topicRow("comedy", "comedy", 15);
 
     // ---- Primetime Entertainment: curated networks in catalog order; before 7 PM, tonight's 7 PM show
     const hourCT = +fmt(now, { hour: "numeric", hourCycle: "h23" });
@@ -886,6 +888,7 @@ fanduel|FanDuel TV|sports||FANDUEL
       { id: "docs", title: "History & Docs On Now", tiles: docs },
       { id: "military", title: "Military On Now", tiles: mil },
       { id: "tech", title: "Cyber, AI & Tech On Now", tiles: tech },
+      { id: "comedy", title: "Comedy On Now", tiles: comedy },
       { id: "prime", title: "Primetime Entertainment", tiles: prime },
     ];
     return { rows };
@@ -1845,6 +1848,7 @@ const LV = (() => {
     const A = team(g.away), H = team(g.home);
     const [x, y] = [g.away.abbr, g.home.abbr].map((s) => String(s || "").replace(/[^A-Za-z0-9]/g, ""));
     const abbr = x.length > 1 && y.length > 1 ? new RegExp(`(?:^|[^A-Za-z0-9])(?:${x}\\s*(?:vs?\\.?|at|@|-)\\s*${y}|${y}\\s*(?:vs?\\.?|at|@|-)\\s*${x})(?![A-Za-z0-9])`, "i") : null;
+    const others = [...new Set(((SCHED[g.L.id] || {}).games || []).flatMap((x) => [...team(x.away), ...team(x.home)]))].filter((p) => !A.includes(p) && !H.includes(p));
     const both = (t) => { const w = words(t); return A.some((p) => hasPhrase(w, p)) && H.some((p) => hasPhrase(w, p)); };
     const offer = (i, score, why) => { const ch = list[i]; const s = score + (fav.has(favKey(ch.url)) ? 40 : 0) + (/\b(hd|fhd)\b/i.test(ch.raw) ? 1 : 0); const o = out.get(i); if (!o || o.score < s) out.set(i, { i, score: s, why }); };
     list.forEach((ch, i) => {
@@ -1854,6 +1858,8 @@ const LV = (() => {
       if (a && h) { offer(i, 100, "This game"); return; }
       // "NFL 03: PHI @ DAL": both short names with a vs, v, at or @ between them.
       if (abbr && (ch.sec === "Sports" || ch.sec === "Events & PPV") && abbr.test(ch.raw)) { offer(i, 90, "This game"); return; }
+      // One team with a vs or at, and no other team of this league in the name ("Eagles vs Giants" is another game).
+      if ((a || h) && (ch.sec === "Sports" || ch.sec === "Events & PPV") && /\b(?:vs?|at)\b|@/i.test(ch.raw) && !others.some((p) => hasPhrase(w, p))) offer(i, 55, "This game");
       // The guide names both teams around kickoff (only guides already loaded; no request).
       if (ch.sid && EPG.has(ch.sid) && progsOf(i).some((p) => p.start < g.start + 45 * 60000 && p.end > g.start + 15 * 60000 && both(p.title))) offer(i, 85, "This game");
     });

@@ -197,7 +197,7 @@ object M3u {
         return if (stored.startsWith("RELAY@") && now - at in 0 until ROUTE_TTL_MS) Route.RELAY else Route.DIRECT
     }
 
-    private fun xtreamOf(url: String): Xtream? = runCatching {
+    internal fun xtreamOf(url: String): Xtream? = runCatching {
         val u = java.net.URI(url.trim())
         val path = u.path.orEmpty()
         if (!path.endsWith("get.php")) return null
@@ -227,6 +227,19 @@ object M3u {
         }
     }
 
+    /**
+     * Every relay, the one that answered last first (kept across restarts): a provider that refuses the first relay costs
+     * up to 35 s per call there. None is ever left out: which one a provider answers changes.
+     */
+    internal fun relays(): List<String> {
+        val last = runCatching { Prefs.json(RELAY_KEY) }.getOrDefault("")
+        return Endpoints.IPTV_RELAYS.sortedBy { if (it == last) 0 else 1 }
+    }
+    private fun answered(base: String) {
+        runCatching { if (Prefs.json(RELAY_KEY) != base) Prefs.putJson(RELAY_KEY, base) }
+    }
+    private const val RELAY_KEY = "iptv_relay_last"
+
     /** The user agent the relay last got an answer with (its X-Jarvis-UA header); streams use it too. */
     @Volatile internal var relayUa: String = ""
         private set
@@ -236,13 +249,13 @@ object M3u {
      * in IptvVod are 10+ MB and must not sit in memory as one string). Null stream outside 2xx.
      * Same headers as [httpText]/[relayText]; Live TV itself still uses those.
      */
-    internal fun openApi(url: String, route: Route, ua: String): Pair<Int, java.io.InputStream?> {
+    internal fun openApi(url: String, route: Route, ua: String, relayExtra: String = ""): Pair<Int, java.io.InputStream?> {
         if (route != Route.RELAY) return openApiAt(url, route, ua)
         // Relays in order (Endpoints.IPTV_RELAYS): the next one is tried when one can't be reached or refuses.
         var last: Pair<Int, java.io.InputStream?> = 502 to null
-        for (base in Endpoints.IPTV_RELAYS) {
-            last = runCatching { openApiAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8"), route, ua) }.getOrElse { 502 to null }
-            if (last.second != null) return last
+        for (base in relays()) {
+            last = runCatching { openApiAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8") + relayExtra, route, ua) }.getOrElse { 502 to null }
+            if (last.second != null) { answered(base); return last }
         }
         return last
     }
@@ -274,9 +287,9 @@ object M3u {
     private fun relayText(url: String, @Suppress("UNUSED_PARAMETER") ua: String): Pair<Int, String?> {
         // Relays in order (Endpoints.IPTV_RELAYS): the next one is tried when one can't be reached or refuses.
         var last: Pair<Int, String?> = 502 to null
-        for (base in Endpoints.IPTV_RELAYS) {
+        for (base in relays()) {
             last = runCatching { relayTextAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8")) }.getOrElse { 502 to null }
-            if (last.second != null) return last
+            if (last.second != null) { answered(base); return last }
         }
         return last
     }
@@ -321,6 +334,7 @@ object M3u {
         for (ua in uas) {
             val (code, body) = runCatching { get.get(api, ua) }.getOrElse { 0 to null }
             if (body == null) { if (code != 0) onCode(code); continue }
+            if (HomeBlock.reason(body).isNotEmpty()) { onDiag(HomeBlock.ATT); return null }
             val info = runCatching { JSONObject(body).optJSONObject("user_info") }.getOrNull() ?: continue
             if (info.optInt("auth", 1) == 0) throw Exception("The provider rejected the username or password in your playlist link.")
             val status = info.optString("status")
@@ -478,6 +492,7 @@ object M3u {
                     s != null && s.entries > 0 && s.vodSkipped == s.entries ->
                         "All ${s.entries} entries in it were movies or series, which Live TV does not show. " +
                             "The link may now point at a video-on-demand playlist instead of the live one."
+                    xtreamDiag == HomeBlock.ATT -> xtreamDiag
                     xtreamDiag.isNotBlank() -> "Provider check: $xtreamDiag."
                     s != null && s.html ->
                         "It returned a web page instead of a playlist. The provider may be blocking this app or the link may have changed."

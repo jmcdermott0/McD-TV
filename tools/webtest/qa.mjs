@@ -49,7 +49,7 @@ for (const w of [390,1280]) {
   // The default view: six rows, then All Channels A-Z (closed). The old section chips are gone.
   const lhRows=await p.$$eval('.lh-row',r=>r.map(x=>x.dataset.row).join(','));
   log(w,'live rows',lhRows,'A-Z closed',await p.$eval('#lvAZ',d=>!d.open).catch(()=>'missing'));
-  if(lhRows!=='myteams,games,docs,military,tech,prime') fails.push(`${w} live rows: "${lhRows}"`);
+  if(lhRows!=='myteams,games,docs,military,tech,comedy,prime') fails.push(`${w} live rows: "${lhRows}"`);
   for (const s of ['Favorites','']) { await p.click(`#lvChips .chip[data-sec="${s}"]`).catch(e=>fails.push(`${w} chip "${s}" missing`)); await p.waitForTimeout(300); log(w,'sec',s||"What's on",'rows',await p.$$eval('.lv-row,.lh-tile',r=>r.length)); }
   // Games rail
   const nfl=await p.$('#lvChips .chip[data-sec="game:NFL"]'); if(!nfl) fails.push(`${w} NFL games chip missing`); else {
