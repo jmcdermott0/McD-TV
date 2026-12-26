@@ -296,39 +296,40 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
         recentItems.forEach { order += it }
         forYou.items.forEach { order += it }
         g0.list.filter { it.net != null && it.kind != "kids" && it.kind != "music" }.sortedBy { it.net?.rank ?: 999 }.forEach { g -> g.feeds.firstOrNull()?.let { order += it } }
-        val had = LiveSession.guide
         val got = runCatching {
-            com.mcd.tv.data.GuideRelay.load(order.map { index.channels[it] }, index.source, onPart = { LiveSession.guide = GuideExtra.merge(it, had) })
+            com.mcd.tv.data.GuideRelay.load(order.map { index.channels[it] }, index.source, onPart = { LiveSession.guide = GuideExtra.merge(it, LiveSession.guide) })
         }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyMap())
         if (got.isNotEmpty()) {
-            LiveSession.guide = GuideExtra.withCached(GuideExtra.merge(got, had), index.source)
+            LiveSession.guide = GuideExtra.withCached(GuideExtra.merge(got, LiveSession.guide), index.source)
             Epg.adopt(M3u.guideUrl, index.source, got)
         }
         if (com.mcd.tv.data.GuideRelay.providerEmpty) LiveSession.homeBlocked = false // the filter is not why the rows are empty
-        LiveSession.guideLoad = LiveSession.GuideLoad.LISTINGS
+        LiveSession.guideLoad = if (LiveSession.listingsRead) LiveSession.GuideLoad.DONE else LiveSession.GuideLoad.LISTINGS
     }
     // Extra guide for free streaming channels the provider's guide lacks (GuideExtra): added when it arrives.
     LaunchedEffect(index) {
         val x = GuideExtra.load(index.source)
         if (x.isNotEmpty()) LiveSession.guide = GuideExtra.merge(LiveSession.guide, x)
     }
-    // Last: the known networks that still have nothing are read from TV listings (GuideWeb), again every two hours.
-    val listings = LiveSession.guideLoad >= LiveSession.GuideLoad.LISTINGS
+    // The known networks that still have nothing are read from TV listings (GuideWeb), again every two hours. It starts
+    // as soon as the provider has answered: a stick needs minutes for the free channels guide, and seconds for this.
+    val listings = LiveSession.guideLoad != LiveSession.GuideLoad.PROVIDER
     LaunchedEffect(index, listings) {
         if (!listings) return@LaunchedEffect
-        while (GuideExtra.enabled()) {
-            val x = GuideExtra.load(index.source)
-            val had = GuideExtra.merge(LiveSession.guide, x)
-            val web = runCatching {
-                com.mcd.tv.data.GuideWeb.load(index.source, had, onPart = { LiveSession.guide = com.mcd.tv.data.GuideWeb.over(had, it) })
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyMap())
-            // Without a guide from the provider these are the guide: kept on this TV, so they show at once after a restart.
-            if (web.isNotEmpty() && (com.mcd.tv.data.GuideDiag.provider?.channels ?: 0) == 0)
-                Epg.adopt(M3u.guideUrl, index.source, com.mcd.tv.data.GuideWeb.over(Epg.current, web))
-            LiveSession.guideLoad = LiveSession.GuideLoad.DONE
+        LiveSession.listingsRead = false
+        while (true) {
+            if (GuideExtra.enabled()) {
+                val web = runCatching {
+                    com.mcd.tv.data.GuideWeb.load(index.source, LiveSession.guide, onPart = { LiveSession.guide = com.mcd.tv.data.GuideWeb.over(LiveSession.guide, it) })
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyMap())
+                // Without a guide from the provider these are the guide: kept on this TV, so they show at once after a restart.
+                if (web.isNotEmpty() && (com.mcd.tv.data.GuideDiag.provider?.channels ?: 0) == 0)
+                    Epg.adopt(M3u.guideUrl, index.source, com.mcd.tv.data.GuideWeb.over(Epg.current, web))
+            }
+            LiveSession.listingsRead = true
+            if (LiveSession.guideLoad == LiveSession.GuideLoad.LISTINGS) LiveSession.guideLoad = LiveSession.GuideLoad.DONE
             delay(2 * 3600_000L)
         }
-        LiveSession.guideLoad = LiveSession.GuideLoad.DONE
     }
     // Start on the card last played (Back from the player). Otherwise on What's On's first tile, or in Schedules on
     // the open league's chip, else on the selected rail entry.

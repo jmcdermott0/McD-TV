@@ -70,6 +70,8 @@ object LiveSession {
      */
     enum class GuideLoad { PROVIDER, RELAY, LISTINGS, DONE }
     var guideLoad by mutableStateOf(GuideLoad.PROVIDER)
+    /** The listings were read while the relay was still being asked: the relay then ends in Done, not in Listings. */
+    var listingsRead = false
     /** AT&T's filter (HomeBlock) stands between this house and the provider: said on the rows that have no listings. */
     var homeBlocked by mutableStateOf(false)
 
