@@ -320,6 +320,39 @@ it('app', 'on an iPhone set to play inside Jarvis, a tap on the row does that; e
   const L = lab(), x = await phone(L, { app: true, ua: IPHONE, ls: { mcdtv_web_here: '1' } }); await ready(x.p); await find(x.p, 'cnn'); await tap(x.p, 'CNN'); await sleep(700);
   const y = await phone(lab(), { app: true }); await ready(y.p); await find(y.p, 'cnn'); return L.plays.join() === '/live/lab/p/3.m3u8' && !(await y.p.$('.lv-here'));
 });
+// Every feed of a game or network, listed under Apple's player: some feeds play there with sound and no picture
+const TWO = { channels: [[3, 'US| CNN HEVC', 2], [13, 'US| CNN HD', 2], ...CHANNELS.filter((c) => c[0] !== 3)] };
+const GAME = () => ({ ...TWO, channels: [...CHANNELS, [50, 'NFL 03: Eagles vs Cowboys 4K', 1], [51, 'NFL 04: Eagles vs Cowboys', 1]], espn: () => [nfl('in', 'Q2 5:00', NOON - 36e5, EAGLES(7), COWBOYS(3))] });
+const sheet = (p) => p.evaluate(() => document.querySelector('#lvPick')?.innerText || '');
+const team = (p) => p.locator('.lh-row[data-row="myteams"] .lh-tile:not([disabled])').first().click({ timeout: 15000 });
+it('app', 'on an iPhone, a My Teams card asks where to play and lists every feed; VLC does not open by itself', async () => {
+  const L = lab(GAME()), x = await phone(L, { app: true, ua: IPHONE, clock: NOON }); await ready(x.p); await team(x.p); await x.p.waitForSelector('#lvPick'); await sleep(400);
+  const n = await x.p.locator('#lvPick .lv-pf').count(), first = await x.p.locator('#lvPick .lv-pf b').first().innerText();
+  if ((await apps(x.p)).length || L.plays.length || n < 2 || /4K/.test(first)) return false;
+  await x.p.locator('#lvPick [data-act="lvpickapp"]').first().click(); await sleep(400); return (await apps(x.p)).length === 1 && !L.plays.length;
+});
+it('app', 'on an iPhone, a Recently watched card asks too', async () => {
+  const L = lab(), x = await phone(L, { app: true, ua: IPHONE, ls: { 'mcdtv_web_live_recent@p1': ['#3'] } }); await ready(x.p); await x.p.waitForSelector('.lh-row[data-row="recent"] .lh-tile');
+  await x.p.locator('.lh-row[data-row="recent"] .lh-tile').first().click(); await sleep(400); return !!(await sheet(x.p)) && !(await apps(x.p)).length && !L.plays.length;
+});
+it('app', 'after a feed played here, the other feeds are waiting, also when the iPhone loads the page again', async () => {
+  const L = lab(TWO), x = await phone(L, { app: true, ua: IPHONE }); await ready(x.p); await find(x.p, 'cnn'); await x.p.locator('.lv-here').first().click(); await sleep(700);
+  if (L.plays.length !== 1) return false;
+  await x.p.goBack(); await ready(x.p); await x.p.reload(); await ready(x.p); if (!(await until(async () => /Tried here/.test(await sheet(x.p)) && /no picture/i.test(await sheet(x.p))))) return false;
+  await x.p.locator('#lvPick .lv-pf', { hasNotText: 'Tried here' }).first().locator('[data-act="lvpickhere"]').click(); await sleep(700);
+  return new Set(L.plays).size === 2 && !x.errors.length;
+});
+it('app', 'the feed list closes with Close and when the page changes, and stays closed', async () => {
+  const x = await phone(lab(GAME()), { app: true, ua: IPHONE, clock: NOON }); await ready(x.p); await team(x.p); await x.p.waitForSelector('#lvPick'); await x.p.click('[data-act="lvpickx"]'); if (await sheet(x.p)) return false;
+  await team(x.p); await x.p.waitForSelector('#lvPick'); await x.p.evaluate(() => { location.hash = '#/settings'; }); await sleep(500); if (await sheet(x.p)) return false;
+  await x.p.evaluate(() => { location.hash = '#/live'; }); await ready(x.p); await sleep(400); return !(await sheet(x.p));
+});
+it('app', 'the feed list keeps no playlist sign-in on the phone', async () => {
+  const x = await phone(lab(GAME()), { app: true, ua: IPHONE, clock: NOON }); await ready(x.p); await team(x.p); await x.p.waitForSelector('#lvPick'); return x.p.evaluate(() => { const s = sessionStorage.getItem('mcdtv_here_feeds'); return !!s && !/https?:|lab\/p/.test(s); });
+});
+it('app', 'on an iPhone set to play inside Jarvis, a My Teams card plays at once, the feed most likely to show first', async () => {
+  const L = lab(GAME()), x = await phone(L, { app: true, ua: IPHONE, clock: NOON, ls: { mcdtv_web_here: '1' } }); await ready(x.p); await team(x.p); await sleep(800); return L.plays.length === 1 && !/\/50\./.test(L.plays[0]);
+});
 // The page as a whole
 it('page', 'no script errors through a normal visit', async () => { const x = await phone(lab()); await ready(x.p); for (const s of ['Favorites', "What's on"]) { await sec(x.p, s); await sleep(200); } await find(x.p, 'cnn'); await tap(x.p, 'CNN'); await moving(x.p); await x.p.click('#lvBack'); return !x.errors.length; });
 it('page', 'nothing is wider than a phone', async () => { const x = await phone(lab(), { app: true }); await ready(x.p); await sleep(500); return x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); });
