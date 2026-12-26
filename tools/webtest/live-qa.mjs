@@ -44,8 +44,8 @@ function provider(L, u) {
   return { body: '{}' };
 }
 /** A browser on [L]. [app]: the provider refuses browsers and the relay answers, as on J's phone. */
-async function phone(L, { app = false, profile = 'p1', init = {}, ls = {}, hash = '#/live', mobile = true, clock = 0 } = {}) {
-  const ctx = await chrome.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: mobile, serviceWorkers: 'block', permissions: [] });
+async function phone(L, { app = false, profile = 'p1', init = {}, ls = {}, hash = '#/live', mobile = true, clock = 0, ua } = {}) {
+  const ctx = await chrome.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: mobile, serviceWorkers: 'block', permissions: [], ...(ua ? { userAgent: ua } : {}) });
   mine.getStore()?.push(ctx);
   if (clock) await ctx.clock.install({ time: clock });
   const errors = [];
@@ -67,6 +67,7 @@ async function phone(L, { app = false, profile = 'p1', init = {}, ls = {}, hash 
     if (u.pathname.endsWith('/resume') && L.favRelay) return L.favRelay(r, send);
     if (/^\/live\/lab\//.test(u.pathname)) {
       const sid = u.pathname.split('/').pop().split('.')[0];
+      if (ua) { L.plays.push(u.pathname); return send({ type: 'text/html', body: 'video' }); } // Apple's player takes the whole screen
       if (app || L.dead.has(sid) || L.drop) return send({ status: L.dead.has(sid) ? 403 : 503, body: '' });
       L.plays.push(sid);
       const t = await (await fetch(P + '/qf/fhd/live.m3u8')).text();
@@ -310,6 +311,15 @@ it('app', 'a double tap opens VLC once', async () => { const x = await phone(lab
 it('app', 'coming back from VLC keeps the page and its list', async () => { const x = await phone(lab(), { app: true }); await ready(x.p); await find(x.p, 'cnn'); await tap(x.p, 'CNN'); await sleep(600); return (await rows(x.p)).length === 1 && !x.errors.length; });
 it('app', 'the guide shows on this path too', async () => { const x = await phone(lab(), { app: true }); await ready(x.p); await find(x.p, 'cnn'); return !!(await until(async () => /Show on 3/.test(await text(x.p)))); });
 
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1';
+it('app', 'on an iPhone, Play here opens the channel itself as HLS, and Back returns to Live TV', async () => {
+  const L = lab(), x = await phone(L, { app: true, ua: IPHONE }); await ready(x.p); await find(x.p, 'cnn'); await x.p.click('.lv-here'); await sleep(700); if (L.plays.join() !== '/live/lab/p/3.m3u8') return false;
+  await x.p.goBack(); return ready(x.p);
+});
+it('app', 'on an iPhone set to play inside Jarvis, a tap on the row does that; elsewhere there is no such button', async () => {
+  const L = lab(), x = await phone(L, { app: true, ua: IPHONE, ls: { mcdtv_web_here: '1' } }); await ready(x.p); await find(x.p, 'cnn'); await tap(x.p, 'CNN'); await sleep(700);
+  const y = await phone(lab(), { app: true }); await ready(y.p); await find(y.p, 'cnn'); return L.plays.join() === '/live/lab/p/3.m3u8' && !(await y.p.$('.lv-here'));
+});
 // The page as a whole
 it('page', 'no script errors through a normal visit', async () => { const x = await phone(lab()); await ready(x.p); for (const s of ['Favorites', "What's on"]) { await sec(x.p, s); await sleep(200); } await find(x.p, 'cnn'); await tap(x.p, 'CNN'); await moving(x.p); await x.p.click('#lvBack'); return !x.errors.length; });
 it('page', 'nothing is wider than a phone', async () => { const x = await phone(lab(), { app: true }); await ready(x.p); await sleep(500); return x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); });

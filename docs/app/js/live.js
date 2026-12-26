@@ -1699,7 +1699,7 @@ const LV = (() => {
     const fav = f.has(favKey(ch.url));
     return `<button class="lv-row" type="button" data-act="live" data-idx="${i}"${gid ? ` data-g="${esc(gid)}"` : ""} data-sid="${esc(ch.sid || "")}" title="${esc(label || ch.name)}">
       <span class="lv-logo">${logo}</span>
-      <span class="lv-nm"><b>${esc(label || ch.name)}</b><span class="lv-star${fav ? " on" : ""}" role="button" tabindex="0" data-act="livefav" data-idx="${i}" aria-label="${fav ? "Remove from" : "Add to"} favorites">${fav ? "&#9733;" : "&#9734;"}</span></span>
+      <span class="lv-nm"><b>${esc(label || ch.name)}</b><span class="lv-star${fav ? " on" : ""}" role="button" tabindex="0" data-act="livefav" data-idx="${i}" aria-label="${fav ? "Remove from" : "Add to"} favorites">${fav ? "&#9733;" : "&#9734;"}</span>${st.ext && isPhoneApple && !hereOn() && hereUrl(ch.url) ? `<span class="lv-here" role="button" tabindex="0" data-act="livehere" data-idx="${i}" aria-label="Play ${esc(ch.name)} here">Play here</span>` : ""}</span>
       <span class="lv-now">${now}</span><span class="lv-next">${next}</span></button>`;
   }
   function watchRows(g) {
@@ -2261,7 +2261,7 @@ const LV = (() => {
    * Plays channel [i]. [tried]: feeds of this network that did not open just now (skipped). [feeds]: every feed of its network (best first), listed in the player to switch to.
    * An open player changes channel and keeps its video element, which the first tap unlocked on iPhone.
    */
-  async function play(i, feeds, tried) {
+  async function play(i, feeds, tried, here) {
     const picked = st.list && st.list[i]; if (!picked) return;
     feeds = Array.isArray(feeds) && feeds.length > 1 && feeds.includes(i) ? feeds.slice(0, 80) : null;
     let ch = picked;
@@ -2271,6 +2271,8 @@ const LV = (() => {
     if (st.ext || mixedBlocked(ch.url)) {
       if (handed.url === ch.url && Date.now() - handed.at < 2000) return; // a double tap opens the player app once
       handed = { url: ch.url, at: Date.now() };
+      const url = here || hereOn() ? hereUrl(ch.url) : "";
+      if (url) { closePlayer(); location.href = url; return; } // Apple's player, on top of this page
       // Live channels always go to VLC on a phone (the provider accepts VLC); movies and shows go to Infuse.
       const app = isMac ? "iina" : "vlc";
       const link = extUrl(app, extLive(ch.url)) + (app === "iina" ? "&mpv_user-agent=" + encodeURIComponent(st.ua || LIVE_UA) : "");
@@ -2520,6 +2522,8 @@ const LV = (() => {
     fav: toggleFav,
     game(id) { view.game = view.game === id ? "" : id; drawGrid(true); },
     more() { view.shown += PAGE; drawGrid(); },
+    /** "Play here" on a channel row. */
+    here(i) { play(i, null, null, true); },
     /** A row tile: its first feed, with the rest in the player. Channel up and down go through the row. */
     tile(r, n) {
       const row = st.home && st.home.rows.find((x) => x.id === r), t = row && row.tiles[n]; if (!t || !t.feeds.length) return;
