@@ -260,7 +260,7 @@ object M3u {
         return last
     }
 
-    private fun openApiAt(target: String, route: Route, ua: String): Pair<Int, java.io.InputStream?> {
+    internal fun openApiAt(target: String, route: Route, ua: String): Pair<Int, java.io.InputStream?> {
         val c = java.net.URL(target).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 20_000
         c.readTimeout = 90_000

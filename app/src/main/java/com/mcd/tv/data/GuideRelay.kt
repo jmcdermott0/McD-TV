@@ -68,6 +68,7 @@ internal object GuideRelay {
         val enc = { v: String -> java.net.URLEncoder.encode(v, "UTF-8") }
         val api = "${x.base}/player_api.php?username=${enc(x.user)}&password=${enc(x.pass)}&action=get_simple_data_table&stream_id="
         val twins = withContext(Dispatchers.Default) { copies(all) }
+        withContext(Dispatchers.IO) { runCatching { probe(want, api) }.onFailure { android.util.Log.i("JarvisGuide", "probe failed " + it.javaClass.simpleName) } }
         val out = HashMap<String, List<Programme>>()
         val todo = want.distinctBy { it.url }.filter { streamId(it.url) != null }.take(MAX_CHANNELS)
         // One request first: it finds the relay that this provider answers, so the others do not all wait on the wrong one.
@@ -95,6 +96,31 @@ internal object GuideRelay {
         GuideDiag.provider(GuideTry(now(), 0, "relay", http = if (out.isEmpty()) lastCode else 200, programmes = out.values.sumOf { it.size }, channels = out.size,
             error = if (out.isEmpty() && todo.isNotEmpty()) "the relay got no guide from the provider either" else ""))
         out
+    }
+
+    /** Test build only: what each relay sends for a few channels. Counts and field names, never a link or a login. */
+    private fun probe(want: List<Channel>, api: String) {
+        val log = { m: String -> android.util.Log.i("JarvisGuide", "probe $m"); Unit }
+        val ids = want.filter { !it.tvgId.isNullOrBlank() }
+        log("want=${want.size} withId=${ids.size}")
+        val nowS = System.currentTimeMillis() / 1000
+        for (ch in (want.take(1) + ids.take(4)).distinctBy { it.url }) for ((r, base) in Endpoints.IPTV_RELAYS.withIndex())
+            for (act in listOf("get_simple_data_table", "get_short_epg")) for (x in listOf("", "&window=1")) {
+                if (act == "get_short_epg" && x != "") continue
+                val t0 = System.currentTimeMillis()
+                val head = "relay$r $act$x id=${ch.tvgId} ${ch.name.take(24)}:"
+                try {
+                    val url = (api + streamId(ch.url)).replace("get_simple_data_table", act)
+                    val a = M3u.openApiAt(base + "?u=" + java.net.URLEncoder.encode(url, "UTF-8") + x, M3u.Route.RELAY, M3u.userAgent)
+                    val body = a.second?.bufferedReader()?.use { it.readText() }
+                    if (body == null) { log("$head http=${a.first} ms=${System.currentTimeMillis() - t0}"); continue }
+                    val j = runCatching { JSONObject(body) }.getOrNull()
+                    val l = j?.optJSONArray("epg_listings")
+                    val times = (0 until (l?.length() ?: 0)).mapNotNull { l!!.optJSONObject(it)?.optString("start_timestamp")?.toLongOrNull() }
+                    log("$head http=${a.first} bytes=${body.length} first=${body.trim().take(1)} keys=${j?.keys()?.asSequence()?.toList()} n=${l?.length()} timed=${times.size} " +
+                        "fromH=${times.minOrNull()?.let { (it - nowS) / 3600 }} toH=${times.maxOrNull()?.let { (it - nowS) / 3600 }} parsed=${parse(body)?.size} ms=${System.currentTimeMillis() - t0}")
+                } catch (e: Exception) { log("$head ${e.javaClass.simpleName} ms=${System.currentTimeMillis() - t0}") }
+            }
     }
 
     @Volatile private var lastCode = 0
