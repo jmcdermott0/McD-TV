@@ -53,8 +53,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,6 +76,7 @@ import com.mcd.tv.data.Wall
 import com.mcd.tv.data.Wall.Day
 import com.mcd.tv.data.WallCycle
 import com.mcd.tv.data.WallFireplace
+import com.mcd.tv.data.WallFit
 import com.mcd.tv.data.WallSpotlight
 import com.mcd.tv.data.WorkWeek
 import kotlinx.coroutines.delay
@@ -328,7 +331,8 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
     feed?.let { com.mcd.tv.data.WallFeedAge.note(it.generated, now) }?.let { note ->
         Text(note, color = McdColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
     }
-    Spacer(Modifier.height(12.dp))
+    // 8, a bottom edge of 6 and a 58 dp week bar: with the baby card up, three days with one event each fit whole.
+    Spacer(Modifier.height(8.dp))
 
     if (feed == null) {
         Text(if (error != null) "Can't load the calendar: $error" else "Loading the calendar…", color = McdColors.Muted, fontSize = 17.sp)
@@ -341,18 +345,7 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.CenterStart) {
             HeadsUpCard(feed, spot)
         }
-    } else Column(Modifier.weight(1f).fillMaxWidth().clipToBounds(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        upcoming.forEach { row ->
-            when (row) {
-                is AgendaRow.Header -> Text(
-                    row.text, style = hudLabelStyle(11.sp, if (row.today) McdColors.Accent else McdColors.Muted),
-                    modifier = Modifier.padding(top = if (row.first) 0.dp else 6.dp),
-                )
-                is AgendaRow.Item -> EventRow(feed, row.event, row.day)
-                AgendaRow.Free -> Text("Nothing else today", color = McdColors.Muted, fontSize = 16.sp)
-            }
-        }
-    }
+    } else AgendaList(feed, upcoming, Modifier.weight(1f).fillMaxWidth().clipToBounds())
 
     // School due dates in the next 10 days (school calendars, or titles starting with "SNHU"), so they never hide below the fold.
     val due = remember(feed, today) {
@@ -418,7 +411,7 @@ private fun BabyCard(feed: Wall.Feed?, now: Long) {
         ?: return
     val s = remember(today, due) { BabyCountdown.state(today, due) } ?: return
     Column(
-        Modifier.fillMaxWidth().padding(top = 10.dp).border(1.dp, BabyBlue.copy(alpha = 0.6f), HudShapeSmall)
+        Modifier.fillMaxWidth().padding(top = 8.dp).border(1.dp, BabyBlue.copy(alpha = 0.6f), HudShapeSmall)
             .background(BabyBlue.copy(alpha = 0.08f), HudShapeSmall).padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         val name = Prefs.wallBaby.trim()
@@ -427,6 +420,47 @@ private fun BabyCard(feed: Wall.Feed?, now: Long) {
         Text(s.detail, color = McdColors.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).background(McdColors.Line.copy(alpha = 0.5f))) {
             Box(Modifier.fillMaxWidth(s.progress).height(4.dp).background(BabyBlue))
+        }
+    }
+}
+
+/**
+ * The agenda rows that fit whole in the room above the work week (WallFit). A row is never cut in half: on
+ * December 30, 2026 the third day's event was cut by the bar and read as a fault. Each row is one layout node.
+ */
+@Composable
+private fun AgendaList(feed: Wall.Feed, rows: List<AgendaRow>, modifier: Modifier) {
+    Layout(
+        content = {
+            rows.forEach { row ->
+                when (row) {
+                    is AgendaRow.Header -> Text(
+                        row.text, style = hudLabelStyle(11.sp, if (row.today) McdColors.Accent else McdColors.Muted),
+                        modifier = Modifier.padding(top = if (row.first) 0.dp else 6.dp),
+                    )
+                    is AgendaRow.Item -> EventRow(feed, row.event, row.day)
+                    AgendaRow.Free -> Text("Nothing else today", color = McdColors.Muted, fontSize = 16.sp)
+                }
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val gap = 6.dp.roundToPx()
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)) }
+        val heights = IntArray(placeables.size) { placeables[it].height }
+        val fits = if (!constraints.hasBoundedHeight) placeables.size else WallFit.count(
+            heights, BooleanArray(placeables.size) { rows.getOrNull(it) is AgendaRow.Header }, gap, constraints.maxHeight,
+        )
+        // With no room for even one whole event, today's first rows still show (the edge clips them) and not a blank.
+        val shown = if (fits == 0) minOf(2, placeables.size) else fits
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight
+        else (heights.sum() + gap * (placeables.size - 1).coerceAtLeast(0)).coerceAtLeast(constraints.minHeight)
+        layout(if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth, height) {
+            var y = 0
+            for (i in 0 until shown) {
+                placeables[i].placeRelative(0, y)
+                y += heights[i] + gap
+            }
         }
     }
 }
@@ -528,7 +562,7 @@ private fun WallMain(feed: Wall.Feed?, minute: Long, feedError: String?, spot: W
             Box(Modifier.weight(0.62f).fillMaxHeight()) { PhotoPanel(photo) }
             Column(
                 Modifier.weight(0.38f).fillMaxHeight().background(McdColors.Navy.copy(alpha = 0.6f))
-                    .padding(start = 20.dp, end = 22.dp, top = 18.dp, bottom = 10.dp),
+                    .padding(start = 20.dp, end = 22.dp, top = 18.dp, bottom = 6.dp),
             ) {
                 AgendaPanel(feed, minute, feedError, spot, week)
             }
@@ -571,12 +605,14 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
     Column(Modifier.fillMaxWidth().background(McdColors.Navy.copy(alpha = 0.85f))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(color.copy(alpha = 0.6f)))
         Row(
-            Modifier.fillMaxWidth().height(78.dp).padding(start = 20.dp, end = 22.dp, top = 7.dp, bottom = 9.dp),
+            Modifier.fillMaxWidth().height(58.dp).padding(start = 20.dp, end = 22.dp, top = 5.dp, bottom = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.width(118.dp)) {
-                Text(week.name.uppercase(), style = hudLabelStyle(11.sp, color), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (week.cells.isNotEmpty()) week.note?.let { Text(it, color = McdColors.Coral, fontSize = 11.sp, maxLines = 1) }
+                // The bar holds two lines here: the name takes both, or one when "Read 12 hours ago" needs the other.
+                val aged = week.note?.takeIf { week.cells.isNotEmpty() }
+                Text(week.name.uppercase(), style = hudLabelStyle(11.sp, color), maxLines = if (aged == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                aged?.let { Text(it, color = McdColors.Coral, fontSize = 11.sp, maxLines = 1) }
             }
             if (week.cells.isEmpty()) week.note?.let { Text(it, color = McdColors.Muted, fontSize = 17.sp) }
             week.cells.forEach { c ->
