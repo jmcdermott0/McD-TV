@@ -107,6 +107,31 @@ export async function weather({ lat, lon, tz }, fetchImpl = fetch) {
   }
 }
 
+const CARRY_MS = 7 * DAY_MS
+
+/**
+ * A calendar that can't be read now keeps its events from the last feed, for up to 7 days, so one failed read
+ * does not empty it on the Wall. Its error stays set and okAt says when it was last read. Calendars are matched
+ * by name. Changes and returns [feed]; [last] is the stored feed or null.
+ */
+export function carryOver(feed, last) {
+  if (!last || !Array.isArray(last.sources) || !Array.isArray(last.events)) return feed
+  let carried = false
+  feed.sources.forEach((s, i) => {
+    if (!s.error) return
+    const j = last.sources.findIndex((x) => x.name === s.name)
+    if (j < 0) return
+    const okAt = last.sources[j].okAt ?? (last.sources[j].error ? null : last.generated)
+    if (!okAt || feed.generated - okAt > CARRY_MS) return
+    s.okAt = okAt
+    for (const e of last.events) if (e.s === j) { feed.events.push({ ...e, s: i }); carried = true }
+  })
+  if (carried) feed.events.sort(byStart)
+  return feed
+}
+
+const byStart = (a, b) => (a.start ?? Date.parse(a.day)) - (b.start ?? Date.parse(b.day))
+
 /**
  * The whole feed, same JSON as the Netlify /api/feed.
  * cfg = { calendars: [...raw list with url], lat, lon, tz }. Error text never contains a calendar link.
@@ -128,12 +153,12 @@ export async function buildFeed(cfg, { now = Date.now(), fetchImpl = fetch } = {
     }
   }))
   const events = results.flatMap((r) => r.events)
-  events.sort((a, b) => (a.start ?? Date.parse(a.day)) - (b.start ?? Date.parse(b.day)))
+  events.sort(byStart)
   return {
     v: 2,
     generated: now,
     tz,
-    sources: list.map((s, i) => ({ name: s.name, tag: s.tag, color: s.color, kind: s.kind, error: results[i].error })),
+    sources: list.map((s, i) => ({ name: s.name, tag: s.tag, color: s.color, kind: s.kind, error: results[i].error, okAt: results[i].error ? undefined : now })),
     events,
     weather: await weather({ lat: Number(cfg.lat ?? 34.73), lon: Number(cfg.lon ?? -86.59), tz }, fetchImpl),
   }

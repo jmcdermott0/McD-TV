@@ -14,7 +14,7 @@ const KEYFILE = process.env.WALL_KEYFILE || "/tmp/wk.key"
 let n = 0
 const ok = (c, m) => { assert.ok(c, m); n++; console.log("  ok  " + m) }
 const { signHeaders } = await import(REPO + "/cloudflare/wall/src/sign.mjs")
-const { expand } = await import(REPO + "/cloudflare/wall/src/feed-core.mjs")
+const { carryOver, expand } = await import(REPO + "/cloudflare/wall/src/feed-core.mjs")
 const sha = (s) => createHash("sha256").update(s).digest("hex")
 const b64u = (b) => Buffer.from(b).toString("base64url")
 
@@ -133,6 +133,27 @@ try {
   want.sort((a, b) => (a.start ?? Date.parse(a.day)) - (b.start ?? Date.parse(b.day)))
   ok(JSON.stringify(want) === JSON.stringify(feed.events) && want.length > 0, `feed: pushed events identical to expand() on the fixtures (${want.length} events)`)
   ok((await fetch(B + "/api/feed?key=" + UK)).status === 200, "feed: upload key also reads (as before)")
+  // one builder at a time: McD-Server (Ed25519) stands by while GitHub's feed is fresh
+  const signed = async (p) => fetch(B + p, { headers: await signHeaders(key, "GET", p, new Uint8Array()) })
+  r = await signed("/api/calendars/export")
+  ok(r.status === 409 && (await r.json()).error === "standby", "export: the second builder stands by after a GitHub push (409)")
+  ok((await fetch(B + "/api/calendars/export", { headers: await bearer() })).status === 200, "export: GitHub's own builder never stands by")
+  const idle = await run([REPO + "/cloudflare/wall/builder/build-feed.mjs"], { env: { ...process.env, ACTIONS_ID_TOKEN_REQUEST_URL: "", WALL_SITE: B, WALL_KEYFILE: KEYFILE }, encoding: "utf8" })
+  ok(/standby/.test(idle), "builder (key): standby exits quietly")
+  ok((await fetch(B + "/api/feed/last")).status === 401, "last feed: no token 401")
+  ok(JSON.stringify(await (await signed("/api/feed/last")).json()) === JSON.stringify(feed), "last feed: a builder reads the stored feed")
+
+  // a calendar that can't be read keeps its last events
+  const broken = (after) => ({ generated: feed.generated + after, sources: feed.sources.map((s, i) => ({ ...s, okAt: undefined, error: i === 0 ? "failed" : null })), events: feed.events.filter((e) => e.s !== 0) })
+  const ofOne = (f) => JSON.stringify(f.events.filter((e) => e.s === 0))
+  const kept = carryOver(broken(600_000), feed)
+  ok(ofOne(feed) !== "[]" && ofOne(kept) === ofOne(feed) && kept.events.length === feed.events.length, "carry over: the unreadable calendar keeps its events")
+  ok(kept.sources[0].error === "failed" && kept.sources[0].okAt === feed.generated, "carry over: the error stays, okAt is the last good read")
+  const again = carryOver(broken(1_200_000), kept)
+  ok(again.sources[0].okAt === feed.generated && ofOne(again) === ofOne(feed), "carry over: a second failure keeps the first okAt")
+  ok(ofOne(carryOver(broken(8 * D), feed)) === "[]", "carry over: stops after 7 days")
+  ok(ofOne(carryOver(broken(600_000), null)) === "[]", "carry over: no last feed is fine")
+
   const dry = await run([REPO + "/cloudflare/wall/builder/build-feed.mjs"], { env: { ...process.env, WALL_SITE: "http://127.0.0.1:8799", HOME: "/tmp/nohome" }, encoding: "utf8" })
   ok(/not reachable; nothing to do/.test(dry), "builder: Worker not live yet exits quietly (no failed runs)")
   console.log(`wall: ${n} checks passed`)
