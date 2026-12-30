@@ -609,8 +609,10 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.width(118.dp)) {
-                Text(week.name.uppercase(), style = hudLabelStyle(11.sp, color), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (week.cells.isNotEmpty()) week.note?.let { Text(it, color = McdColors.Coral, fontSize = 11.sp, maxLines = 1) }
+                // The bar holds two lines here: the name takes both, or one when "Read 12 hours ago" needs the other.
+                val aged = week.note?.takeIf { week.cells.isNotEmpty() }
+                Text(week.name.uppercase(), style = hudLabelStyle(11.sp, color), maxLines = if (aged == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                aged?.let { Text(it, color = McdColors.Coral, fontSize = 11.sp, maxLines = 1) }
             }
             if (week.cells.isEmpty()) week.note?.let { Text(it, color = McdColors.Muted, fontSize = 17.sp) }
             week.cells.forEach { c ->
