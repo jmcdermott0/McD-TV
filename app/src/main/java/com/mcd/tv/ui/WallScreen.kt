@@ -53,8 +53,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,6 +76,7 @@ import com.mcd.tv.data.Wall
 import com.mcd.tv.data.Wall.Day
 import com.mcd.tv.data.WallCycle
 import com.mcd.tv.data.WallFireplace
+import com.mcd.tv.data.WallFit
 import com.mcd.tv.data.WallSpotlight
 import com.mcd.tv.data.WorkWeek
 import kotlinx.coroutines.delay
@@ -341,18 +344,7 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.CenterStart) {
             HeadsUpCard(feed, spot)
         }
-    } else Column(Modifier.weight(1f).fillMaxWidth().clipToBounds(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        upcoming.forEach { row ->
-            when (row) {
-                is AgendaRow.Header -> Text(
-                    row.text, style = hudLabelStyle(11.sp, if (row.today) McdColors.Accent else McdColors.Muted),
-                    modifier = Modifier.padding(top = if (row.first) 0.dp else 6.dp),
-                )
-                is AgendaRow.Item -> EventRow(feed, row.event, row.day)
-                AgendaRow.Free -> Text("Nothing else today", color = McdColors.Muted, fontSize = 16.sp)
-            }
-        }
-    }
+    } else AgendaList(feed, upcoming, Modifier.weight(1f).fillMaxWidth().clipToBounds())
 
     // School due dates in the next 10 days (school calendars, or titles starting with "SNHU"), so they never hide below the fold.
     val due = remember(feed, today) {
@@ -427,6 +419,47 @@ private fun BabyCard(feed: Wall.Feed?, now: Long) {
         Text(s.detail, color = McdColors.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).background(McdColors.Line.copy(alpha = 0.5f))) {
             Box(Modifier.fillMaxWidth(s.progress).height(4.dp).background(BabyBlue))
+        }
+    }
+}
+
+/**
+ * The agenda rows that fit whole in the room above the work week (WallFit). A row is never cut in half: on
+ * December 30, 2026 the third day's event was cut by the bar and read as a fault. Each row is one layout node.
+ */
+@Composable
+private fun AgendaList(feed: Wall.Feed, rows: List<AgendaRow>, modifier: Modifier) {
+    Layout(
+        content = {
+            rows.forEach { row ->
+                when (row) {
+                    is AgendaRow.Header -> Text(
+                        row.text, style = hudLabelStyle(11.sp, if (row.today) McdColors.Accent else McdColors.Muted),
+                        modifier = Modifier.padding(top = if (row.first) 0.dp else 6.dp),
+                    )
+                    is AgendaRow.Item -> EventRow(feed, row.event, row.day)
+                    AgendaRow.Free -> Text("Nothing else today", color = McdColors.Muted, fontSize = 16.sp)
+                }
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val gap = 6.dp.roundToPx()
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)) }
+        val heights = IntArray(placeables.size) { placeables[it].height }
+        val fits = if (!constraints.hasBoundedHeight) placeables.size else WallFit.count(
+            heights, BooleanArray(placeables.size) { rows.getOrNull(it) is AgendaRow.Header }, gap, constraints.maxHeight,
+        )
+        // With no room for even one whole event, today's first rows still show (the edge clips them) and not a blank.
+        val shown = if (fits == 0) minOf(2, placeables.size) else fits
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight
+        else (heights.sum() + gap * (placeables.size - 1).coerceAtLeast(0)).coerceAtLeast(constraints.minHeight)
+        layout(if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth, height) {
+            var y = 0
+            for (i in 0 until shown) {
+                placeables[i].placeRelative(0, y)
+                y += heights[i] + gap
+            }
         }
     }
 }
@@ -571,7 +604,7 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
     Column(Modifier.fillMaxWidth().background(McdColors.Navy.copy(alpha = 0.85f))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(color.copy(alpha = 0.6f)))
         Row(
-            Modifier.fillMaxWidth().height(78.dp).padding(start = 20.dp, end = 22.dp, top = 7.dp, bottom = 9.dp),
+            Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 22.dp, top = 6.dp, bottom = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.width(118.dp)) {
