@@ -438,7 +438,7 @@ private sealed interface AgendaRow {
 
 /**
  * Today (events not yet over) and then each following day with events, at most 13 rows in all. [weekSource]: the
- * calendar in the week bar below; its later days are there, so here they would only push other events off.
+ * calendar in the week bar below; its seven days are there, so here they would only push other events off.
  */
 private fun agendaRows(feed: Wall.Feed, today: Int, now: Long, weekSource: Int?): List<AgendaRow> {
     val out = mutableListOf<AgendaRow>()
@@ -446,7 +446,7 @@ private fun agendaRows(feed: Wall.Feed, today: Int, now: Long, weekSource: Int?)
     for (i in 0 until 14) {
         val events = feed.events
             .filter { it.isOn(day) && (it.allDay || (it.end ?: 0) > now || day != today) }
-            .filter { i == 0 || i >= WorkWeek.DAYS || it.source != weekSource }
+            .filter { i >= WorkWeek.DAYS || it.source != weekSource }
             .sortedWith(compareBy<Wall.Event>({ !it.allDay }, { it.start ?: 0 }))
         if (events.isNotEmpty() || i == 0) {
             if (out.size >= 12) break
@@ -587,16 +587,15 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
                         .padding(horizontal = 8.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(
-                        if (isToday) "TODAY" else SimpleDateFormat("EEE d", Locale.US).format(Day.calendar(c.day).time).uppercase(),
-                        style = hudLabelStyle(10.sp, if (isToday) McdColors.Accent else McdColors.Muted), maxLines = 1,
-                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.main, style = hudDisplayStyle(19.sp, if (c.off) McdColors.Muted else McdColors.White, 0.3.sp), maxLines = 1)
-                        c.extra?.let {
-                            Text(it, color = color, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp))
-                        }
+                        Text(
+                            if (isToday) "TODAY" else SimpleDateFormat("EEE d", Locale.US).format(Day.calendar(c.day).time).uppercase(),
+                            style = hudLabelStyle(10.sp, if (isToday) McdColors.Accent else McdColors.Muted), maxLines = 1,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        c.extra?.let { Text(it, color = color, fontSize = 13.sp, maxLines = 1, softWrap = false) }
                     }
+                    Text(c.main, style = hudDisplayStyle(19.sp, if (c.off) McdColors.Muted else McdColors.White, 0.3.sp), maxLines = 1, softWrap = false)
                 }
             }
         }
