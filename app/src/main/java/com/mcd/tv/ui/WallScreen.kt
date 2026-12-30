@@ -331,7 +331,8 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
     feed?.let { com.mcd.tv.data.WallFeedAge.note(it.generated, now) }?.let { note ->
         Text(note, color = McdColors.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
     }
-    Spacer(Modifier.height(12.dp))
+    // 8, a bottom edge of 6 and a 58 dp week bar: with the baby card up, three days with one event each fit whole.
+    Spacer(Modifier.height(8.dp))
 
     if (feed == null) {
         Text(if (error != null) "Can't load the calendar: $error" else "Loading the calendar…", color = McdColors.Muted, fontSize = 17.sp)
@@ -410,7 +411,7 @@ private fun BabyCard(feed: Wall.Feed?, now: Long) {
         ?: return
     val s = remember(today, due) { BabyCountdown.state(today, due) } ?: return
     Column(
-        Modifier.fillMaxWidth().padding(top = 10.dp).border(1.dp, BabyBlue.copy(alpha = 0.6f), HudShapeSmall)
+        Modifier.fillMaxWidth().padding(top = 8.dp).border(1.dp, BabyBlue.copy(alpha = 0.6f), HudShapeSmall)
             .background(BabyBlue.copy(alpha = 0.08f), HudShapeSmall).padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         val name = Prefs.wallBaby.trim()
@@ -561,7 +562,7 @@ private fun WallMain(feed: Wall.Feed?, minute: Long, feedError: String?, spot: W
             Box(Modifier.weight(0.62f).fillMaxHeight()) { PhotoPanel(photo) }
             Column(
                 Modifier.weight(0.38f).fillMaxHeight().background(McdColors.Navy.copy(alpha = 0.6f))
-                    .padding(start = 20.dp, end = 22.dp, top = 18.dp, bottom = 10.dp),
+                    .padding(start = 20.dp, end = 22.dp, top = 18.dp, bottom = 6.dp),
             ) {
                 AgendaPanel(feed, minute, feedError, spot, week)
             }
@@ -604,7 +605,7 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
     Column(Modifier.fillMaxWidth().background(McdColors.Navy.copy(alpha = 0.85f))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(color.copy(alpha = 0.6f)))
         Row(
-            Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 22.dp, top = 6.dp, bottom = 7.dp),
+            Modifier.fillMaxWidth().height(58.dp).padding(start = 20.dp, end = 22.dp, top = 5.dp, bottom = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.width(118.dp)) {
