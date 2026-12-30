@@ -377,7 +377,8 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
         }
     }
 
-    Legend(feed, error)
+    // Every event row names its calendar. With the week bar taking height, the color key shows only to report trouble.
+    if (week == null || error != null || feed.sources.any { it.error != null }) Legend(feed, error)
 }
 
 // ---------------- Heads-up ----------------
