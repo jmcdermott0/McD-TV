@@ -26,6 +26,7 @@ import com.mcd.tv.data.StreamSource
  */
 @Composable
 fun QaGalleryScreen(page: Int = 1) {
+    if (page == 6) return WallMainSample() // a whole screen, not a part
     Column(
         Modifier.fillMaxSize().hudBackground().padding(horizontal = 48.dp, vertical = 28.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -39,6 +40,7 @@ fun QaGalleryScreen(page: Int = 1) {
             }
             2 -> QaGalleryPage2(Modifier.fillMaxWidth())
             3 -> QaGalleryPage3()
+            5 -> WorkWeekSamples()
             else -> MultiviewPanelSample()
         }
     }

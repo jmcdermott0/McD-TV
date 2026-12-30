@@ -24,6 +24,7 @@ object WallFeed {
                 color = parseColor(s.optString("color")),
                 kind = s.optString("kind", "personal"),
                 error = s.optString("error").takeIf { !s.isNull("error") && it.isNotBlank() },
+                okAt = s.optLong("okAt").takeIf { it > 0L },
             )
         }
         val ev = j.optJSONArray("events")

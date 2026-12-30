@@ -75,6 +75,7 @@ import com.mcd.tv.data.Wall.Day
 import com.mcd.tv.data.WallCycle
 import com.mcd.tv.data.WallFireplace
 import com.mcd.tv.data.WallSpotlight
+import com.mcd.tv.data.WorkWeek
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -87,6 +88,7 @@ import java.util.Locale
  * Now and then it shows the whole month instead: by default the last minute of every half hour (pref wall_cycle, set
  * on the Control page or in Settings, see WallCycle). Remote: OK switches views (and stops the automatic switch
  * for 10 minutes), LEFT / RIGHT change the photo, BACK leaves.
+ * Along the bottom: the running week of the work calendar, today and the next six days (WorkWeek).
  * Heads-up: one minute in five, a card for a one-off event in the next 4 weeks takes the place of the agenda list
  * (WallSpotlight). It never covers the photo and never changes when the month calendar shows.
  * The screen stays on while the Wall is open (MainActivity, ScreenAwake). From 11 PM to 6 AM it dims.
@@ -228,17 +230,7 @@ fun WallScreen() {
             !Wall.configured -> NotSetUp()
             wallMode == "photos" -> PhotoPanel(photos.getOrNull(photoIndex), fade = false)
             shown == WallView.Month -> MonthView(feed, minute)
-            else -> Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(0.62f).fillMaxHeight()) {
-                    PhotoPanel(photos.getOrNull(photoIndex))
-                }
-                Column(
-                    Modifier.weight(0.38f).fillMaxHeight().background(McdColors.Navy.copy(alpha = 0.6f))
-                        .padding(start = 20.dp, end = 22.dp, top = 18.dp, bottom = 14.dp),
-                ) {
-                    AgendaPanel(feed, minute, feedError, spot)
-                }
-            }
+            else -> WallMain(feed, minute, feedError, spot, photos.getOrNull(photoIndex))
         }
         spoken?.let { line -> VoiceCaption(line, Modifier.align(Alignment.BottomCenter)) }
         if (night) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)))
@@ -314,7 +306,7 @@ private fun EmptyPhotos() {
 // ---------------- Agenda ----------------
 
 @Composable
-private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?, spot: WallSpotlight.Spot?) {
+private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?, spot: WallSpotlight.Spot?, week: WorkWeek.Week?) {
     WallClock()
     feed?.weather?.let { w ->
         val today = w.days.firstOrNull()
@@ -344,7 +336,7 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
     }
 
     val today = Day.ofMillis(now)
-    val upcoming = remember(feed, today, now / 60_000) { agendaRows(feed, today, now) }
+    val upcoming = remember(feed, today, now / 60_000) { agendaRows(feed, today, now, week?.takeIf { it.cells.isNotEmpty() }?.source) }
     if (spot != null) {
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.CenterStart) {
             HeadsUpCard(feed, spot)
@@ -444,13 +436,17 @@ private sealed interface AgendaRow {
     data object Free : AgendaRow
 }
 
-/** Today (events not yet over) and then each following day with events, at most 13 rows in all. */
-private fun agendaRows(feed: Wall.Feed, today: Int, now: Long): List<AgendaRow> {
+/**
+ * Today (events not yet over) and then each following day with events, at most 13 rows in all. [weekSource]: the
+ * calendar in the week bar below; its later days are there, so here they would only push other events off.
+ */
+private fun agendaRows(feed: Wall.Feed, today: Int, now: Long, weekSource: Int?): List<AgendaRow> {
     val out = mutableListOf<AgendaRow>()
     var day = today
     for (i in 0 until 14) {
         val events = feed.events
             .filter { it.isOn(day) && (it.allDay || (it.end ?: 0) > now || day != today) }
+            .filter { i == 0 || i >= WorkWeek.DAYS || it.source != weekSource }
             .sortedWith(compareBy<Wall.Event>({ !it.allDay }, { it.start ?: 0 }))
         if (events.isNotEmpty() || i == 0) {
             if (out.size >= 12) break
@@ -518,6 +514,107 @@ private fun Legend(feed: Wall.Feed, error: String?) {
             Spacer(Modifier.weight(1f))
             Text("Offline", color = McdColors.Coral, fontSize = 13.sp)
         }
+    }
+}
+
+/** The everyday view: the photo, the clock and agenda beside it, and the work week along the bottom. */
+@Composable
+private fun WallMain(feed: Wall.Feed?, minute: Long, feedError: String?, spot: WallSpotlight.Spot?, photo: String?) {
+    val today = Day.ofMillis(minute)
+    val week = remember(feed, today, minute) { feed?.let { WorkWeek.of(it, today, minute) } }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(0.62f).fillMaxHeight()) { PhotoPanel(photo) }
+            Column(
+                Modifier.weight(0.38f).fillMaxHeight().background(McdColors.Navy.copy(alpha = 0.6f))
+                    .padding(start = 20.dp, end = 22.dp, top = 18.dp, bottom = 10.dp),
+            ) {
+                AgendaPanel(feed, minute, feedError, spot, week)
+            }
+        }
+        week?.let { WorkWeekBar(it, today) }
+    }
+}
+
+/** The everyday view with a made-up, busy feed, for the screenshot page (ui/QaGallery.kt): the emulator has no Wall. */
+@Composable
+internal fun WallMainSample() {
+    val now = remember { System.currentTimeMillis() }
+    val today = Day.ofMillis(now)
+    fun at(day: Int, h: Int, m: Int = 0) =
+        Day.calendar(Day.plus(today, day)).apply { set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m) }.timeInMillis
+    fun timed(s: Int, t: String, day: Int, a: Int, b: Int) = Wall.Event(s, t, at(day, a), at(day, b))
+    val feed = Wall.Feed(
+        now,
+        listOf(
+            Wall.Source("Home", "Home", 0xFF7C9CFF, "personal", null), Wall.Source("School", "School", 0xFFFFB300, "school", null),
+            Wall.Source("Partner's work schedule", "Partner", 0xFFC084FC, "work", null),
+        ),
+        listOf(
+            timed(2, "Unit - 7a-7p", 0, 7, 19), Wall.Event(2, "Unit - Call", at(0, 20), at(0, 20, 1)), timed(2, "Unit - 7a-3p", 2, 7, 15),
+            Wall.Event(2, "Unit - Call", at(3, 8), at(3, 8, 1)), Wall.Event(2, "Unit - 24 Hour", at(4, 7), at(5, 6, 59)),
+            Wall.Event(0, "Trash day", day = today), timed(0, "Dentist", 1, 9, 10), timed(0, "Practice", 1, 17, 18), timed(0, "Dinner with friends", 2, 18, 20),
+            Wall.Event(0, "Due date", day = Day.plus(today, 50)), Wall.Event(1, "Module 5 paper", at(3, 23, 59), at(3, 23, 59)),
+        ).sortedBy { it.start ?: at(0, 0) },
+        Wall.Weather(48, 2, listOf(Wall.WeatherDay(today, 55, 38, 2, 40))),
+    )
+    Box(Modifier.fillMaxSize().hudBackground()) { WallMain(feed, now, null, null, null) }
+}
+
+// ---------------- Work week ----------------
+
+/** The running week of the work calendar along the bottom: today and the next six days, big enough to read across a room. */
+@Composable
+internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
+    val color = Color(week.color)
+    Column(Modifier.fillMaxWidth().background(McdColors.Navy.copy(alpha = 0.85f))) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(color.copy(alpha = 0.6f)))
+        Row(
+            Modifier.fillMaxWidth().height(78.dp).padding(start = 20.dp, end = 22.dp, top = 7.dp, bottom = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.width(118.dp)) {
+                Text(week.name.uppercase(), style = hudLabelStyle(11.sp, color), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (week.cells.isNotEmpty()) week.note?.let { Text(it, color = McdColors.Coral, fontSize = 11.sp, maxLines = 1) }
+            }
+            if (week.cells.isEmpty()) week.note?.let { Text(it, color = McdColors.Muted, fontSize = 17.sp) }
+            week.cells.forEach { c ->
+                val isToday = c.day == today
+                Column(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .background(if (c.off) Color.Transparent else color.copy(alpha = 0.16f), HudShapeTiny)
+                        .border(if (isToday) 2.dp else 1.dp, if (isToday) McdColors.Accent else McdColors.Line.copy(alpha = 0.5f), HudShapeTiny)
+                        .padding(horizontal = 8.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        if (isToday) "TODAY" else SimpleDateFormat("EEE d", Locale.US).format(Day.calendar(c.day).time).uppercase(),
+                        style = hudLabelStyle(10.sp, if (isToday) McdColors.Accent else McdColors.Muted), maxLines = 1,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.main, style = hudDisplayStyle(19.sp, if (c.off) McdColors.Muted else McdColors.White, 0.3.sp), maxLines = 1)
+                        c.extra?.let {
+                            Text(it, color = color, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The week bar with fixed samples, for the screenshot page (ui/QaGallery.kt): a full week, an old one, an unreadable one. */
+@Composable
+internal fun WorkWeekSamples() {
+    val today = 20261229
+    fun week(vararg main: String, note: String? = null) = WorkWeek.Week(
+        0, "Partner's work schedule", 0xFFC084FC,
+        main.mapIndexed { i, m -> m.split("|").let { WorkWeek.Cell(Day.plus(today, i), it[0], it.getOrNull(1), off = it[0] == "Off") } }, note,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        WorkWeekBar(week("7a-7p", "Off", "7a-7p|+ Call", "Call", "24 hours", "Until 7a", "7a-3p"), today)
+        WorkWeekBar(week("7p-7:30a|+ Until 7:30a", "Off", "Until 7:30a|+ Call", "Off", "7:30a-3:30p", "Off", "Off", note = "Read 12 hours ago"), today)
+        WorkWeekBar(week(note = "Can't read this calendar right now."), today)
     }
 }
 

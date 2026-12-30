@@ -87,13 +87,17 @@ async function role(env: Env, got: string): Promise<"none" | "read" | "write"> {
 
 const keyFrom = (req: Request, url: URL) => req.headers.get("x-wall-key") || url.searchParams.get("key") || ""
 
-/** The feed builder: GitHub Actions OIDC token from this repo's main branch, or an Ed25519 signature. */
-async function machine(req: Request, env: Env, bytes: Uint8Array): Promise<boolean> {
+/**
+ * The feed builder: "github" = Actions OIDC token from this repo's main branch, "key" = an Ed25519 signature
+ * (McD-Server), "" = neither.
+ */
+async function machine(req: Request, env: Env, bytes: Uint8Array): Promise<"github" | "key" | ""> {
   const ok = await verifyGithubOidc(req, {
     repo: env.GH_REPO || "", workflow: env.GH_WORKFLOW || "wall-feed-build.yml", audience: "jarvis-wall",
     issuer: env.OIDC_ISSUER, jwksUrl: env.OIDC_JWKS,
   })
-  return ok || (await verifyRequest(req, env.FEED_PUBKEY, bytes))
+  if (ok) return "github"
+  return (await verifyRequest(req, env.FEED_PUBKEY, bytes)) ? "key" : ""
 }
 
 function host(u: string): string {
@@ -217,19 +221,41 @@ async function feed(req: Request, env: Env, url: URL): Promise<Response> {
   return new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } })
 }
 
+/** The stored feed for a builder, so it can keep the last good events of a calendar it can't read now. */
+async function feedLast(req: Request, env: Env): Promise<Response> {
+  if (!(await machine(req, env, new Uint8Array()))) return json({ error: "bad_signature" }, 401)
+  const body = await env.WALL.get("feed", "stream")
+  if (!body) return json({ error: "no_feed_yet" }, 404)
+  return new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } })
+}
+
 async function feedPush(req: Request, env: Env): Promise<Response> {
   const bytes = new Uint8Array(await req.arrayBuffer())
   if (bytes.byteLength > 3_000_000) return json({ error: "size" }, 413)
-  if (!(await machine(req, env, bytes))) return json({ error: "bad_signature" }, 401)
+  const by = await machine(req, env, bytes)
+  if (!by) return json({ error: "bad_signature" }, 401)
   let v: { v?: number; events?: unknown[] }
   try { v = JSON.parse(new TextDecoder().decode(bytes)) } catch { return json({ error: "bad_json" }, 400) }
   if (!v || v.v !== 2 || !Array.isArray(v.events)) return json({ error: "bad_feed" }, 400)
-  await env.WALL.put("feed", bytes)
+  await env.WALL.put("feed", bytes, { metadata: { at: Date.now(), by } satisfies Pushed })
   return json({ ok: true, events: v.events.length })
 }
 
+/** Who pushed the stored feed, and when (KV metadata on "feed"). */
+type Pushed = { at: number; by: "github" | "key" }
+/** GitHub pushes every 10 minutes. After two missed pushes McD-Server takes over. */
+const STANDBY_MS = 25 * 60_000
+
 async function calendarsExport(req: Request, env: Env): Promise<Response> {
-  if (!(await machine(req, env, new Uint8Array()))) return json({ error: "bad_signature" }, 401)
+  const by = await machine(req, env, new Uint8Array())
+  if (!by) return json({ error: "bad_signature" }, 401)
+  // One builder at a time. A shift calendar's site allows only a few reads of a link per half hour, so with two
+  // builders every third read failed and the shifts vanished from the Wall (December 26 to 29, 2026).
+  if (by === "key") {
+    const last = await env.WALL.getWithMetadata<Pushed>("feed", "stream")
+    await last.value?.cancel()
+    if (last.metadata?.by === "github" && Date.now() - last.metadata.at < STANDBY_MS) return json({ error: "standby" }, 409)
+  }
   return json(await feedConfig(env))
 }
 
@@ -309,6 +335,7 @@ export default {
     const url = new URL(req.url)
     const p = url.pathname
     if (p === "/api/feed" && req.method === "GET") return feed(req, env, url)
+    if (p === "/api/feed/last" && req.method === "GET") return feedLast(req, env)
     if (p === "/api/feed/push" && req.method === "POST") return feedPush(req, env)
     if (p === "/api/calendars/export" && req.method === "GET") return calendarsExport(req, env)
     if (p === "/api/admin/open-adopt" && req.method === "POST") return openAdopt(req, env)

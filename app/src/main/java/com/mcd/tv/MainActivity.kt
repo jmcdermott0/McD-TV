@@ -294,6 +294,8 @@ class MainActivity : ComponentActivity() {
             "gallery:2" -> Screen.QaGallery(2)
             "gallery:3" -> Screen.QaGallery(3)
             "gallery:4" -> Screen.QaGallery(4)
+            "gallery:5" -> Screen.QaGallery(5)
+            "gallery:6" -> Screen.QaGallery(6)
             "games" -> Screen.Games(com.mcd.tv.data.League.NFL)
             "services" -> Screen.Services
             "search" -> Screen.Search

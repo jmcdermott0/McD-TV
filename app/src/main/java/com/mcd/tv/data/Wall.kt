@@ -10,7 +10,8 @@ import java.util.Calendar
  * The TV reads it with a key made from the house key ([WallAuth]); the old Control-page key is only a fallback.
  */
 object Wall {
-    data class Source(val name: String, val tag: String, val color: Long, val kind: String, val error: String?)
+    /** [okAt]: when the feed builder last read this calendar. With an [error] its events are from then. */
+    data class Source(val name: String, val tag: String, val color: Long, val kind: String, val error: String?, val okAt: Long? = null)
 
     /**
      * A calendar day as yyyymmdd (20261010). Plain Ints compare in date order, and java.time is not

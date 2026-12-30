@@ -13,7 +13,7 @@
 import { readFileSync, existsSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { buildFeed } from "../src/feed-core.mjs"
+import { buildFeed, carryOver } from "../src/feed-core.mjs"
 import { signHeaders } from "../src/sign.mjs"
 
 const SITE = (process.env.WALL_SITE || "").replace(/\/+$/, "")
@@ -63,6 +63,7 @@ if (OPEN) {
 
 const t0 = Date.now()
 const cfgRes = await call("GET", "/api/calendars/export")
+if (cfgRes.status === 409) { console.log(`${stamp()} standby: the other builder is current`); process.exit(0) }
 if (!cfgRes.ok) die(`export failed: HTTP ${cfgRes.status}`)
 const cfg = await cfgRes.json()
 
@@ -70,6 +71,14 @@ const feed = await buildFeed(cfg)
 const errors = feed.sources.map((s, i) => (s.error ? `calendar ${i + 1}: ${s.error}` : "")).filter(Boolean)
 const summary = `${feed.events.length} events, ${feed.sources.length} calendars, weather ${feed.weather ? "ok" : "missing"}` +
   (errors.length ? `, errors: ${errors.join("; ")}` : "")
+
+if (errors.length) {
+  // Keep what the unreadable calendar had. Without the last feed the new one still goes out.
+  try {
+    const r = await call("GET", "/api/feed/last")
+    if (r.ok) carryOver(feed, await r.json())
+  } catch { /* no last feed this time */ }
+}
 
 if (DRY) { console.log(`${stamp()} dry run: ${summary} (${Date.now() - t0} ms)`); process.exit(0) }
 
