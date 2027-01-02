@@ -418,8 +418,9 @@ private fun Hero(items: List<Title>, nav: Nav, playFocus: FocusRequester, takeFo
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to McdColors.Navy.copy(alpha = if (underNav) 0.6f else 0.9f),
-                    0.25f to Color.Transparent,
+                    0f to McdColors.Navy.copy(alpha = 0.9f),
+                    0.10f to McdColors.Navy.copy(alpha = if (underNav) 0.72f else 0.5f),
+                    0.30f to Color.Transparent,
                     0.60f to Color.Transparent,
                     0.85f to McdColors.Navy.copy(alpha = 0.8f),
                     1f to McdColors.Navy,

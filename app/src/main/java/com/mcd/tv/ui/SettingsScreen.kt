@@ -274,7 +274,7 @@ private fun UpdatesCategory(ctx: SettingsCtx) {
 
     Row(Modifier.padding(horizontal = Space.L, vertical = Space.S), verticalAlignment = Alignment.CenterVertically) {
         val tint = when {
-            v.ready -> McdColors.Amber
+            v.ready -> McdColors.Accent
             v.headline.startsWith("Couldn't") -> McdColors.Coral
             else -> McdColors.Accent
         }
@@ -286,7 +286,7 @@ private fun UpdatesCategory(ctx: SettingsCtx) {
         }
         Spacer(Modifier.width(Space.M))
         Column {
-            Text(v.headline, style = titleStyle(20.sp, if (v.ready) McdColors.Amber else McdColors.White))
+            Text(v.headline, style = titleStyle(20.sp, McdColors.White))
             Text(v.detail, color = McdColors.Muted, fontSize = SettingsType.Value)
         }
     }
@@ -544,7 +544,7 @@ private fun LiveTvCategory(ctx: SettingsCtx) {
     SettingsNote("Leagues ${Prefs.activeProfileName} sees in Live TV > Live Games. Hidden leagues stay in your playlist.")
     val hiddenLeagues = remember(Prefs.activeProfile) { GameBoard.hidden() }
     League.entries.forEach { l ->
-        ToggleRow(ctx.row(), "${l.emoji}  ${l.label}", null, l !in hiddenLeagues) { GameBoard.setShown(l, it) }
+        ToggleRow(ctx.row(), l.label, null, l !in hiddenLeagues) { GameBoard.setShown(l, it) }
     }
 
     // Per profile, this TV. A game with one of these teams goes first in its league, with a star, and in My Teams.
@@ -552,7 +552,7 @@ private fun LiveTvCategory(ctx: SettingsCtx) {
     SettingsNote("Games with ${Prefs.activeProfileName}'s teams go first in Live Games, with a star, and fill the My Teams chip.")
     val myTeams = GameBoard.myTeams()
     myTeams.forEach { t ->
-        DialogRow(ctx, ctx.row(), "${t.league.emoji}  ${t.name}", "${t.league.label}. OK removes it.", RowEnd.None) {
+        DialogRow(ctx, ctx.row(), t.name, "${t.league.label}. OK removes it.", RowEnd.None) {
             SettingsDialog.Confirm("Remove ${t.name}?", "Its games stop going first in Live Games.", "Remove") { GameBoard.removeTeam(t) }
         }
     }

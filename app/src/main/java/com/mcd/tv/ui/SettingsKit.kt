@@ -192,7 +192,7 @@ fun InfoRow(label: String, value: String) {
     }
 }
 
-/** Large primary button (App updates). [highlight] is amber at rest: an update is ready. */
+/** Large primary button (App updates). [highlight] is white at rest too: an update is ready. */
 @Composable
 fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, highlight: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
@@ -201,7 +201,7 @@ fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { val s = if (focused) 1.04f else 1f; scaleX = s; scaleY = s }
             .clip(HudShape)
-            .background(if (focused) McdColors.Accent else if (highlight) McdColors.Amber else Color(0xFF55555A))
+            .background(if (focused || highlight) McdColors.Accent else Color(0xFF55555A))
             .clickable(onClick = onClick)
             .widthIn(min = 360.dp)
             .heightIn(min = 64.dp)
@@ -251,7 +251,7 @@ fun RailItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
         if (badge != null) {
             Text(
                 badge, style = labelStyle(9.sp, McdColors.Ink),
-                modifier = Modifier.background(McdColors.Amber, HudShapeTiny).padding(horizontal = 6.dp, vertical = 2.dp),
+                modifier = Modifier.background(McdColors.Accent, HudShapeTiny).padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
     }

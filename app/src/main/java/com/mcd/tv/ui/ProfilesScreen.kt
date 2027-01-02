@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,7 +92,7 @@ private fun ProfileCard(name: String, photo: ImageBitmap?, kids: Boolean, curren
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            val ring = if (focused) McdColors.AccentBright else if (kids) McdColors.Amber else McdColors.Accent
+            val ring = if (focused) McdColors.AccentBright else Color(0xFF55555A)
             Box(Modifier.size(110.dp)) {
                 Box(
                     Modifier.fillMaxSize()

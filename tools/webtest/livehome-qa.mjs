@@ -71,7 +71,7 @@ const ORDER = 'myteams,games,docs,military,tech,comedy,prime';
   const r = await run('A: Sunday 12:40 PM CT, guide only', { at: fixture.A.now, games: null, shot: 'web-a-guide-only-390.png' });
   if (ids(r) !== ORDER) fails.push('A: rows ' + ids(r));
   const my = r.rows.find((x) => x.id === 'myteams');
-  if (!my || !/^LIVE · ★ MY TEAM/i.test(my.tiles[0] || '') || !/Eagles/.test(my.tiles[0])) fails.push('A: Eagles not pinned live first: ' + (my && my.tiles[0]));
+  if (!my || !/^Live · ★ My team/i.test(my.tiles[0] || '') || !/Eagles/.test(my.tiles[0])) fails.push('A: Eagles not pinned live first: ' + (my && my.tiles[0]));
   const lg = r.rows.find((x) => x.id === 'games');
   if (lg.tiles.some((t) => /WNBA|MLS|Soccer|Arsenal|Inter Miami|Alabama/i.test(t))) fails.push('A: Live Games lists an excluded game: ' + lg.tiles.join(' | '));
   if (lg.tiles.filter((t) => /^LIVE/i.test(t)).length !== 4) fails.push('A: expected 4 live games, got ' + lg.tiles.join(' | '));
@@ -111,7 +111,7 @@ const ORDER = 'myteams,games,docs,military,tech,comedy,prime';
 {
   const r = await run('B: Tuesday 7:30 PM CT, guide and ESPN', { at: fixture.B.now, games: fixture.B.games, shot: 'web-b-primetime-390.png' });
   const my = r.rows.find((x) => x.id === 'myteams').tiles;
-  if (!(/^LIVE · ★ MY TEAM/.test(my[0]) && /^LIVE · ★ MY TEAM/.test(my[1]))) fails.push('B: two live Philly games not pinned: ' + my.join(' | '));
+  if (!(/^Live · ★ My team/.test(my[0]) && /^Live · ★ My team/.test(my[1]))) fails.push('B: two live Philly games not pinned: ' + my.join(' | '));
   const prime = r.rows.find((x) => x.id === 'prime').tiles;
   if (!prime.some((t) => /The Voice/.test(t))) fails.push('B: primetime row without The Voice: ' + prime.slice(0, 5).join(' | '));
   if (r.errs.length) fails.push('B: page errors ' + r.errs.join(' | '));

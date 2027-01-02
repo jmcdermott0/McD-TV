@@ -724,7 +724,7 @@ async function rdUnrestrict(link) {
   if (o.id && o.streamable !== 0) { try { tc = await rdCall("GET", "/streaming/transcode/" + encodeURIComponent(o.id)); } catch {} }
   return { direct: o.download, rdId: o.id || null, mime: o.mimeType || "", filename: o.filename || "", tc };
 }
-const notCached = (p) => new Error(`Not cached on Real-Debrid yet (${Math.round(+p || 0)}%). Pick a ⚡ Instant source.`);
+const notCached = (p) => new Error(`Not cached on Real-Debrid yet (${Math.round(+p || 0)}%). Pick an Instant source.`);
 /** RealDebrid.resolveHash: reuse the torrent if it is in your account, else add it, pick the file. Returns the RD link. */
 async function rdResolveHash(infoHash, fileIdx, season, episode, o) {
   const hash = String(infoHash).trim().toLowerCase();
@@ -880,7 +880,7 @@ function srcTier(f) {
 const tierLegendHtml = () => `<div class="tier-legend">${Object.keys(TIER_LEGEND).map((t) => `<span><span class="tier tier-${t}">${t}</span>${TIER_LEGEND[t]}</span>`).join("")}</div>`;
 function srcRow(r, i) {
   if (r.source.iptv) {
-    const s = r.source, parts = [`<span class="in">&#128250; IPTV</span>`];
+    const s = r.source, parts = [`<span class="in">IPTV</span>`];
     if (s.resolution) parts.push(`<span class="bdg${s.resolution === "4K" || s.resolution === "1080p" ? " hi" : ""}">${esc(s.resolution)}</span>`);
     parts.push(`<span class="so">${esc(s.title)}</span>`, `<span class="sz">${esc(String(s.ext || "").toUpperCase())}</span>`, `<span class="ad">${esc(s.addon)}</span>`);
     return `<button class="src iptv" data-src="${i}" title="${esc(s.title + " (no Real-Debrid needed)")}">${parts.join("")}</button>`;
@@ -896,7 +896,7 @@ function srcRow(r, i) {
   if (f.source) parts.push(`<span class="so">${esc(f.source)}</span>`);
   if (f.sizeLabel) parts.push(`<span class="sz">${esc(f.sizeLabel)}</span>`);
   if (f.rdBlocked) parts.push(`<span class="dl">May be blocked</span>`);
-  else if (f.instant) parts.push(`<span class="in">&#9889; Instant</span>`);
+  else if (f.instant) parts.push(`<span class="in">Instant</span>`);
   else if (f.download) parts.push(`<span class="dl">&#9203; Download</span>`);
   parts.push(`<span class="ad">${esc(r.source.addon)}</span>`);
   const tip = (r.source.name + "\n" + r.source.title).trim();
@@ -936,7 +936,7 @@ async function renderSources(v, tok, type, id, q) {
     return;
   }
   v.innerHTML = `<div class="page">${head}
-    <div class="actions"><button class="btn primary" id="bestBtn" disabled>&#9889; Best source</button>${tvBtn}</div>
+    <div class="actions"><button class="btn primary" id="bestBtn" disabled>&#9654; Best source</button>${tvBtn}</div>
     <div class="srcstatus" id="srcStatus" role="status" aria-live="polite">${ivOn ? (addonUrls().length && imdb ? "Asking your addons and your IPTV provider…" : "Asking your IPTV provider…") : "Asking your addons…"}</div>
     <div class="srcs" id="srcList">${Array.from({ length: 6 }, () => `<div class="sk" style="height:46px"></div>`).join("")}</div></div>`;
   const status = $("#srcStatus", v), listEl = $("#srcList", v), bestBtn = $("#bestBtn", v);

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,8 +45,8 @@ fun HomeGameBanner(pick: HomeBanner.Pick, channelName: String, now: Long, onOpen
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             if (live) "Live" else "Soon",
-                            style = numberStyle(13.sp, McdColors.Ink, 1.5.sp),
-                            modifier = Modifier.background(if (live) McdColors.LiveRed else McdColors.Amber, HudShapeTiny).padding(horizontal = 7.dp, vertical = 1.dp),
+                            style = numberStyle(13.sp, if (live) Color.White else McdColors.Ink),
+                            modifier = Modifier.background(if (live) McdColors.LiveRed else McdColors.Accent, HudShapeTiny).padding(horizontal = 7.dp, vertical = 1.dp),
                         )
                         Text(HomeBanner.meta(pick, channelName), style = labelStyle(11.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -54,15 +55,15 @@ fun HomeGameBanner(pick: HomeBanner.Pick, channelName: String, now: Long, onOpen
                 Spacer(Modifier.width(20.dp))
                 if (live && pick.mine.score.isNotBlank() && pick.other.score.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(pick.mine.abbr, style = numberStyle(16.sp, McdColors.White, 1.sp))
+                        Text(pick.mine.abbr, style = numberStyle(16.sp, McdColors.White))
                         Text(pick.mine.score, style = titleStyle(34.sp))
                         Text(pick.other.score, style = titleStyle(34.sp, McdColors.Muted))
-                        Text(pick.other.abbr, style = numberStyle(16.sp, McdColors.Muted, 1.sp))
+                        Text(pick.other.abbr, style = numberStyle(16.sp, McdColors.Muted))
                     }
                     Spacer(Modifier.width(22.dp))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(HomeBanner.status(pick, now), style = numberStyle(16.sp, McdColors.White, 1.sp), maxLines = 1)
+                    Text(HomeBanner.status(pick, now), style = numberStyle(16.sp, McdColors.White), maxLines = 1)
                     Text("OK to watch", style = labelStyle(10.sp, McdColors.Muted), modifier = Modifier.padding(top = 3.dp))
                 }
             }

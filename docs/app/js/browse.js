@@ -246,7 +246,7 @@ async function homeGame(tok) {
   const r = $("#row-game"); if (tok !== routeTok || !r) return;
   if (g) {
     const score = g.live && g.mine.score !== "" && g.other.score !== "";
-    r.innerHTML = `<button class="gbn" type="button" data-act="homegame" data-id="${esc(g.id)}"><span class="gbn-top"><b class="${g.live ? "on" : ""}">${g.live ? "LIVE" : "SOON"}</b><small>${esc(["YOUR TEAM", g.league, g.cast, g.channel].filter(Boolean).join(" · "))}</small></span>
+    r.innerHTML = `<button class="gbn" type="button" data-act="homegame" data-id="${esc(g.id)}"><span class="gbn-top"><b class="${g.live ? "on" : ""}">${g.live ? "Live" : "Soon"}</b><small>${esc(["Your team", g.league, g.cast, g.channel].filter(Boolean).join(" · "))}</small></span>
       <span class="gbn-main"><strong>${esc(g.mine.nick || g.mine.short)} vs ${esc(g.other.nick || g.other.short)}</strong>${score ? `<em>${esc(g.mine.score)}<i>${esc(g.other.score)}</i></em>` : ""}</span><span class="gbn-st">${esc(g.status)} &#183; Tap to watch</span></button>`;
   } else if (g === null) r.innerHTML = "";
   if (g !== undefined) r.classList.toggle("hidden", !g);
@@ -258,7 +258,7 @@ async function homeLive(tok) {
   const l = await LV.favNow().catch(() => []);
   if (tok !== routeTok || !r.isConnected || !l.length) return;
   r.innerHTML = `<div class="row-h"><h2>Live TV &#183; Favorites</h2><a href="#/live">Live TV &#8250;</a></div><div class="scroller">${l.map((c) => `<button class="lh-tile" type="button" data-act="homelive" data-k="${esc(c.key)}">
-    <span class="lh-badge">${c.show ? "ON NOW" : ""}&#8203;</span><b>${esc(c.show || c.name)}</b><small>${esc(c.show ? c.name : "")}</small></button>`).join("")}</div>`;
+    <span class="lh-badge">${c.show ? "On now" : ""}&#8203;</span><b>${esc(c.show || c.name)}</b><small>${esc(c.show ? c.name : "")}</small></button>`).join("")}</div>`;
   r.classList.remove("hidden");
 }
 let homeDead = Promise.resolve(false); // Home's banner could not load: its message stands for every row
@@ -686,7 +686,7 @@ function renderSearch(v, tok, q0) {
       }
       out.innerHTML = (r.people.length ? `<div class="section-h" style="margin-top:4px"><h2>People</h2></div><div class="scroller" style="margin:0 calc(-1*var(--gut));padding-top:4px">${r.people.slice(0, 20).map(personCard).join("")}</div>` : "") +
         (r.titles.length ? `<div class="section-h"><h2>Titles</h2></div><div class="grid">${r.titles.map(posterCard).join("")}</div>` : "") +
-        (describe && entered ? "" : `<p class="muted" style="margin-top:14px">Not what you meant? <button class="btn small" type="button" id="tryAsk">&#10022; Ask Jarvis</button></p>`);
+        (describe && entered ? "" : `<p class="muted" style="margin-top:14px">Not what you meant? <button class="btn small" type="button" id="tryAsk">Ask Jarvis</button></p>`);
       const ta = $("#tryAsk", out); if (ta) ta.addEventListener("click", () => { ask(q.trim()); askOut.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
     } catch (e) { if (my === qtok) out.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   }
@@ -885,7 +885,7 @@ async function askJarvis(q) {
   }
   return askTv(q);
 }
-const askLine = (text) => `<p class="ask-line"><b>JARVIS:</b> ${esc(text)}</p>`;
+const askLine = (text) => `<p class="ask-line"><b>Jarvis:</b> ${esc(text)}</p>`;
 function askCard(t, g) {
   const c = Math.max(0, Math.min(100, Math.round(+g.confidence || 0)));
   return `<div class="askcard">${posterCard(t)}<div class="ask-why"><span class="ask-conf${c < 50 ? " lo" : ""}" style="--c:${c}" title="Match ${c}%"><b>${c}</b></span><span>${esc(g.why || "")}</span></div></div>`;

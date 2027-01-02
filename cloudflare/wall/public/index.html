@@ -3,41 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#02060A">
+<meta name="theme-color" content="#0b0b0c">
 <meta name="robots" content="noindex">
 <title>Jarvis Wall Photos</title>
 <style>
-:root{--bg:#02060A;--panel:rgba(6,23,34,.85);--line:#0E6A7A;--cyan:#00E5FF;--bright:#7DF9FF;--text:#EAFBFF;--muted:#8FB8C4;--amber:#FFB300;--coral:#FF4D6D}
+:root{--bg:#0b0b0c;--panel:#161618;--line:#2e2e32;--text:#f2f2f3;--muted:#a6a6ab;--bad:#f0787c;--ok:#6cc58f}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--bg) radial-gradient(ellipse at top,#031018,var(--bg) 70%);color:var(--text);font:17px/1.4 "Rajdhani","Arial Narrow",Arial,sans-serif;padding:20px 16px 60px}
-h1{font:700 20px Orbitron,Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;text-shadow:0 0 12px rgba(0,229,255,.7);margin:0 0 4px}
-h1 span{color:var(--cyan)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:20px 16px 60px}
+h1{font-size:24px;font-weight:700;letter-spacing:-.4px;margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 18px}
-.card{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:16px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.card{background:var(--panel);border-radius:8px;padding:16px;margin-bottom:16px}
 label{display:block;color:var(--muted);margin-bottom:6px}
-input[type=password]{width:100%;padding:12px;border:1px solid var(--line);background:#061722;color:var(--text);font:inherit}
-button,.pick{display:inline-block;margin-top:12px;background:var(--cyan);color:var(--bg);border:0;padding:13px 18px;font:700 16px inherit;font-family:inherit;text-transform:uppercase;letter-spacing:1px;cursor:pointer;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
-button.ghost{background:transparent;color:var(--cyan);border:1px solid var(--line)}
+input[type=password]{width:100%;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+button,.pick{display:inline-block;margin-top:12px;background:#fff;color:#0b0b0c;border:0;border-radius:6px;padding:12px 18px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:#333337;color:var(--text)}
 .pick input{display:none}
 #msg{min-height:1.4em;color:var(--muted)}
-#msg.err{color:var(--coral)}#msg.ok{color:var(--cyan)}
-.bar{height:4px;background:#0A2230;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}
+#msg.err{color:var(--bad)}#msg.ok{color:var(--ok)}
+.bar{height:4px;border-radius:2px;background:var(--line);margin-top:10px}.bar i{display:block;height:100%;width:0;border-radius:2px;background:#fff;transition:width .2s}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.grid figure{margin:0;position:relative;aspect-ratio:1;background:#061722;overflow:hidden}
+.grid figure{margin:0;position:relative;aspect-ratio:1;border-radius:6px;background:#232326;overflow:hidden}
 .grid img{width:100%;height:100%;object-fit:cover;display:block}
-.grid button{position:absolute;top:4px;right:4px;margin:0;padding:4px 8px;font-size:12px;background:rgba(2,6,10,.8);color:var(--coral);border:1px solid var(--coral)}
-.count{font:500 12px Orbitron,Arial,sans-serif;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:10px}
+.grid button{position:absolute;top:4px;right:4px;margin:0;padding:4px 8px;font-size:12px;background:rgba(11,11,12,.8);color:#fff}
+.count{font-size:14px;font-weight:600;margin-bottom:10px}
 .hidden{display:none}
-.cal{border-top:1px solid #0A2230;padding:12px 0}.cal:first-child{border-top:0}
-.cal .row{display:flex;gap:8px;margin-bottom:8px}.cal input,.cal select{flex:1;min-width:0;padding:10px;border:1px solid var(--line);background:#061722;color:var(--text);font:inherit}
+.cal{border-top:1px solid var(--line);padding:12px 0}.cal:first-child{border-top:0}
+.cal .row{display:flex;gap:8px;margin-bottom:8px}.cal input,.cal select{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
 .cal input[type=color]{flex:0 0 46px;padding:2px;height:44px}.cal .tag{flex:0 0 90px}
-.cal .saved{font-size:14px;color:var(--cyan);margin:-2px 0 6px}.cal button{margin-top:0;padding:8px 12px;font-size:13px}
+.cal .saved{font-size:14px;color:var(--ok);margin:-2px 0 6px}.cal button{margin-top:0;padding:8px 12px;font-size:14px}
 .help{color:var(--muted);font-size:15px}.help b{color:var(--text)}
-details summary{cursor:pointer;color:var(--cyan)}
+details summary{cursor:pointer}
 </style>
 </head>
 <body>
-<h1><span>&#9673;</span> Jarvis Wall</h1>
+<h1>Jarvis Wall</h1>
 <p class="sub">Add photos to the wall TV. They rotate with the calendar.</p>
 
 <div class="card" id="signin">

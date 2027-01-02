@@ -285,7 +285,7 @@ private fun startText(g: Game, withDay: Boolean): String {
     return if (withDay) SimpleDateFormat("EEE", Locale.getDefault()).format(Date(g.startMs)) + " " + t else t
 }
 
-/** Header: "NFL · WEEK 6". */
+/** Header: "NFL · Week 6". */
 fun gamesTitle(league: League, s: Schedule?): String = league.short + (s?.weekLabel?.let { " · $it" } ?: "")
 
 /** Ranked channels for [games] (empty map without a playlist), computed off the main thread. */
@@ -564,11 +564,11 @@ private fun GamesGrid(
             }
         }
         if (mine.isNotEmpty()) {
-            item(key = "\u0001mine", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("★ Your teams", McdColors.Amber) }
+            item(key = "\u0001mine", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Your teams", McdColors.White) }
             items(count = mine.size, key = { mine[it].key }) { i -> gameCard(mine[i], false, true) }
         }
         if (live.isNotEmpty()) {
-            item(key = "\u0001live", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Live now", McdColors.LiveRed) }
+            item(key = "\u0001live", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Live now", McdColors.LiveText) }
             items(count = live.size, key = { live[it].key }) { i -> card(live[i], false) }
         }
         if (upcoming.isNotEmpty()) {
@@ -672,7 +672,7 @@ fun GameCard(
             .onMenuKey(onMenu),
     ) { _ ->
         if (g.live || mine) {
-            Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight().background(if (g.live) McdColors.LiveRed else McdColors.Amber))
+            Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight().background(if (g.live) McdColors.LiveRed else McdColors.Accent))
         }
         if (odds == null) {
             Row(
@@ -767,7 +767,7 @@ fun GameCard(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         if (odds.live) "Live odds" else odds.provider,
-                        style = labelStyle(8.sp, if (odds.live) McdColors.LiveRed else McdColors.Muted),
+                        style = labelStyle(8.sp, if (odds.live) McdColors.LiveText else McdColors.Muted),
                         maxLines = 1,
                     )
                     Spacer(Modifier.weight(1f))
@@ -795,7 +795,7 @@ private fun GameStatus(g: Game, withDay: Boolean) {
         g.live -> Row(verticalAlignment = Alignment.CenterVertically) {
             LiveBadge()
             Spacer(Modifier.width(6.dp))
-            Text(g.detail, color = McdColors.LiveRed, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(g.detail, color = McdColors.LiveText, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         g.final -> Text(g.detail.ifBlank { "Final" }, color = McdColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         else -> Text(startText(g, withDay), color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -838,7 +838,7 @@ private fun BookRow(
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = listOfNotNull(t.record.takeIf { it.isNotBlank() }, if (fav) "My team" else null).joinToString("  ·  ")
-            if (sub.isNotEmpty()) Text(sub, style = labelStyle(8.sp, if (fav) McdColors.Amber else McdColors.Muted), maxLines = 1)
+            if (sub.isNotEmpty()) Text(sub, style = labelStyle(8.sp, if (fav) McdColors.White else McdColors.Muted), maxLines = 1)
         }
         if (showScore) {
             Text(t.score, style = numberStyle(20.sp, McdColors.White, 0.sp), maxLines = 1)
@@ -901,7 +901,7 @@ private fun TeamRow(t: TeamLine, showScore: Boolean, dim: Boolean, compact: Bool
         }
         if (fav) {
             Spacer(Modifier.width(6.dp))
-            Text("★ My team", style = labelStyle(9.sp, McdColors.Amber), maxLines = 1)
+            Text("★ My team", style = labelStyle(9.sp, McdColors.White), maxLines = 1)
         }
         Spacer(Modifier.weight(1f))
         if (showScore) Text(t.score, style = titleStyle(if (compact) 15.sp else 19.sp, if (dim) McdColors.Muted else McdColors.White))
@@ -963,7 +963,7 @@ private fun GamePicker(
                 game.final -> game.detail
                 else -> dayLabel(game.startMs) + "  " + startText(game, false)
             }
-            Text(status, color = if (game.live) McdColors.LiveRed else McdColors.Muted, fontSize = 13.sp, maxLines = 1)
+            Text(status, color = if (game.live) McdColors.LiveText else McdColors.Muted, fontSize = 13.sp, maxLines = 1)
         }
         if (game.broadcasts.isNotEmpty()) {
             Text("On " + game.broadcasts.joinToString(", "), color = McdColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -252,7 +252,7 @@ private fun SpotlightBackdrop(path: String?) {
                 Brush.horizontalGradient(0f to McdColors.Navy, 0.32f to McdColors.Navy.copy(alpha = 0.92f), 0.62f to McdColors.Navy.copy(alpha = 0.25f), 1f to Color.Transparent),
             ),
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to McdColors.Navy)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to McdColors.Navy, 0.16f to Color.Transparent, 0.45f to Color.Transparent, 1f to McdColors.Navy)))
     }
 }
 
@@ -261,7 +261,7 @@ private fun SpotlightText(s: Spot?) {
     // Fixed height, so the page never jumps; the overview stops at 2 lines so it never runs into Explore.
     Column(Modifier.padding(start = 48.dp, top = 8.dp, end = 48.dp, bottom = 14.dp).height(150.dp).widthIn(max = 470.dp)) {
         if (s == null) return@Column
-        Text(s.kicker, style = labelStyle(10.sp, McdColors.Accent), maxLines = 1)
+        Text(s.kicker, style = labelStyle(11.sp), maxLines = 1)
         Text(s.headline, style = titleStyle(34.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         if (s.meta.isNotBlank()) Text(s.meta, color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
         if (s.body.isNotBlank()) Text(s.body, color = McdColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))

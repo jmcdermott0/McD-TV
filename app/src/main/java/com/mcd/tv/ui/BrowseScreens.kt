@@ -273,7 +273,7 @@ fun SearchScreen(nav: Nav) {
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Not what you meant?", color = McdColors.Muted, fontSize = 15.sp)
                         Spacer(Modifier.width(14.dp))
-                        ActionButton("✦ Ask Jarvis", { forceAsk = true })
+                        ActionButton("Ask Jarvis", { forceAsk = true })
                     }
                 }
             }
@@ -297,7 +297,7 @@ fun LibraryScreen(nav: Nav) {
     TabPage(nav, NavTab.Library) {
         LazyColumn(contentPadding = PaddingValues(bottom = 48.dp)) {
             // The account's files have no ratings, so they are not on the Kids profile.
-            if (!com.mcd.tv.data.Prefs.isKidsProfile) item { Row(Modifier.padding(horizontal = 48.dp)) { ActionButton("☁  Real-Debrid Cloud", { nav.push(Screen.RdCloud) }, primary = true) } }
+            if (!com.mcd.tv.data.Prefs.isKidsProfile) item { Row(Modifier.padding(horizontal = 48.dp)) { ActionButton("Real-Debrid Cloud", { nav.push(Screen.RdCloud) }, primary = true) } }
             item { TitleRow("Watchlist", watchlist, openTitle) }
             item { TitleRow("Favorites", favorites, openTitle) }
             item { TitleRow("Background Noise Shows", noiseShows, openTitle) }

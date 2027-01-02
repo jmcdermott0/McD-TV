@@ -136,7 +136,7 @@ internal fun WhatsOnPane(
     val firstKey = rows.firstNotNullOfOrNull { r -> if (r.tiles.isNotEmpty()) "${r.id}:0" else null }
     var firstShown by remember { mutableStateOf(false) }
     LazyColumn(
-        contentPadding = PaddingValues(start = 6.dp, end = 24.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(end = 24.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier
             .fillMaxSize()
@@ -145,7 +145,7 @@ internal fun WhatsOnPane(
     ) {
         items(rows, key = { it.id }) { row ->
             Column {
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.Bottom) {
                     Text(row.title, style = titleStyle(16.sp))
                     if (row.tiles.isNotEmpty()) {
                         Spacer(Modifier.width(10.dp))
@@ -153,10 +153,10 @@ internal fun WhatsOnPane(
                     }
                 }
                 if (row.tiles.isEmpty()) {
-                    Text(emptyText(row.id, hasTeams, hasGuide), color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
+                    Text(emptyText(row.id, hasTeams, hasGuide), color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp))
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 4.dp, end = 32.dp),
+                        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, bottom = 4.dp, end = 32.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(row.tiles.size, key = { n -> "${row.id}:$n" }) { n ->
@@ -188,7 +188,7 @@ internal fun WhatsOnPane(
             HudCard(
                 onClick = onOpenAz,
                 focusedScale = 1.02f,
-                modifier = Modifier.fillMaxWidth().height(64.dp),
+                modifier = Modifier.padding(start = 8.dp).fillMaxWidth().height(64.dp),
             ) { focused ->
                 Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("All Channels A–Z", color = if (focused) McdColors.AccentBright else McdColors.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -208,8 +208,7 @@ internal fun WhatsOnPane(
 @Composable
 private fun HomeTileCard(t: HomeTile, logoOf: (Int) -> String?, onClick: () -> Unit, onFocused: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val badgeColor = when {
-        t.mine -> McdColors.Amber
-        t.live -> McdColors.Accent
+        t.live -> McdColors.LiveText
         else -> McdColors.Muted
     }
     HudCard(

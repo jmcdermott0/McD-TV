@@ -223,14 +223,14 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
         buildList {
             // What's On first: rows of games and networks picked from the guide. The whole playlist waits behind
             // All Channels A-Z at the bottom (before, every section showed its full channel count here).
-            add(RailEntry(KEY_HOME, "★  What's On", null))
+            add(RailEntry(KEY_HOME, "What's On", null))
             // Each league's week; the leagues are chips inside it, so they never crowd the rail.
-            if (leagues.isNotEmpty()) add(RailEntry(KEY_GAMES, "🏆  Schedules", gamesTotal))
+            if (leagues.isNotEmpty()) add(RailEntry(KEY_GAMES, "Schedules", gamesTotal))
             add(RailEntry(HDR + "channels", "Channels", null))
-            add(RailEntry(KEY_SEARCH, "⌕  Search", null))
-            add(RailEntry(KEY_FAV, "★  Favorites", favItems.size))
+            add(RailEntry(KEY_SEARCH, "Search", null))
+            add(RailEntry(KEY_FAV, "Favorites", favItems.size))
             // Always listed (count appears once the picks are ready), so it's there from the first moment.
-            add(RailEntry(KEY_FORYOU, "✦  My Guide", if (forYou != null) forYouCount else null))
+            add(RailEntry(KEY_FORYOU, "My Guide", if (forYou != null) forYouCount else null))
             if (recentItems.isNotEmpty()) add(RailEntry(KEY_RECENT, "Recent", recentItems.size))
             add(RailEntry(KEY_AZ, "All Channels A–Z", null))
         }
@@ -628,7 +628,7 @@ private fun RailItem(label: String, count: Int?, selected: Boolean, requester: F
 }
 
 /**
- * Live Games: a chip per shown league ("🏈 NFL Games  27"), then the open league's week. OK on a chip opens that
+ * Live Games: a chip per shown league ("NFL Games  27"), then the open league's week. OK on a chip opens that
  * league; DOWN from a chip reaches its first live game (else the next one). Leagues a profile hid never show.
  */
 @Composable
@@ -659,7 +659,7 @@ private fun LiveGamesPane(
             val toRail = Modifier.focusProperties { left = railFocus }
             if (myGames.isNotEmpty()) {
                 ActionButton(
-                    "★ My Teams  ${countText(myGames.size)}",
+                    "My Teams  ${countText(myGames.size)}",
                     onMyTeams,
                     toRail.then(if (myTeamsOpen) Modifier.focusRequester(chipFocus) else Modifier),
                     primary = myTeamsOpen,
@@ -754,7 +754,7 @@ internal fun PaneHeader(title: String, sub: String, modifier: Modifier = Modifie
     Row(modifier.padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
         Text(title, style = titleStyle(18.sp))
         Spacer(Modifier.width(10.dp))
-        Text(sub, color = if (live) McdColors.LiveRed else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
+        Text(sub, color = if (live) McdColors.LiveText else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
     }
 }
 

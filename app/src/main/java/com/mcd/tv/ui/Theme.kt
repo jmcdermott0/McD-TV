@@ -38,12 +38,15 @@ object McdColors {
     /** Text on white fills. */
     val Ink = Color(0xFF0B0B0C)
 
-    /** Warnings, favorites and the provider stream. */
+    /** Warnings only: something failed, is over a limit or is due. */
     val Amber = Color(0xFFE8B04A)
     val Coral = Color(0xFFE5484D)
 
     /** Live badges and live clocks: the only red in the app. */
     val LiveRed = Color(0xFFE50F1E)
+
+    /** The same red for small text on a dark card, lighter so it reads from the couch. */
+    val LiveText = Color(0xFFFF4A55)
 }
 
 /** The page background: one flat color. */

@@ -619,7 +619,7 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
                     Modifier.weight(1f).fillMaxHeight()
                         .background(if (c.off) Color.Transparent else color.copy(alpha = 0.16f), HudShapeTiny)
                         .border(if (isToday) 2.dp else 1.dp, if (isToday) McdColors.Accent else McdColors.Line.copy(alpha = 0.5f), HudShapeTiny)
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 7.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -628,9 +628,9 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
                             style = labelStyle(10.sp, if (isToday) McdColors.Accent else McdColors.Muted), maxLines = 1,
                         )
                         Spacer(Modifier.weight(1f))
-                        c.extra?.let { Text(it, color = color, fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                        c.extra?.let { Text(it, color = color, fontSize = 10.sp, maxLines = 1, softWrap = false) }
                     }
-                    Text(c.main, style = numberStyle(19.sp, if (c.off) McdColors.Muted else McdColors.White, 0.3.sp), maxLines = 1, softWrap = false)
+                    Text(c.main, style = numberStyle(if (c.main.length > 9) 13.sp else 17.sp, if (c.off) McdColors.Muted else McdColors.White), maxLines = 1, softWrap = false)
                 }
             }
         }

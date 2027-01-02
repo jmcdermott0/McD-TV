@@ -10,10 +10,10 @@ Jarvis is a player and an interface. It ships with no content sources. You add e
 
 ## Features
 
-- **Intro:** a short HUD boot video. Any button skips it. Turn it off in Settings.
+- **Intro:** the Jarvis logo for two seconds. Any button skips it. Turn it off in Settings.
 - **Profiles:** "Who's watching?" after the intro (Dad, Mom, Kids; rename in Settings). Each profile has its own history, Continue Watching, My List and Live TV favorites. The Kids profile shows only movies rated G or PG, kids' shows and kids' channels.
 - **Home:** Continue Watching, a rotating hero, Live TV favorites, Suggested for You, Trending, Popular, Top Rated, New Releases, and a More row (Browse, Live TV, Games, Websites, Background Noise).
-- **Jarvis (search):** one box for titles and plain-English questions. Type a name to search TMDB. Describe a title ("the movie where a guy relives the same day") and Ask Jarvis answers with its best guesses. Ask Jarvis needs a Jarvis key, added on the Control page.
+- **Search:** one box for titles and plain-English questions. Type a name to search TMDB. Describe a title ("the movie where a guy relives the same day") and Ask Jarvis answers with its best guesses. Ask Jarvis needs a Jarvis key, added on the Control page.
 - **Browse:** Trending, Top Rated, New Releases, By Year, By Language, Genres, Collections, streaming services (Netflix, Prime, Disney+ and more), Websites and Background Noise.
 - **Title page:** backdrop, scores (TMDB, plus IMDb and Rotten Tomatoes with an MDBList key), trailer, cast, seasons and episodes, similar titles, the movie's collection. Play picks the best source by itself. Choose Source lists every stream.
 - **Sources:** every stream your addons return, with quality, HDR, audio, size and an Instant badge for cached Real-Debrid files. CAM releases and very large files are hidden until you ask.
@@ -53,7 +53,7 @@ app/src/main/java/com/mcd/tv/
   data/              TMDB, addons, Real-Debrid, library, live TV, guide, games, relay, house sync, prefs
   ui/                every screen and the HUD components
   player/            Media3 player and remote-key handling
-app/src/main/res/    fonts, intro video, launcher icon and TV banner
+app/src/main/res/    font, opening sound, launcher icon and TV banner
 docs/                GitHub Pages: Control page, web app, install guide, /get redirect
 .claude/agents/      focus agents: live-tv, web-app, tv-app, qa (see CLAUDE.md)
 tools/               unit-test runner (no Android SDK needed) and web app tests (tools/webtest)
@@ -69,4 +69,4 @@ Push to `main` and GitHub Actions builds a signed APK and publishes a Release. E
 
 Kotlin, Jetpack Compose for TV, Media3 (ExoPlayer), Coil, Gradle (Kotlin DSL, version catalog), GitHub Actions. Minimum Android 7.0 (API 24).
 
-Fonts: Orbitron (headings and numbers) and Rajdhani (body text), bundled under the SIL Open Font License. See `FONT-LICENSE-HUD.txt`.
+Font: Inter Tight, bundled under the SIL Open Font License. See `FONT-LICENSE.txt`.

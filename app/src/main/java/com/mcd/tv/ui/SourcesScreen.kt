@@ -202,7 +202,7 @@ fun SourcesScreen(nav: Nav, meta: PlayMeta, imdbId: String, autoPlay: Boolean) {
                 val order = rows.map { it.source }
                 // Episodes and "Choose Source" open this list: one press still plays the best source.
                 item(key = "play-best") {
-                    ActionButton("⚡  Play best source", { scope.launch { playBest(l.value) } }, Modifier.focusRequester(firstFocus), primary = true)
+                    ActionButton("▶  Play best source", { scope.launch { playBest(l.value) } }, Modifier.focusRequester(firstFocus), primary = true)
                 }
                 if (rows.isNotEmpty()) item(key = "tier-legend") { TierLegend() }
                 itemsIndexed(rows, key = { _, r -> r.info.dedupeKey }) { i, r ->
@@ -294,7 +294,7 @@ internal fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier 
             if (info.sizeLabel.isNotBlank()) Text(info.sizeLabel, color = McdColors.White, fontSize = 13.sp, maxLines = 1)
             when {
                 info.rdBlocked -> Text("May be blocked", color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)
-                info.instant -> Text("⚡ Instant", color = McdColors.AccentBright, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                info.instant -> Text("Instant", color = McdColors.AccentBright, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 info.download -> Text("⏳ Download", color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)
             }
             Spacer(Modifier.weight(1f))

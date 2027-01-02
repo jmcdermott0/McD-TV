@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -267,7 +268,7 @@ private fun GuideRow(
                 name, style = numberStyle(15.sp, McdColors.White, 0.3.sp), lineHeight = 16.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            if (favorite) Text("★", color = McdColors.Amber, fontSize = 13.sp)
+            if (favorite) Text("★", color = McdColors.White, fontSize = 13.sp)
         }
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize()) {
@@ -391,7 +392,7 @@ internal fun GuidePreviewSamples() {
 @Composable
 private fun LiveTag() {
     Text(
-        "Live", style = numberStyle(10.sp, McdColors.Ink, 1.sp),
+        "Live", style = numberStyle(10.sp, Color.White),
         modifier = Modifier.background(McdColors.LiveRed, HudShapeTiny).padding(horizontal = 5.dp),
     )
 }
@@ -411,7 +412,7 @@ private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifi
         if (f == null) {
             Text("My Guide", style = titleStyle(22.sp))
             Text(
-                "Your channels and what's on for the next three hours. ★ marks shows that fit your taste; gold is a topic you asked for.",
+                "Your channels and what's on for the next three hours. ★ marks shows that fit your taste. The brightest are topics you asked for.",
                 color = McdColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         } else {

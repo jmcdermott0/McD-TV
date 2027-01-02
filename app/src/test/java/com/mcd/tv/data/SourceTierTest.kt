@@ -40,20 +40,20 @@ class StreamSlotsTest {
     @Test fun oneStreamAccountCoversOneTile() {
         assertEquals(1, StreamSlots.covered(4, 1))
         assertEquals(3, StreamSlots.over(4, 1))
-        assertEquals("4 TILES · 1 PROVIDER STREAM", StreamSlots.label(4, 1))
+        assertEquals("4 tiles · 1 provider stream", StreamSlots.label(4, 1))
         assertEquals("Your provider plays 1 stream at a time. One of these channels plays; the others wait. Press OK on a tile to switch to it.", StreamSlots.note(4, 1))
     }
 
     @Test fun aSetupThatFitsSaysSo() {
         assertEquals(0, StreamSlots.over(1, 1))
-        assertEquals("1 TILE · 1 PROVIDER STREAM", StreamSlots.label(1, 1))
+        assertEquals("1 tile · 1 provider stream", StreamSlots.label(1, 1))
         assertEquals("Your provider plays 1 stream at a time. These channels fit.", StreamSlots.note(1, 1))
         assertEquals("Your provider plays 4 streams at a time. These channels fit.", StreamSlots.note(2, 4))
     }
 
     @Test fun moreTilesThanStreams() {
         assertEquals(2, StreamSlots.covered(4, 2))
-        assertEquals("4 TILES · 2 PROVIDER STREAMS", StreamSlots.label(4, 2))
+        assertEquals("4 tiles · 2 provider streams", StreamSlots.label(4, 2))
         assertEquals("Your provider plays 2 streams at a time. 2 of these channels wait. Press OK on a tile to switch to it.", StreamSlots.note(4, 2))
     }
 
@@ -69,7 +69,7 @@ class StreamSlotsTest {
     @Test fun unknownLimitKeepsTheGeneralAdvice() {
         assertEquals(2, StreamSlots.covered(2, 0))
         assertEquals(0, StreamSlots.over(4, 0))
-        assertEquals("2 TILES", StreamSlots.label(2, 0))
+        assertEquals("2 tiles", StreamSlots.label(2, 0))
         assertTrue(StreamSlots.note(2, 0).startsWith("Many IPTV providers"))
     }
 }

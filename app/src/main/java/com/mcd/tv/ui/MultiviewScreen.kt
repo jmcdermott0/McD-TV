@@ -862,7 +862,7 @@ private fun MultiTile(
         }
         if (layout > 1 && isAudio) {
             Text(
-                "🔊 Audio",
+                "Audio on",
                 style = labelStyle(11.sp, McdColors.Ink),
                 maxLines = 1,
                 modifier = Modifier

@@ -446,7 +446,7 @@ fun CastBubble(name: String, role: String, photo: String?, onClick: (() -> Unit)
 }
 
 /** Top navigation: wordmark, text tabs, clock, profile. */
-enum class NavTab(val label: String) { Home("Home"), Search("Jarvis"), Browse("Browse"), Library("My List"), Genres("Genres"), Sports("Websites"), Live("Live TV"), Services("Services"), Noise("Background Noise"), Settings("Settings") }
+enum class NavTab(val label: String) { Home("Home"), Search("Search"), Browse("Browse"), Library("My List"), Genres("Genres"), Sports("Websites"), Live("Live TV"), Services("Services"), Noise("Background Noise"), Settings("Settings") }
 
 /** Tabs shown in the bar, in order. Genres, Websites (NavTab.Sports), Services and Background Noise live under Browse. */
 private val BarTabs = listOf(NavTab.Home, NavTab.Search, NavTab.Browse, NavTab.Live, NavTab.Library)
@@ -481,7 +481,7 @@ private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modif
     )
 }
 
-/** Profile / settings button: the profile photo or a person glyph, ringed in white while focused. [badge]: an amber dot (an update is ready). */
+/** Profile / settings button: the profile photo or a person glyph, ringed in white while focused. [badge]: a white dot (an update is ready). */
 @Composable
 private fun ProfileCircle(
     selected: Boolean,
@@ -517,7 +517,7 @@ private fun ProfileCircle(
         if (badge) {
             Box(
                 Modifier.align(Alignment.TopEnd).size(11.dp).clip(CircleShape)
-                    .background(McdColors.Navy).padding(1.5.dp).clip(CircleShape).background(McdColors.Amber),
+                    .background(McdColors.Navy).padding(1.5.dp).clip(CircleShape).background(McdColors.Accent),
             )
         }
     }

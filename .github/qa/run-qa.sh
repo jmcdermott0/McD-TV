@@ -509,12 +509,12 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
 for i in $(seq 1 16); do
   adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
   dump ui-settings-myteams
-  grep -q 'text="[^"]*  76ers"' qa-out/ui-settings-myteams.xml && break
+  grep -q 'text="76ers"' qa-out/ui-settings-myteams.xml && break
 done
 shot settings-myteams
 describe settings-myteams
 MISSING=""
-for t in Eagles Phillies Flyers 76ers; do grep -q "text=\"[^\"]*  $t\"" qa-out/ui-settings-myteams.xml || MISSING="$MISSING $t"; done
+for t in Eagles Phillies Flyers 76ers; do grep -q "text=\"$t\"" qa-out/ui-settings-myteams.xml || MISSING="$MISSING $t"; done
 [ -z "$MISSING" ] && pass "Settings: My teams lists Eagles, Phillies, Flyers and 76ers" || fail "Settings: My teams lists the Philadelphia teams (missing:$MISSING)"
 
 # 4c) Remote walk-through: title page, Play, back out.

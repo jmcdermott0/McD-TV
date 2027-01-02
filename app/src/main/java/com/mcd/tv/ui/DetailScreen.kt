@@ -196,12 +196,12 @@ private fun DetailBody(nav: Nav, d: Details) {
                                 if (t.type == "movie") item { ActionButton("Choose Source", { play(0, 0, false) }, Modifier.focusRequester(moreFocus)) }
                                 item {
                                     ActionButton(
-                                        if (fav) "♥ Favorite" else "♡ Favorite", { fav = Library.toggleFavorite(t); com.mcd.tv.data.Recommender.invalidate() },
+                                        if (fav) "✓ Favorite" else "+ Favorite", { fav = Library.toggleFavorite(t); com.mcd.tv.data.Recommender.invalidate() },
                                         if (t.type == "movie") Modifier else Modifier.focusRequester(moreFocus),
                                     )
                                 }
                                 item {
-                                    ActionButton(if (liked) "✓ I like this" else "👍 I like this", {
+                                    ActionButton(if (liked) "✓ I like this" else "I like this", {
                                         liked = Library.toggleLike(t)
                                         com.mcd.tv.data.Recommender.invalidate()
                                         note = if (liked) "Got it. You'll see more like this." else ""
