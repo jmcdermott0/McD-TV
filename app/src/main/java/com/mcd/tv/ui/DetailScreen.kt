@@ -139,8 +139,8 @@ private fun DetailBody(nav: Nav, d: Details) {
                     Modifier.matchParentSize().background(
                         Brush.horizontalGradient(
                             0f to McdColors.Navy,
-                            0.45f to McdColors.Navy.copy(alpha = 0.85f),
-                            0.75f to McdColors.Navy.copy(alpha = 0.35f),
+                            0.50f to McdColors.Navy.copy(alpha = 0.86f),
+                            0.82f to McdColors.Navy.copy(alpha = 0.45f),
                             1f to Color.Transparent,
                         ),
                     ),
