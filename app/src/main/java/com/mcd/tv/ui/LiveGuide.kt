@@ -412,7 +412,7 @@ private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifi
         if (f == null) {
             Text("My Guide", style = titleStyle(22.sp))
             Text(
-                "Your channels and what's on for the next three hours. ★ marks shows that fit your taste. The brightest are topics you asked for.",
+                "Your channels and what's on for the next three hours. ★ marks shows that fit your taste.",
                 color = McdColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         } else {

@@ -2024,7 +2024,7 @@ const LV = (() => {
   function tileHtml(t, r, n) {
     const ch = t.feeds.length ? st.list[t.feeds[0]] : null;
     const logo = ch && ch.logo && !mixedBlocked(ch.logo) ? `<img loading="lazy" decoding="async" src="${esc(ch.logo)}" alt="" referrerpolicy="no-referrer" style="max-height:22px;max-width:70px;object-fit:contain" onerror="this.remove()">` : "";
-    return `<button class="lh-tile${t.live ? " live" : ""}${t.mine ? " mine" : ""}" type="button" data-act="lvtile" data-row="${esc(r)}" data-n="${n}"${t.feeds.length ? "" : " disabled"}>
+    return `<button class="lh-tile${t.live && /^Live/.test(t.badge) ? " live" : ""}${t.mine ? " mine" : ""}" type="button" data-act="lvtile" data-row="${esc(r)}" data-n="${n}"${t.feeds.length ? "" : " disabled"}>
       <span class="lh-badge">${esc(t.badge || "")}&#8203;</span><b>${esc(t.title)}</b><small>${esc(t.sub)}</small>
       <span class="lh-feeds">${logo}${t.feeds.length > 1 ? ` ${t.feeds.length} feeds` : ""}</span></button>`;
   }

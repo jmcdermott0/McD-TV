@@ -652,7 +652,7 @@ function looksLikeDescription(q) {
   return q.trim().endsWith("?") || w.length >= 5 || (w.length >= 3 && w.some((x) => DESCRIBE_WORDS.has(x)));
 }
 function renderSearch(v, tok, q0) {
-  v.innerHTML = `<div class="page"><div class="search-h"><h1>Jarvis</h1></div>
+  v.innerHTML = `<div class="page"><div class="search-h"><h1>Search</h1></div>
     <div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search or ask Jarvis&#8230;" autocomplete="off" enterkeyhint="search" maxlength="600" value="${esc(q0)}" aria-label="Search or ask Jarvis"></div>
     <p class="muted" style="margin:6px 0 0">Type a title, or describe one ("the movie where&#8230;") and press Enter.</p>

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -138,8 +139,8 @@ private fun DetailBody(nav: Nav, d: Details) {
                     Modifier.matchParentSize().background(
                         Brush.horizontalGradient(
                             0f to McdColors.Navy,
-                            0.35f to McdColors.Navy.copy(alpha = 0.88f),
-                            0.65f to McdColors.Navy.copy(alpha = 0.35f),
+                            0.45f to McdColors.Navy.copy(alpha = 0.85f),
+                            0.75f to McdColors.Navy.copy(alpha = 0.35f),
                             1f to Color.Transparent,
                         ),
                     ),
@@ -175,7 +176,7 @@ private fun DetailBody(nav: Nav, d: Details) {
                             modifier = Modifier.padding(vertical = 6.dp),
                         )
                         RatingsRow(t.rating, d.imdbId)
-                        Text(t.overview, color = McdColors.White.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(t.overview, color = McdColors.White.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 560.dp))
                         Spacer(Modifier.height(10.dp))
                         // Main row: Play / Resume, Trailer, Watchlist, and "More" for everything else.
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

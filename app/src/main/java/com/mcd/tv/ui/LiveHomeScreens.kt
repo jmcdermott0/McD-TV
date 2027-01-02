@@ -204,11 +204,11 @@ internal fun WhatsOnPane(
     }
 }
 
-/** A row tile: badge (LIVE, a start time in Central Time, "On now"), title, what's on, how many feeds. */
+/** A row tile: badge (Live, a start time in Central Time, "On now"), title, what's on, how many feeds. */
 @Composable
 private fun HomeTileCard(t: HomeTile, logoOf: (Int) -> String?, onClick: () -> Unit, onFocused: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val badgeColor = when {
-        t.live -> McdColors.LiveText
+        t.live && t.badge.startsWith("Live") -> McdColors.LiveText // a game; "On now" is a show
         else -> McdColors.Muted
     }
     HudCard(
