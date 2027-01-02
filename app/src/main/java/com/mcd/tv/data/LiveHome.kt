@@ -10,7 +10,7 @@ import java.util.TimeZone
 // One tile per network: every HD, SD, 4K, East, West, backup, mirror ("AT&T: AMC RAW", "AMC (Hulu)") and local
 // affiliate feed sits behind its network, and the feed is picked at play time. Rows come from the guide: My Teams,
 // Live Games (NFL, college football, MLB, NHL and NBA only), History & Docs, Military, Cyber/AI/Tech and Primetime
-// Entertainment (curated networks). The rest of the playlist waits behind "All Channels A-Z".
+// Entertainment (curated networks). The rest of the playlist waits behind All Channels (LiveDirectory.kt).
 // Classification comes from who a channel is (the network catalog) and what the guide says is on, not from the
 // provider's group names.
 //
@@ -477,6 +477,9 @@ fanduel|FanDuel TV|sports||FANDUEL
     private val Q_BACKUP = Regex("(?<![\\p{L}\\p{N}])(?:BACKUP|ALT|ALTERNATE|OPT|OPTION|COPY)(?![\\p{L}\\p{N}])|[(\\[]\\s*\\d{1,2}\\s*[)\\]]", RegexOption.IGNORE_CASE)
     private val Q_WEST = Regex("(?<![\\p{L}\\p{N}])(?:WEST|PACIFIC|MOUNTAIN)(?![\\p{L}\\p{N}])|[(\\[]\\s*W\\s*[)\\]]|\\sW$", RegexOption.IGNORE_CASE)
     private val Q_SHIFT = Regex("\\+\\s?\\d(?!\\p{N})")
+
+    /** A West, Pacific or Mountain feed: its programmes run later than the main feed's. */
+    fun isWest(raw: String): Boolean = Q_WEST.containsMatchIn(raw)
 
     /** Feed quality from its own name: 4K, FHD, HD, SD; 60 fps and RAW up; backups, West and +1 down; a US feed up. */
     fun feedScore(raw: String, group: String, us: Boolean): Int {
@@ -984,7 +987,7 @@ fanduel|FanDuel TV|sports||FANDUEL
         )
     }
 
-    /** A-Z kinds for the chips in All Channels. */
+    /** Kinds and their names: the chips in All Channels ([LiveDirectory]; the phone app shows them all). */
     val KINDS: List<Pair<String, String>> = listOf(
         "all" to "All", "sports" to "Sports", "news" to "News", "ent" to "Entertainment", "docs" to "Docs", "movies" to "Movies",
         "local" to "Local", "kids" to "Kids", "music" to "Music", "events" to "Events", "247" to "24/7", "free" to "Free channels",

@@ -1,0 +1,1703 @@
+cbs---eastern-hd/33725|CBS
+cw--network-hd/20359|THE CW|CW
+ion--eastern-feed-hd/8534|ION
+amc--eastern-feed-hd/6219|AMC
+fx-networks-east-coast-hd/6111|FX
+fxx-usa-hd--eastern/7506|FXX
+tnt-hd--east-feed/3037|TNT
+tbs--east-hd/6090|TBS
+usa-network-hd--east/5490|USA NETWORK|USA
+bravo-usa-hd--eastern-feed/6120|BRAVO
+ae-us-hd--eastern-feed/17034|A&E|A AND E|AE
+hgtv-usa-hd--eastern/3690|HGTV
+food-network-usa-hd--eastern-feed/3438|FOOD NETWORK|FOOD
+tlc-usa-hd--eastern/5004|TLC
+paramount-network-usa-hd--eastern-feed/6334|PARAMOUNT NETWORK|PARAMOUNT|SPIKE
+comedy-central-hd--eastern-feed/6957|COMEDY CENTRAL
+syfy-hd--eastern-feed/5643|SYFY|SCI FI
+discovery-channel-us--eastern-feed/649|DISCOVERY
+history-channel-us-hd--east/4660|HISTORY
+national-geographic-us-hd--eastern/4436|NATIONAL GEOGRAPHIC|NAT GEO
+hallmark-channel-hd--eastern/6213|HALLMARK CHANNEL|HALLMARK
+lifetime-network-us--eastern-feed-hd/6333|LIFETIME
+freeform-hd--east-feed/6110|FREEFORM
+trutv-usa--east-hd/6996|TRUTV|TRU
+tv-land--eastern-hd/8815|TV LAND
+e-entertainment-usa-hd--east/6659|E!|E! ENTERTAINMENT
+bet-hd--eastern-feed/6205|BET
+hbo-hd--eastern-feed/627|HBO
+paramount-with-showtime--eastern-feed/665|SHOWTIME
+starz-hd--eastern/3388|STARZ
+oprah-winfrey-network-usa-eastern-hd/8587|OWN
+we-hd/6220|WE TV|WE
+independent-film-channel-us-hd/6215|IFC
+sundancetv-usa--east-hd/8264|SUNDANCE TV|SUNDANCE
+magnolia-hd--east/8114|MAGNOLIA NETWORK|MAGNOLIA|DIY
+oxygen-hd--eastern/6846|OXYGEN
+investigation-discovery-usa-hd--eastern/6997|INVESTIGATION DISCOVERY|ID|ID INVESTIGATION DISCOVERY
+american-heroes-channel-hd/10881|AMERICAN HEROES CHANNEL|AMERICAN HEROES|AHC|AMERICA HEROES
+military-history-hd/16415|MILITARY HISTORY CHANNEL|MILITARY HISTORY
+smithsonian-channel-usa-hd/6237|SMITHSONIAN CHANNEL|SMITHSONIAN
+science-hd/5828|SCIENCE CHANNEL|SCIENCE|DISCOVERY SCIENCE
+national-geographic-wild-hd/9579|NAT GEO WILD|NATIONAL GEOGRAPHIC WILD
+animal-planet-us-hd--east/4537|ANIMAL PLANET
+vice-hd/7300|VICE|VICELAND
+curiositystream/33788|CURIOSITYSTREAM|CURIOSITY
+cnn-hd/4724|CNN
+fox-news-hd/6207|FOX NEWS
+msnbc-usa-hd/6995|MSNBC|MS NOW|NBC MS NOW
+cnbc-usa-hd/6119|CNBC
+bloomberg-tv-usa-hd/6790|BLOOMBERG TV|BLOOMBERG
+espn-hd/3036|ESPN|ESPN USA
+espn2-hd/3379|ESPN2|ESPN 2
+espn-u-hd/6245|ESPNU|ESPN U
+sec-network-hd/13712|SEC NETWORK|SEC
+acc-network-hd/33965|ACC NETWORK|ACC
+big-ten-network-hd/4500|BIG TEN NETWORK|BIG TEN|BTN|BIG 10
+cbs-sports-network-usa-hd/6985|CBS SPORTS NETWORK|CBS SPORTS|CBSSN|CBS SPORTS USA
+fox-sports-1-hd/11137|FS1|FOX SPORTS 1
+fox-sports-2-hd/10263|FS2|FOX SPORTS 2
+nfl-network-hd/3601|NFL NETWORK|NFL|NFL NET|NFLN
+nfl-redzone-hd/7536|NFL REDZONE|REDZONE|NFL RED ZONE|RED ZONE
+mlb-network-hd/6218|MLB NETWORK|MLB|MLBN|MLB NET
+nhl-network-usa-hd/14157|NHL NETWORK|NHL|NHLN|NHL NET
+nba-tv-usa-hd/5645|NBA TV|NBA|NBATV
+golf-channel-usa-hd/6039|GOLF CHANNEL|GOLF
+nbc-sports-philadelphia-hd/6413|NBC SPORTS PHILADELPHIA|NBCSP|NBC SPORTS PHILADELFIA|CSN PHILADELPHIA
+nbc-sports-philadelphia-hd/10978|NBC SPORTS PHILADELPHIA PLUS|NBCSP+|CSN PHILADELPHIA PLUS
+telemundo--east-hd/33284|TELEMUNDO
+univision--eastern-feed-hd/8136|UNIVISION
+amc/35317|AMC+|AMC PLUS
+antenna--network-hd/17231|ANTENNA TV|ANTENNA
+aspire-tv-hd/10761|ASPIRE
+awe-tv-network-hd/6306|AWE|A WEALTH OF ENTERTAINMENT|A WEALTH OF ENTERTAINMENT AWE
+bbc-america--east-hd/11121|BBC AMERICA
+bet-her-hd/32002|BET HER
+bet-gospel-hd/33719|BET GOSPEL
+bet-jams-hd/33718|BET JAMS
+bet-soul-hd/33720|BET SOUL
+bounce-hd/33740|BOUNCE TV|BOUNCE
+buzzr-tv-hd/33721|BUZZR
+byu-brigham-young-university-hd/7840|BYUTV|BYU
+catchy-comedy--network/15640|CATCHY COMEDY
+charge/15228|CHARGE!
+circle/34630|CIRCLE
+cleo-tv-hd/33139|CLEO TV|CLEO
+cnc3/32840|CNC3 TRINIDAD|CNC 3 TRINIDAD|CNC3
+comedytv-hd/18804|COMEDY.TV|COMEDY
+comet-tv/16811|COMET
+the-cooking-channel-hd/8113|COOKING CHANNEL|COOKING
+court-tv-network-hd/33651|COURT TV|COURT
+cozi--network/33436|COZI TV|COZI
+crime--investigation-network-usa-hd/6216|CRIME & INVESTIGATION
+dabl/34130|DABL
+daystar--network-hd/13634|DAYSTAR
+destination-america-hd/5889|DESTINATION AMERICA
+discovery-family-channel-hd/8518|DISCOVERY FAMILY
+discovery-life-channel-hd/16423|DISCOVERY LIFE
+dog-tv/18866|DOGTV|DOG
+el-rey-network/11399|EL REY NETWORK|EL REY
+ewtn-usa-hd/8517|EWTN|EWTN CATHOLIC
+fetv-family-entertainment-television/14622|FETV
+fx-movie-channel-hd/8463|FXM|FX MOVIES
+fyi-usa-hd--eastern/6211|FYI
+gac-family--east-hd/11450|GREAT AMERICAN FAMILY|GREAT AMERICAN COUNTRY
+great-american-faith--living-hd/16159|GREAT AMERICAN FAITH & LIVING
+grit-network-hd/33722|GRIT
+game-show-network--east-hd/7055|GAME SHOW NETWORK|GSN|GAME SHOW
+hallmark-family-hd/32481|HALLMARK FAMILY|HALLMARK DRAMA
+hallmark-mystery-eastern--hd/6214|HALLMARK MYSTERY|HALLMARK MOVIES MYSTERIES|HALLMARK M & M
+hi--heroes--icons-network-hd/33483|HEROES & ICONS
+hope-channel-hd/35211|HOPE CHANNEL|HOPE
+hsn--home-shopping-network-hd/7237|HSN
+the-blaze-hd/11552|BLAZETV|BLAZE
+insp-hd/11446|INSP
+ion-mystery--network/15773|ION MYSTERY
+jewelry-television-hd/7669|JEWELRY TV|JEWELRY
+justice-central-hd/16175|JUSTICE CENTRAL
+laff--network-hd/20170|LAFF
+pasiones-usa-hd/8890|PASIONES|LATIN PASIONES
+law--crime-network/32823|LAW & CRIME
+lifetime-movies-hd--east/4723|LIFETIME MOVIES|LMN|LIFETIME MOVIE
+lifetime-real-women-hd-east/16416|LIFETIME REAL WOMEN
+local-now/33789|LOCAL NOW
+logo-hd--east/32944|LOGO
+mega-tv/5581|MEGA TV|MEGA
+metv--network-hd/20357|METV|ME
+motor-trend-hd/12597|MOTORTREND
+mtv-usa-hd--eastern/4525|MTV
+mtv-2-east-hd/10276|MTV2|MTV 2
+mtv-live-hd/6081|MTV LIVE
+cmt-us--eastern-feed-hd/6344|CMT
+vh1-hd--eastern/6204|VH1|VH 1
+fuse-tv-hd--eastern/6221|FUSE|FUSE MUSIC
+revolt-tv-hd/11302|REVOLT
+axs-tv-usa-hd/20067|AXS TV|AXS|AXS TV NOW
+ovation-hd/8838|OVATION
+pop-hd--east/10370|POP TV|POP
+qvc-hd/6115|QVC|QVC 2
+shop-lc/36273|SHOP LC
+reelzchannel-hd/8836|REELZ|REELZ FAMUS
+retro-tv-hd/7255|RETRO TV|RETRO
+rfd-tv-hd/6980|RFD-TV|RFD
+tbn--trinity-broadcasting-network-hd--east/8467|TBN
+turner-classic-movies-usa-hd/7049|TCM|TURNER CLASSIC MOVIES
+victory-channel-hd/20348|THE VICTORY CHANNEL|VICTORY|THE VICTORY
+travel-us-hd--east/6150|TRAVEL CHANNEL|TRAVEL
+tv-one-hd/7082|TV ONE
+up-hd/7460|UPTV|UP
+start-tv/33006|START TV|START
+zee-tv-usa-hd/35318|ZEE TV|ZEE
+sony-movies-hd/33741|SONY MOVIE CHANNEL|SONY MOVIE
+tmc-hd--eastern/4352|THE MOVIE CHANNEL|THE MOVIE|TMC
+hdnet-movies-hd/18876|HDNET MOVIES|NET MOVIES
+cinemax--eastern-hd/3567|CINEMAX
+mgm-hd--east/7610|MGM+|MGM|EPIX
+fox-weather/37620|FOX WEATHER
+fox-business-hd/5600|FOX BUSINESS
+hln-hd/6994|HLN
+abc-news-live/36224|ABC NEWS LIVE|ABC NEWS|ABC NEWS 2|ABC NEWS INTERNATIONAL
+cbsn/32828|CBS NEWS 24/7|CBS NEWS|CBSN
+newsnation-hd--eastern-feed/5882|NEWSNATION|NEWS NATION|WGN AMERICA
+newsmax-tv-hd/16819|NEWSMAX
+one-america-news-network-hd/14994|ONE AMERICA NEWS|OAN|ONE AMERICAN NEWS
+necn-hd/7723|NECN|NBC NEW ENGLAND CABLE NEWS|NBC NEW ENGLAND CABLE NEWS NECN
+cheddar-news/33695|CHEDDAR NEWS|CHEDDAR|CHEDDAR BUSINESS
+cnbc-world/2664|CNBC WORLD
+c-span-hd/8832|C-SPAN|C SPAN|C SPAN 1
+c-span-2-hd/8833|C-SPAN2|C SPAN 2
+c-span-3-hd/8834|C-SPAN3|C SPAN 3
+bbc-news--north-america-hd/10294|BBC NEWS|BBC WORLD NEWS
+al-jazeera-english/7810|AL JAZEERA ENGLISH|AL JAZEERA
+euronews/2121|EURONEWS
+trt-world/35990|TRT WORLD
+rt--russia-today-international/17053|RT|RT NEWS
+cartoon-network-usa-hd--eastern/6917|CARTOON NETWORK|CARTOON
+adult-swim--east-hd/7336|ADULT SWIM
+boomerang-hd/16413|BOOMERANG
+disney-hd--eastern/6112|DISNEY CHANNEL|DISNEY
+disney-junior-usa-hd--east/10523|DISNEY JUNIOR|DISNEY JR
+disney-xd-usa-hd--eastern-feed/6236|DISNEY XD
+nickelodeon-usa--east-feed-hd/6342|NICKELODEON|NICK
+nick-jr-hd/11444|NICK JR.|NICK JR
+nicktoons-hd--east/11445|NICKTOONS|NICK TOONS
+teennick--eastern-hd/20031|TEENNICK|TEEN NICK
+pbs-kids-hd/33738|PBS KIDS
+baby-first-tv-hd/16414|BABYFIRST|BABY FIRST
+baby-tv/4443|BABYTV|BABY
+espn-news-hd/6246|ESPNEWS|ESPN NEWS
+nbc-sports-network-hd/4710|NBCSN|NBC SPORTS
+fox-deportes-hd/10502|FOX DEPORTES|FOX SPORTS DEPORTES
+fox-soccer-plus-hd/11551|FOX SOCCER PLUS|FOX SPORTS SOCCER
+bein-sport-usa-hd/10854|BEIN SPORTS|BEIN
+tudn-hd/11146|TUDN|TUDN ZONA
+gol-tv-usa-hd/12608|GOLTV|GOL
+the-tennis-channel-hd/7051|TENNIS CHANNEL|TENNIS
+willow-cricket-hd/6444|WILLOW|WILLOW CRICKET
+fight-network-usa-hd/16160|FIGHT NETWORK|FIGHT
+mlb-network-strike-zone-hd/10321|MLB STRIKE ZONE
+stadium-hd/31947|STADIUM
+fubo-sports/35601|FUBO SPORTS
+the-cowboy-channel-hd/11449|THE COWBOY CHANNEL|COWBOY
+outdoor-channel-us-hd/4638|OUTDOOR CHANNEL|OUTDOOR
+outside-television-hd/10877|OUTSIDE TV|OUTSIDE
+pursuit-channel-hd/10924|PURSUIT CHANNEL|PURSUIT
+sportsman-channel-hd/7571|SPORTSMAN CHANNEL|SPORTSMAN
+wfn-world-fishing-network-hd/6307|WORLD FISHING NETWORK|WORLD FISHING
+tvg--television-games-network-hd/16422|FANDUEL TV|FANDUEL
+hbo-2--eastern-feed-hd/6313|HBO 2|HBO2|HBO HITS
+hbo-comedy-hd--east/7105|HBO COMEDY
+hbo-signature-hbo-3--eastern-hd/7099|HBO SIGNATURE|HBO DRAMA
+hbo-zone-hd--east/7102|HBO ZONE|HBO MOVIES
+5-star-max-hd--eastern/7093|5 STARMAX|5STARMAX|CINEMAX CLASSICS
+moremax--eastern-hd/7097|MOREMAX|CINEMAX HITS
+actionmax--eastern-hd/7094|ACTION MAX|ACTIONMAX|CINEMAX ACTION
+thrillermax--east-hd/7100|THRILLERMAX
+showtime-2-hd--eastern/7111|SHOWTIME 2|SHO 2
+showtime-showcase-hd--east/7106|SHOWTIME SHOWCASE
+showtime-women-hd--eastern/7112|SHOWTIME WOMEN
+showtime-extreme-hd--eastern/7107|SHOWTIME EXTREME
+showtime-family-zone-hd--eastern/7108|SHOWTIME FAMILY ZONE|SHOWTIME FAMILY
+showtime-next-hd--eastern/7109|SHOWTIME NEXT
+starz-cinema-hd--eastern/7087|STARZ CINEMA
+starz-comedy-hd--eastern/7088|STARZ COMEDY
+starz-edge-hd--eastern/7089|STARZ EDGE
+starz-in-black-hd--eastern/7090|STARZ IN BLACK
+starz-kids--family-hd--eastern/7091|STARZ KIDS & FAMILY|STARZ KIDS
+starz-encore-hd--eastern/6083|STARZ ENCORE|ENCORE
+starz-encore-action-hd--eastern/10812|STARZ ENCORE ACTION|ENCORE ACTION
+starz-encore-black-hd--eastern/10814|STARZ ENCORE BLACK|ENCORE BLACK
+starz-encore-family-hd--eastern/11441|STARZ ENCORE FAMILY|ENCORE FAMILY
+starz-encore-suspense-hd--eastern/11437|STARZ ENCORE SUSPENSE|ENCORE SUSPENSE
+starz-encore-classic-hd--eastern/11435|STARZ ENCORE CLASSIC|ENCORE CLASSIC
+mgm-hits-hd--east/11615|MGM+ HITS|EPIX HITS
+mgm-marquee-hd/11616|MGM+ MARQUEE|EPIX 2
+mgm-drive-in-hd/33934|MGM+ DRIVE IN|EPIX DRIVE IN
+crime--investigation-network-usa-hd/6216|CRIME + INVESTIGATION
+sony-movies-hd/33741|SONY MOVIES
+screenpix/34659|SCREENPIX
+screenpix-action/34660|SCREENPIX ACTION
+screenpix-voices/34662|SCREENPIX VOICES
+movies/11047|MOVIES!
+lx-network/35023|LX NETWORK|LX
+marquee-sports-network-hd/34881|MARQUEE SPORTS NETWORK
+altitude-sports--denver-hd/7542|ALTITUDE|ALTITUDE SPORTS
+monumental-sports-network-hd/6411|MONUMENTAL SPORTS NETWORK|NBC SPORTS WASHINGTON
+msg-madison-square-gardens-hd/4695|MSG
+msg-2-hd/31491|MSG 2
+msg-plus-hd/4792|MSG PLUS|MSG SPORTSNET
+nbc-sports-bay-area-hd/6305|NBC SPORTS BAY AREA
+nbc-sports-boston-hd/4534|NBC SPORTS BOSTON
+nbc-sports-california-hd/6410|NBC SPORTS CALIFORNIA
+nbc-sports-chicago-hd/6409|NBC SPORTS CHICAGO
+sny-sportsnet-new-york-hd/4713|SNY|SPORTSNET NEW YORK
+yes-network-hd/4696|YES NETWORK|YES
+spectrum-sportsnet-hd/11291|SPECTRUM SPORTSNET
+spectrum-sportsnet-la-hd/13097|SPECTRUM SPORTSNET LA
+sportsnet-pittsburgh-hd/4519|SPORTSNET PITTSBURGH|AT&T SPORTSNET PITTSBURGH
+espn-deportes-hd/10347|ESPN DEPORTES
+bally-sports-detroit-hd/4514|FANDUEL SPORTS DETROIT|FANDUEL SPORTS NETWORK DETROIT|BALLY SPORTS DETROIT
+bally-sports-florida-hd/4516|FANDUEL SPORTS FLORIDA|FANDUEL SPORTS NETWORK FLORIDA|BALLY SPORTS FLORIDA
+bally-sports-indiana-hd/5697|FANDUEL SPORTS INDIANA|FANDUEL SPORTS NETWORK INDIANA|BALLY SPORTS INDIANA
+bally-sports-midwest--kansas-city-hd/7280|FANDUEL SPORTS KANSAS CITY|FANDUEL SPORTS NETWORK KANSAS CITY|BALLY SPORTS KANSAS CITY
+bally-sports-midwest-hd/11394|FANDUEL SPORTS MIDWEST|FANDUEL SPORTS NETWORK MIDWEST|BALLY SPORTS MIDWEST
+bally-sports-new-orleans-hd/12559|FANDUEL SPORTS NEW ORLEANS|BALLY SPORTS NEW ORLEANS
+bally-sports-north-hd/4517|FANDUEL SPORTS NORTH|FANDUEL SPORTS NETWORK NORTH|BALLY SPORTS NORTH
+bally-sports-ohio-hd/4518|FANDUEL SPORTS OHIO|FANDUEL SPORTS NETWORK OHIO|BALLY SPORTS OHIO
+bally-sports-oklahoma-hd/11520|FANDUEL SPORTS OKLAHOMA|FANDUEL SPORTS NETWORK OKLAHOMA|BALLY SPORTS OKLAHOMA
+bally-sports-san-diego-hd/10273|FANDUEL SPORTS SAN DIEGO|FANDUEL SPORTS NETWORK SAN DIEGO|BALLY SPORTS SAN DIEGO
+bally-sports-socal-hd/5704|FANDUEL SPORTS SOCAL|FANDUEL SPORTS NETWORK SOCAL|BALLY SPORTS SOCAL
+bally-sports-south-hd/4520|FANDUEL SPORTS SOUTH|FANDUEL SPORTS NETWORK SOUTH|BALLY SPORTS SOUTH
+bally-sports-sun-hd/4817|FANDUEL SPORTS SUN|FANDUEL SPORTS NETWORK SUN|BALLY SPORTS SUN
+abc-kaal-austin-mn-hd/7869|#KAAL
+fox-kaas-tv-salina-ks-hd/8170|#KAAS
+fox-kabb-san-antonio-tx-hd/9767|#KABB
+abc-kabc-los-angeles-ca-hd/4552|#KABC
+abc-kaby-aberdeen-sd-hd/6650|#KABY
+pbs-kacv-amarillo-tx-hd/17164|#KACV
+fox-kadn-lafayette-la-hd/8059|#KADN
+abc-kaef-eureka-ca-hd/17104|#KAEF
+pbs-kaet-phoenix-az-hd/6330|#KAET
+pbs-kaft-fayetteville-ar-hd/8076|#KAFT
+nbc-kags-bryan-tx-hd/11425|#KAGS
+pbs-kaid-boise-id-hd/9540|#KAID
+fox-kaii-wailuku-hi/5014|#KAII
+abc-kait-jonesboro-ar-hd/7873|#KAIT
+abc-kake-wichita-ks-hd/5753|#KAKE
+nbc-kalb-alexandria-la-hd/32331|#KALB
+abc-kamc-lubbock-tx-hd/6146|#KAMC
+nbc-kamr-amarillo-tx-hd/6261|#KAMR
+pbs-kamu-college-station-tx-hd/11422|#KAMU
+abc-kapp-yakima-wa-hd/7984|#KAPP
+fox-kard-monroe-la-hd/7899|#KARD
+nbc-kare-minneapolis-mn-hd/4774|#KARE
+nbc-kark-little-rock-ar-hd/6262|#KARK
+telemundo-kasa-albuquerque-nm-hd/6103|#KASA
+cw-kasn-little-rock-ar-hd/9282|#KASN
+cw-kasw-phoenix-az-hd/6329|#KASW
+abc-katc-lafayette-la-hd/5779|#KATC
+nbc-kath-juneau-ak-hd/33305|#KATH
+abc-katn-fairbanks-ak-hd/6641|#KATN
+abc-katu-portland-or-hd/3727|#KATU
+abc-katv-little-rock-ar-hd/5745|#KATV
+cbs-kauz-wichita-falls-tx-hd/4726|#KAUZ
+abc-kavu-victoria-tx-hd/6642|#KAVU
+pbs-kawb-brainerd-mn-hd/10020|#KAWB
+pbs-kawe-bemidji-mn-hd/8559|#KAWE
+fox-kayu-spokane-wa-hd/3910|#KAYU
+independent-kazt-tv-prescott-az/1183|#KAZT
+cbs-kbak-bakersfield-ca-hd/7565|#KBAK
+fox-kbfx-bakersfield-ca-hd/7564|#KBFX
+nbc-kbgf-great-falls-mt-hd/7000|#KBGF
+pbs-kbgs-billings-mt/13160|#KBGS
+pbs-kbhe-rapid-city-sd-hd/6583|#KBHE
+cbs-kbim-roswell-nm-hd/6923|#KBIM
+pbs-kbin-council-bluffs-ia-hd/10180|#KBIN
+nbc-kbjr-duluth-mn-hd/6263|#KBJR
+telemundo-kblr-las-vegas-nv-hd/8210|#KBLR
+pbs-kbme-bismarck-nd-hd/8336|#KBME
+abc-kbmt-beaumont-tx-hd/6643|#KBMT
+abc-kbmy-bismarck-nd-hd/8335|#KBMY
+cbs-kbnz-bend-or-hd/8224|#KBNZ
+cbs-kboi-boise-id-hd/10383|#KBOI
+fox-kbrr-thief-river-falls-nd-hd/19270|#KBRR
+cbs-kbsd-dodge-city-ks-hd/8158|#KBSD
+cbs-kbsh-hays-ks-hd/8165|#KBSH
+fox-kbsi-cape-girardeau-mo-hd/6153|#KBSI
+cbs-kbsl-goodland-ks/1587|#KBSL
+pbs-kbtc-tacoma-wa-hd/19149|#KBTC
+cbs-kbtx-bryan-tx-hd/11424|#KBTX
+fox-kbvu-eureka-ca-hd/7008|#KBVU
+pbs-kbyu-provo-ut-hd/4464|#KBYU
+cbs-kbzk-bozeman-mt-hd/8919|#KBZK
+abc-kcau-sioux-city-ia-hd/4648|#KCAU
+cw-kcba-salinas-ca-hd/13480|#KCBA
+nbc-kcbd-lubbock-tx-hd/6148|#KCBD
+cbs-kcbs-los-angeles-ca-hd/4554|#KCBS
+cbs-kcby-coos-bay-or-hd/19942|#KCBY
+cbs-kcci-des-moines-ia-hd/6377|#KCCI
+cbs-kcco-alexandria-mn-hd/8566|#KCCO
+cbs-kccw-walker-mn-hd/8565|#KCCW
+pbs-kcdt-coeur-dalene-id-hd/32097|#KCDT
+nbc-kcen-temple-tx-hd/5849|#KCEN
+nbc-kcfw-kalispell-mt-hd/8923|#KCFW
+pbs-kcge-dt-crookston-mn-hd/8541|#KCGE
+fox-kcit-amarillo-tx-hd/17133|#KCIT
+pbs-kcka-centralia-wa/12659|#KCKA
+cbs-kclo-sioux-falls-sd-hd/6673|#KCLO
+cbs-kcnc-denver-co-hd/6674|#KCNC
+pbs-kcos-el-paso-tx-hd/5202|#KCOS
+telemundo-kcoy-santa-maria-ca-hd/6675|#KCOY
+fox-kcpq-tacoma-wa-hd--canada/2832|#KCPQ
+pbs-kcpt-kansas-city-mo-hd/4844|#KCPT
+nbc-kcra-sacramento-ca-hd/6260|#KCRA
+abc-kcrg-cedar-rapids-ia-hd/5761|#KCRG
+pbs-kcsd-sioux-falls-sd-hd/20222|#KCSD
+telemundo-kcso-sacramento-ca-hd/9308|#KCSO
+pbs-kcts-seattle-wa-hd/10686|#KCTS
+cbs-kctv-kansas-city-mo-hd/6676|#KCTV
+fox-kcvu-chico-ca-hd/9010|#KCVU
+pbs-kcwc-lander-wy-hd/7450|#KCWC
+cw-kcwe-kansas-city-mo-hd/7269|#KCWE
+cw-kcwi-des-moines-ia/4207|#KCWI
+cw-kcwk-walla-walla-wa/3828|#KCWK
+cw-kcwo-midland-tx/33717|#KCWO
+cw-kcwq-palm-springs-ca-hd/6890|#KCWQ
+nbc-kcwy-casper-wy-hd/6264|#KCWY
+fox-kcyu-tri-cities-wa-hd/7986|#KCYU
+cw-kdaf-dallas-tx-hd/7467|#KDAF
+cbs-kdbc-el-paso-tx-hd/5196|#KDBC
+pbs-kdck-dodge-city-ks/8153|#KDCK
+telemundo-kden-longmont-co/5862|#KDEN
+fox-kdfw-dallas-tx-hd/5412|#KDFW
+fox-kdfx-palm-springs-ca-hd/4935|#KDFX
+pbs-kdin-des-moines-ia-hd/6386|#KDIN
+cbs-kdka-pittsburgh-pa-hd/3712|#KDKA
+abc-kdkf-klamath-falls-or-hd/7964|#KDKF
+cw-kdlh-duluth-mn-hd/20013|#KDLH
+cbs-kdlo-florence-sd-hd/7932|#KDLO
+nbc-kdlt-sioux-falls-sd-hd/6265|#KDLT
+nbc-kdlv-mitchell-sd/5101|#KDLV
+ion-kdmd-anchorage-ak-hd/9450|#KDMD
+abc-kdnl-st-louis-mo-hd/5726|#KDNL
+abc-kdrv-medford--klamath-falls-or-hd/5806|#KDRV
+pbs-kdsd-aberdeen-sd-hd/8360|#KDSD
+pbs-kdse-dickinson-nd-hd/8545|#KDSE
+fox-kdsm-des-moines-ia-hd/6400|#KDSM
+fox-kdvr-denver-co-hd/6401|#KDVR
+cw-keca-eureka-ca/11371|#KECA
+nbc-keci-missoula-mt-hd/8924|#KECI
+fox-kecy-yuma-az-hd/6403|#KECY
+pbs-kedt-corpus-christi-tx-hd/4751|#KEDT
+pbs-north-coast-keet-eureka-ca-hd/19943|#KEET
+telemundo-kejt-salt-lake-city-ut-hd/8814|#KEJT
+cbs-kelo-sioux-falls-sd-hd/6707|#KELO
+pbs-kemv-jamestown-ar-hd/32346|#KEMV
+cbs-kens-san-antonio-tx-hd/4887|#KENS
+nbc-kenv-elko-nv-hd/5141|#KENV
+pbs-kenw-hd-portales-nm/6924|#KENW
+pbs-kepb-eugene-or-hd/19926|#KEPB
+cbs-kepr-tri-cities-wa-hd/6555|#KEPR
+fox-keqi-dededo-guam/5017|#KEQI
+pbs-kera-dallas-tx-hd/6925|#KERA
+abc-kero-bakersfield-ca-hd/5781|#KERO
+pbs-kesd-south-dakota-hd/6654|#KESD
+abc-kesq-palm-springs-ca-hd/4933|#KESQ
+pbs-ket-lexington-ky-hd/5222|#KET
+pbs-keta-oklahoma-city-ok-hd/8200|#KETA
+pbs-ketc-st-louis-mo-hd/6607|#KETC
+pbs-ketg-arkansas-hd/16833|#KETG
+nbc-ketk-east-texas-tx-hd/6266|#KETK
+pbs-kets-arkansas-hd/9305|#KETS
+abc-ketv-omaha-ne-hd/4739|#KETV
+pbs-ketz-el-dorado-ar-hd/32335|#KETZ
+fox-kevn-rapid-city-sd-hd/6672|#KEVN
+cbs-keyc-mankato-mn-hd/6556|#KEYC
+cbs-keye-austin-tx-hd/4831|#KEYE
+abc-keyt-santa-barbara-ca-hd/6647|#KEYT
+telemundo-keyu-amarillo-tx-hd/17167|#KEYU
+abc-kezi-eugene-or-hd/5776|#KEZI
+abc-kfbb-great-falls-mt-hd/8927|#KFBB
+fox-kfct-fort-collins-co-hd/7556|#KFCT
+cbs-kfda-amarillo-tx-hd/6557|#KFDA
+cbs-kfdm-beaumont-tx-hd/4748|#KFDM
+nbc-kfdx-wichita-falls-tx-hd/6267|#KFDX
+fox-kffx-yakima-wa-hd/7973|#KFFX
+fox-kfjx-pittsburg-ks-hd/8138|#KFJX
+cbs-kfmb-san-diego-ca-hd/5836|#KFMB
+pbs-kfme-fargo-nd-hd/6456|#KFME
+fox-kfnb-casper-wy-hd/9917|#KFNB
+fox-kfne-riverton-wy-hd/7558|#KFNE
+fox-kfnr-rawlins-wy-hd/7557|#KFNR
+nbc-kfor-oklahoma-city-ok-hd/6268|#KFOR
+fox-kfox-el-paso-tx-hd/13535|#KFOX
+ion-kfpx-des-moines-ia-hd/8567|#KFPX
+fox-kfqx-grand-junction-co/1986|#KFQX
+cw-kfre-fresno-ca-hd/7002|#KFRE
+cbs-kfsm-ft-smith-ar-hd/8079|#KFSM
+abc-kfsn-fresno-ca-hd/5744|#KFSN
+fox-kfta-fayetteville-ar-hd/6407|#KFTA
+fox-kftc-minneapolis-ma/1359|#KFTC
+pbs-kfts-klamath-falls-or-hd/10329|#KFTS
+cbs-kfvs-cape-girardeau-mo-hd/6152|#KFVS
+fox-kfxk-longview-tx-hd/7277|#KFXK
+fox-kfxl-lincoln-ne-hd/7273|#KFXL
+fox-kfxo-bend-or-hd/7274|#KFXO
+nbc-kfyr-bismarck-nd-hd/8334|#KFYR
+cbs-kgan-cedar-rapids-ia-hd/19338|#KGAN
+cw-kgcw-quad-cities-ia-hd/4495|#KGCW
+nbc-kget-bakersfield-ca-hd/7562|#KGET
+pbs-kgfe-grand-forks-nd-hd/19273|#KGFE
+cbs-kgin-grand-island-ne-hd/7685|#KGIN
+telemundo-kgla-new-orleans-la-hd/17256|#KGLA
+cbs-kgmb-honolulu-hi-hd/7673|#KGMB
+cbs-kgmd-hilo-hi/4969|#KGMD
+cbs-kgmv-wailuku-hi/4968|#KGMV
+nbc-kgns-laredo-tx-hd/9482|#KGNS
+abc-kgo-san-francisco-ca-hd/5716|#KGO
+cbs-kgpe-fresno-ca-hd/9361|#KGPE
+ion-kgpx-spokane-wa-hd/18813|#KGPX
+pbs-guam-kgtf-agana-gu/25627|#KGTF
+abc-kgtv-san-diego-ca-hd/5729|#KGTV
+abc-kgun-tucson-az-hd/5754|#KGUN
+nbc-kgw-portland-or-hd/3729|#KGW
+cbs-kgwc-casper-wy/4288|#KGWC
+cbs-kgwl-lander-wy-hd/7559|#KGWL
+cbs-kgwn-cheyenne-wy-hd/7546|#KGWN
+cbs-kgwr-rock-springs-wy-hd/8813|#KGWR
+fox-khaw-hilo-hi/5013|#KHAW
+abc-khbb-helena-mt-hd/8928|#KHBB
+nbc-khbc-hilo-hi/5103|#KHBC
+abc-khbs-ft-smith-ar-hd/5766|#KHBS
+pbs-khet-honolulu-hi-hd/5277|#KHET
+abc-khgi-kearney-ne-hd/7686|#KHGI
+pbs-khin-red-oak-ia-hd/10178|#KHIN
+fox-khmt-hardin-mt-hd/7276|#KHMT
+pbs-khne-hastings-ne-hd/10189|#KHNE
+nbc-khnl-honolulu-hi-hd/7674|#KHNL
+abc-khog-fayetteville-ar-hd/8093|#KHOG
+fox-khon-lihue-hi-hd/7670|#KHON
+cbs-khou-houston-tx-hd/7903|#KHOU
+nbc-khq-spokane-wa-hd/6270|#KHQ
+cbs-khqa-quincy-mo-hd/8016|#KHQA
+telemundo-khrr-tucson-az-hd/10103|#KHRR
+fox-khsd-lead-sd-hd/8332|#KHSD
+cbs-khsl-chico-ca-hd/13462|#KHSL
+abc-khvo-hilo-hi/26236|#KHVO
+cw-kiah-houston-tx-hd/7004|#KIAH
+fox-kidy-san-angelo-tx-hd/17157|#KIDY
+fox-kidz-abilene-tx/18678|#KIDZ
+nbc-kiem-eureka-ca-hd/6982|#KIEM
+abc-kifi-idaho-falls-id-hd/6648|#KIFI
+abc-kiii-corpus-christi-tx-hd/6649|#KIII
+pbs-kiin-iowa-city-ia-hd/4498|#KIIN
+fox-kiit-north-platte-ne-hd/10251|#KIIT
+cbs-kima-yakima-wa-hd/7985|#KIMA
+cbs-kimt-mason-city-ia-hd/7868|#KIMT
+nbc-king-seattle-wa-hd/2831|#KING
+cbs-kion-salinas-ca-hd/13482|#KION
+pbs-kipt-twin-falls-id-hd/10138|#KIPT
+cbs-kiro-seattle-wa-hd/2830|#KIRO
+pbs-kisu-pocatello-id-hd/10685|#KISU
+abc-kitv-honolulu-hl-hd/7672|#KITV
+abc-kivi-boise-id-hd/5774|#KIVI
+pbs-kixe-redding-ca-hd/11602|#KIXE
+abc-kjct-grand-junction-co-hd/9470|#KJCT
+cw-kjos-jonesboro-ar/1910|#KJOS
+pbs-kjre-ellendale-nd-hd/1912|#KJRE
+nbc-kjrh-tulsa-ok-hd/6271|#KJRH
+fox-kjrr-jamestown-nd-hd/8542|#KJRR
+fox-kjtl-wichita-falls-tx-hd/7481|#KJTL
+fox-kjtv-lubbock-tx-hd/6147|#KJTV
+abc-kjud-juneau-ak-hd/9471|#KJUD
+nbc-kjwy-jackson-wy/5104|#KJWY
+nbc-kkco-grand-junction-co-hd/6983|#KKCO
+telemundo-kkey-bakersfield-ca/2931|#KKEY
+fox-kkfx-santa-barbara-ca-hd/8098|#KKFX
+telemundo-kkjb-boise-id/8787|#KKJB
+ion-kkpx-san-francisco-ca-hd/10630|#KKPX
+telemundo-kktm-witchita-falls-tx/4725|#KKTM
+abc-kktq-cheyenne-wy-hd/9472|#KKTQ
+cbs-kktv-colorado-springs-co-hd/7995|#KKTV
+telemundo-kkyk-little-rock-ar/12466|#KKYK
+nbc-klaf-lafayette-la-hd/9927|#KLAF
+cbs-klas-las-vegas-nv-hd/6968|#KLAS
+abc-klax-alexandria-la-hd/9473|#KLAX
+cbs-klbk-lubbock-tx-hd/6145|#KLBK
+abc-klby-colby-ks/1584|#KLBY
+pbs-klcs-los-angeles-ca-hd/8751|#KLCS
+cw-klcw-lubbock-tx-hd/6158|#KLCW
+telemundo-klei-tv-kailua-kona-hi-hd/10049|#KLEI
+cbs-klew-lewiston-id-hd/6966|#KLEW
+cbs-klfy-lafayette-la-hd/6967|#KLFY
+fox-kljb-davenport-ia-hd/4490|#KLJB
+abc-klkn-lincoln-ne-hd/5489|#KLKN
+pbs-klne-lexington-ne-hd/10191|#KLNE
+pbs-klpa-alexandria-la-hd/5521|#KLPA
+pbs-klpb-lafayette-la-hd/5520|#KLPB
+univision-klra-little-rock-ar/3452|#KLRA
+pbs-klrn-san-antonio-tx-hd/4888|#KLRN
+fox-klrt-little-rock-ar-hd/9285|#KLRT
+pbs-klru-austin-tx-hd/4832|#KLRU
+fox-klsr-eugene-or-hd/19102|#KLSR
+cbs-klst-san-angelo-tx-hd/17155|#KLST
+pbs-kltl-lake-charles-la-hd/5523|#KLTL
+pbs-kltm-monroe-la-hd/5525|#KLTM
+pbs-klts-shreveport-la-hd/5524|#KLTS
+abc-kltv-tyler-tx-hd/9474|#KLTV
+pbs-klvx-las-vegas-nv-hd/8211|#KLVX
+fox-klwy-cheyenne-wy-hd/7547|#KLWY
+abc-kmau-wailuku-hi/30057|#KMAU
+nbc-kmay-bryan-tx/5055|#KMAY
+abc-kmbc-kansas-city-mo-hd/8877|#KMBC
+nbc-kmcb-coos-bay-or/5105|#KMCB
+abc-kmcy-minot-nd-hd/8318|#KMCY
+pbs-kmde-devils-lake-nd-hd/8544|#KMDE
+pbs-kmeb-wailuku-hi/13128|#KMEB
+abc-kmgh-denver-co-hd/5723|#KMGH
+abc-kmid-midland-tx-hd/7999|#KMID
+nbc-kmir-palm-springs-ca-hd/4934|#KMIR
+abc-kmiz-columbia-mo-hd/5786|#KMIZ
+fox-kmjt-ogden-ks/8160|#KMJT
+pbs-kmne-bassett-ne-hd/10193|#KMNE
+nbc-kmol-victoria-tx-hd/17151|#KMOL
+pbs-kmos-warrensburg-mo-hd/8882|#KMOS
+nbc-kmot-minot-nd-hd/8319|#KMOT
+cbs-kmov-st-louis-mo-hd/6619|#KMOV
+fox-kmph-fresno-ca-hd/9360|#KMPH
+fox-kmsb-tucson-az-hd/7637|#KMSB
+fox-kmsp-minneapolis-mn-hd/4776|#KMSP
+fox-kmss-shreveport-la-hd/7887|#KMSS
+nbc-kmtr-eugene-or-hd/19100|#KMTR
+cbs-kmtv-omaha-ne-hd/6620|#KMTV
+telemundo-kmuv-monterey-ca/12629|#KMUV
+cbs-kmvt-twin-falls-id-hd/10139|#KMVT
+fox-kmvu-medford-or-hd/7966|#KMVU
+pbs-kmxt-kodiak-ak/13237|#KMXT
+nbc-knaz-flagstaff-az/1177|#KNAZ
+nbc-knbc-los-angeles-ca-hd/4558|#KNBC
+nbc-knbn-rapid-city-sd-hd/6182|#KNBN
+cw-knct-killeen-tx-hd/17234|#KNCT
+nbc-kndo-tri-cities-wa-hd/8625|#KNDO
+nbc-kndu-tri-cities-wa-hd/7972|#KNDU
+abc-knep-scottsbluff-ne-hd/8608|#KNEP
+fox-knin-boise-id-hd/6286|#KNIN
+pbs-world-knmd-tv-santa-fe-nm/13143|#KNMD
+pbs-knme-albuquerque-nm-hd/13522|#KNME
+cbs-knoe-monroe-la-hd/6621|#KNOE
+nbc-knop-north-platte-ne-hd/9566|#KNOP
+pbs-knpb-reno-nv-hd/6232|#KNPB
+cbs-knpl-north-platte-ne-hd/16135|#KNPL
+fox-knpn-st-joseph-mo-hd/17190|#KNPN
+fox-knrr-pembina-nd/4293|#KNRR
+nbc-knsd-san-diego-ca-hd/6929|#KNSD
+telemundo-knso-fresno-ca-hd/16285|#KNSO
+nbc-kntv-san-francisco-ca-hd/6871|#KNTV
+cw-knva-austin-tx-hd/6287|#KNVA
+nbc-knvn-chico-ca-hd/6872|#KNVN
+nbc-knwa-ft-smith-ar-hd/6873|#KNWA
+abc-knxv-phoenix-az-hd/5721|#KNXV
+nbc-koaa-colorado-springs-co-hd/6874|#KOAA
+pbs-koab-bend-or-hd/8221|#KOAB
+pbs-koac-corvallis-or/1314|#KOAC
+cbs-koam-pittsburg-ks-hd/8143|#KOAM
+abc-koat-albuquerque-nm-hd/5739|#KOAT
+nbc-kob-albuquerque-nm-hd/5108|#KOB
+nbc-kobf-farmington-nm-hd/6875|#KOBF
+nbc-kobi-medford-or-hd/10330|#KOBI
+nbc-kobr-roswell-nm-hd/8008|#KOBR
+cw-kocb-oklahoma-city-ok-hd/6288|#KOCB
+pbs-socal1-koce-huntington-beach-ca-hd/13527|#KOCE
+abc-koco-oklahoma-city-ok-hd/5738|#KOCO
+abc-kode-joplin-mo-hd/8139|#KODE
+pbs-koed-tulsa-ok-hd/8197|#KOED
+pbs-koet-eufaula-ok-hd/8075|#KOET
+nbc-kogg-wailuku-hi/5113|#KOGG
+abc-kohd-bend-or-hd/8223|#KOHD
+cbs-koin-portland-or-hd/3728|#KOIN
+fox-kokh-oklahoma-city-ok-hd/8199|#KOKH
+cbs-kold-tucson-az-hd/7638|#KOLD
+cbs-koln-lincoln-ne-hd/4740|#KOLN
+abc-kolo-reno-nv-hd/5770|#KOLO
+cbs-kolr-springfield-mo-hd/8085|#KOLR
+abc-komo-seattle-wa-hd/2829|#KOMO
+nbc-komu-columbia-mo-hd/6877|#KOMU
+pbs-kood-bunker-hill-ks/1545|#KOOD
+pbs-kopb-portland-or-hd/19103|#KOPB
+ion-kopx-oklahoma-city-ok-hd/10275|#KOPX
+cbs-kosa-midland-tx-hd/8000|#KOSA
+abc-kota-rapid-city-sd-hd/5791|#KOTA
+nbc-koti-klamath-falls-or-hd/7965|#KOTI
+cbs-kotv-tulsa-ok-hd/8152|#KOTV
+cbs-kovr-sacramento-ca-hd/6298|#KOVR
+pbs-kozj-joplin-mo-hd/8140|#KOZJ
+pbs-kozk-springfield-mo-hd/16329|#KOZK
+cbs-kpax-missoula-mt-hd/6299|#KPAX
+pbs-kpbs-san-diego-ca-hd/6935|#KPBS
+basin-pbs-kpbt-tv-odessa-tx-hd/8003|#KPBT
+fox-kpej-midland-tx-hd/6159|#KPEJ
+cbs-kpho-phoenix-az-hd/6300|#KPHO
+cbs-kpic-roseburg-or/4967|#KPIC
+cbs-kpix-san-francisco-ca-hd/6321|#KPIX
+nbc-kplc-lake-charles-la-hd/6878|#KPLC
+cbs-kplo-reliance-pierre-sd/4977|#KPLO
+cw-kplr-st-louis-mo-hd/6289|#KPLR
+pbs-kpne-north-platte-ne-hd/10195|#KPNE
+nbc-kpnx-phoenix-az-hd/6318|#KPNX
+abc-kpob-poplar-bluff-mo/2718|#KPOB
+ion-kppx-phoenix-az-hd/7639|#KPPX
+nbc-kprc-houston-tx-hd/7902|#KPRC
+abc-kpry-pierre-sd-hd/6651|#KPRY
+pbs-kpsd-eagle-butte-sd/6590|#KPSD
+fox-kpth-sioux-city-ia-hd/4650|#KPTH
+fox-kptm-omaha-ne-hd/4741|#KPTM
+pbs-kansas-kpts-wichita-ks-hd/8130|#KPTS
+fox-kptv-portland-or-hd/3731|#KPTV
+pbs-kptw-casper-wy/13094|#KPTW
+nbc-kpvi-pocatello-id-hd/7555|#KPVI
+ion-kpxb-houston-tx-hd/7908|#KPXB
+ion-kpxc-denver-co-hd/14400|#KPXC
+ion-kpxd-dallas-tx-hd/7468|#KPXD
+ion-kpxe-kansas-city-mo-hd/8878|#KPXE
+ion-kpxg-salem-or-hd/6532|#KPXG
+cw-kpxj-shreveport-la-hd/6290|#KPXJ
+ion-kpxl-san-antonio-tx-hd/9766|#KPXL
+ion-kpxm-minneapolis-mn-hd/6533|#KPXM
+ion-kpxn-los-angeles-ca-hd/6530|#KPXN
+ion-kpxo-honolulu-hi-hd/6534|#KPXO
+ion-kpxr-dt-cedar-rapids-ia-hd/8235|#KPXR
+nbc-kqcd-dickinson-nd-hd/8046|#KQCD
+cw-kqcw-tulsa-ok-hd/6291|#KQCW
+fox-kqds-duluth-mn-hd/6744|#KQDS
+pbs-kqed-san-francisco-ca-hd/6879|#KQED
+pbs-plus-kqeh-san-jose-ca-hd/13485|#KQEH
+pbs-kqet-salinas-ca-hd/13487|#KQET
+fox-kqfx-columbia-mo-hd/8012|#KQFX
+pbs-kqin-davenport-ia-hd/10182|#KQIN
+telemundo-kqps-little-rock-ar/18497|#KQPS
+pbs-kqsd-lowry-sd/6591|#KQSD
+abc-kqtv-st-joseph-mo-hd/17187|#KQTV
+nbc-krbc-abilene-tx-hd/17135|#KRBC
+fox-krbk-osage-beach-mo-hd/10111|#KRBK
+pbs-krcb-cotati-ca-hd/6880|#KRCB
+cbs-krcg-jefferson-mo-hd/6301|#KRCG
+abc-krcr-redding-ca-hd/5782|#KRCR
+cw-krcw-portland-or-hd/6292|#KRCW
+abc-krdo-colorado-springs-co-hd/7996|#KRDO
+cbs-krem-spokane-wa-hd/6302|#KREM
+cbs-krex-tv-glenwood-springs-co/6303|#KREX
+cbs-krey-montrose-co/12388|#KREY
+cbs-krez-albuquerque-nm-hd/19179|#KREZ
+abc-krgv-weslaco-tx-hd/4688|#KRGV
+abc-krhd-bryan-tx-hd/11421|#KRHD
+nbc-krii-chisholm-mn/5116|#KRII
+pbs-krin-waterloo-ia-hd/10184|#KRIN
+nbc-kris-corpus-christi-tx-hd/4750|#KRIS
+fox-kriv-houston-tx-hd/6745|#KRIV
+pbs-krma-denver-co-hd/6881|#KRMA
+pbs-krmj-rocky-mountain-co-hd/19944|#KRMJ
+pbs-krmu-durango-co/13193|#KRMU
+pbs-krmz-steamboat-springs-co/13194|#KRMZ
+pbs-krne-merriman-ne-hd/10197|#KRNE
+nbc-krnv-reno-nv-hd/6230|#KRNV
+cbs-krqe-albuquerque-nm-hd/6102|#KRQE
+cbs-krtv-grand-falls-mt-hd/32119|#KRTV
+cw-krwb-tv-roswell-nm/29859|#KRWB
+abc-krwf-redwood-falls-mn-hd/6709|#KRWF
+pbs-krwg-las-cruces-nm-hd/6884|#KRWG
+fox-krxi-reno-nv-hd/6233|#KRXI
+nbc-ksan-san-angelo-tx-hd/17156|#KSAN
+fox-ksas-tv-wichita-ks-hd/6746|#KSAS
+abc-ksat-san-antonio-tx-hd/9764|#KSAT
+abc-ksaw-twin-falls-id-hd/10137|#KSAW
+abc-ksax-alexandria-mn-hd/10031|#KSAX
+fox-ksaz-phoenix-az-hd/6331|#KSAZ
+nbc-ksbw-monterey-ca-hd/13483|#KSBW
+nbc-ksby-santa-barbara-ca-hd/8097|#KSBY
+fox-kscc-corpus-christi-tx-hd/6613|#KSCC
+nbc-ksct-sitka-ak-hd/33327|#KSCT
+cw-kscw-wichita-ks-hd/1548|#KSCW
+nbc-ksdk-st-louis-mo-hd/6623|#KSDK
+abc-ksfy-sioux-falls-sd-hd/5771|#KSFY
+abc-ksgw-sheridan-wy-hd/7560|#KSGW
+nbc-kshb-kansas-city-mo-hd/6625|#KSHB
+pbs-ksin-sioux-city-ia-hd/4649|#KSIN
+telemundo-ksix-konoa-hi/34836|#KSIX
+cw-kskn-spokane-wa-hd/6294|#KSKN
+nbc-ksl-salt-lake-city-ut-hd/4462|#KSL
+cbs-ksla-shreveport-la-hd/7883|#KSLA
+pbs-ksmn-worthington-mn/1579|#KSMN
+pbs-ksmq-austin-mn-hd/6885|#KSMQ
+nbc-ksnb-hastings-ne-hd/6269|#KSNB
+nbc-ksnc-great-bend-ks-hd/8164|#KSNC
+nbc-ksnf-joplin-mo-hd/6626|#KSNF
+nbc-ksng-garden-city-ks-hd/17273|#KSNG
+nbc-ksnk-mccook-ne/1590|#KSNK
+nbc-ksnl-salina-ks-hd/8168|#KSNL
+nbc-ksnt-topeka-ks-hd/6627|#KSNT
+nbc-ksnv-las-vegas-nv-hd/17245|#KSNV
+nbc-ksnw-wichita-ks-hd/8134|#KSNW
+abc-kspr-springfield-mo-hd/8084|#KSPR
+pbs-ksps-spokane-wa-hd/8499|#KSPS
+ion-kspx-sacramento-modesto-ca-hd/6535|#KSPX
+pbs-ksre-minot-nd-hd/8317|#KSRE
+cbs-kstf-scottsbluff-ne-hd/18440|#KSTF
+abc-kstp-st-paul-mn-hd/4773|#KSTP
+telemundo-ksts-san-jose-ca-hd/6515|#KSTS
+fox-kstu-salt-lake-city-ut-hd/4465|#KSTU
+abc-ksvi-billings-mt-hd/8922|#KSVI
+fox-ksvt-twin-falls-id-hd/17282|#KSVT
+fox-kswb-san-diego-ca-hd/6749|#KSWB
+pbs-kswk-hd-brewster-ks/19206|#KSWK
+cbs-kswl-ld-lake-charles-la/32329|#KSWL
+abc-kswo-tv-lawton-ok-hd/4727|#KSWO
+cbs-kswt-yuma-az-hd/6304|#KSWT
+cw-ksxf-joplin-mo/14673|#KSXF
+pbs-ksys-medford-or-hd/10328|#KSYS
+cbs-ktab-abilene-tx-hd/17136|#KTAB
+nbc-ktal-shreveport-la-hd/6628|#KTAL
+telemundo-ktas-santa-barbara-ca/3457|#KTAS
+telemundo-ktaz-phoenix-az-hd/10094|#KTAZ
+fox-ktbc-austin-tx-hd/4827|#KTBC
+abc-ktbs-shreveport-la-hd/5757|#KTBS
+fox-ktby-anchorage-ak-hd/9446|#KTBY
+pbs-ktca-tv-tpt2-st-paul-mn-hd/8570|#KTCA
+pbs-ktci-tv-tptlife-st-paul-mn/6047|#KTCI
+nbc-ktcw-roseburg-or/5106|#KTCW
+telemundo-ktdo-el-paso-tx-hd/16309|#KTDO
+pbs-ktej-arkansas-hd/20001|#KTEJ
+telemundo-ktel-tv-carlsbad-nm/32106|#KTEL
+nbc-kten-ada-ok-hd/8044|#KTEN
+telemundo-ktes-abilene-tx/2352|#KTES
+nbc-ktft-twin-falls-id-hd/10136|#KTFT
+abc-ktgm-hagatna-guam/4939|#KTGM
+cbs-kthv-little-rock-ar-hd/8077|#KTHV
+pbs-ktin-fort-dodge-ia-hd/10186|#KTIN
+nbc-ktiv-sioux-city-ia-hd/4636|#KTIV
+abc-ktka-topeka-ks-hd/8148|#KTKA
+telemundo-ktlm-brownsville-tx-hd/16314|#KTLM
+telemundo-ktmd-houston-tx-hd/8798|#KTMD
+abc-ktmf-missoula-mt-hd/8926|#KTMF
+fox-ktmj-topeka-ks-hd/8147|#KTMJ
+telemundo-ktmw-salt-lake-city-ut-hd/9120|#KTMW
+pbs-ktne-alliance-ne-hd/10199|#KTNE
+cbs-ktnl-sitka-ak-hd/33323|#KTNL
+abc-ktnv-las-vegas-nv-hd/5740|#KTNV
+pbs-ktnw-tri-cities-wa-hd/7981|#KTNW
+ion-ktpx-tulsa-ok-hd/6536|#KTPX
+abc-ktre-lufkin-tx-hd/11005|#KTRE
+abc-ktrk-houston-tx-hd/5718|#KTRK
+ion-ktrv-boise-id-hd/10385|#KTRV
+pbs-ktsc-pueblo-co-hd/9549|#KTSC
+pbs-ktsd-pierre-sd-hd/8556|#KTSD
+nbc-ktsm-el-paso-tx-hd/13534|#KTSM
+nbc-kttc-rochester-mn-hd/7870|#KTTC
+mnt-kttu-tucson-az/2241|#KTTU
+fox-kttv-los-angeles-ca-hd/4556|#KTTV
+pbs-kttz-lubbock-tx-hd/6144|#KTTZ
+abc-ktul-tulsa-ok-hd/5748|#KTUL
+nbc-ktuu-anchorage-ak-hd/9443|#KTUU
+telemundo-ktuz-oklahoma-city-ok-hd/9353|#KTUZ
+nbc-ktvb-boise-id-hd/10384|#KTVB
+nbc-ktve-monroe-la-hd/7900|#KTVE
+nbc-ktvf-fairbanks-ak-hd/33312|#KTVF
+nbc-ktvh-helena-mt-hd/9199|#KTVH
+fox-ktvi-st-louis-mo-hd/6611|#KTVI
+cbs-ktvl-medford-or-hd/7963|#KTVL
+nbc-ktvm-butte-mt-hd/8925|#KTVM
+cbs-ktvn-reno-nv-hd/6229|#KTVN
+abc-ktvo-kirskville-mo-hd/18817|#KTVO
+cbs-ktvq-billings-mt-hd/7549|#KTVQ
+pbs-ktvr-la-grande-or/1316|#KTVR
+cbs-ktvt-fort-worth-tx-hd/7465|#KTVT
+fox-ktvu-san-francisco-ca-hd/6612|#KTVU
+abc-ktvx-salt-lake-city-ut-hd/4461|#KTVX
+nbc-ktvz-bend-or-hd/8222|#KTVZ
+abc-ktwo-casper-wy-hd/7543|#KTWO
+pbs-ktwu-topeka-ks-hd/8146|#KTWU
+fox-ktxl-sacramento-ca-hd/6272|#KTXL
+abc-ktxs-abilene-tx-hd/17142|#KTXS
+pbs-kuac-fairbanks-ak-hd/33314|#KUAC
+nbc-kuam-hagatna-guam/5123|#KUAM
+telemundo-kuan-san-diego-ca-hd/6950|#KUAN
+pbs-6-kuas-tucson-az-hd/19112|#KUAS
+pbs-6-kuat-tucson-az-hd/7635|#KUAT
+cbs-kubd-kodiak-alaska-hd/33303|#KUBD
+cw-kucw-ogden-ut-hd/4475|#KUCW
+pbs-kued-salt-lake-city-ut-hd/4463|#KUED
+pbs-kues-richfield-ut/26061|#KUES
+pbs-kuew-st-george-ut/26690|#KUEW
+pbs-kufm-missoula-mt-hd/19939|#KUFM
+pbs-kugf-great-falls-mt-hd/32118|#KUGF
+pbs-kuhm-tv-helena-mt/18622|#KUHM
+pbs-kuht-houston-tx-hd/5284|#KUHT
+pbs-kuid-moscow-id-hd/18812|#KUID
+pbs-kukl-kalispell-mt/13227|#KUKL
+nbc-kulr-billings-mt-hd/7548|#KULR
+telemundo-kulx-salt-lake-city-ut/18377|#KULX
+nbc-kumv-williston-nd-hd/8554|#KUMV
+telemundo-kuna-palm-desert-ca-hd/9148|#KUNA
+uni-kuns-seattle-wa-hd/19150|#KUNS
+pbs-kuon-lincoln-ne-hd/9570|#KUON
+abc-kupk-garden-city-ks-hd/8159|#KUPK
+nbc-kusa-denver-co-hd/8024|#KUSA
+pbs-kusd-vermillion-sd-hd/4637|#KUSD
+pbs-kusm-bozeman-mt-hd/9036|#KUSM
+univision-kutu-tulsa-ok-hd/17252|#KUTU
+cbs-kutv-salt-lake-city-ut-hd/4460|#KUTV
+cbs-kval-eugene-or-hd/19104|#KVAL
+ion-kvbc-fresno-ca/16141|#KVBC
+pbs-kvcr-hd-san-bernardino-ca/6973|#KVCR
+fox-kvct-victoria-tx-hd/6614|#KVCT
+cw-kvcw-las-vegas-nv-hd/17246|#KVCW
+telemundo-kvda-san-antonio-tx-hd/9352|#KVDA
+telemundo-kvea-los-angeles-ca-hd/6527|#KVEA
+nbc-kveo-brownsville-tx-hd/4686|#KVEO
+unimas-kver-indio-ca/2613|#KVER
+abc-kvew-tri-cities-wa-hd/7971|#KVEW
+fox-kvhp-lake-charles-la-hd/6615|#KVHP
+abc-kvia-el-paso-tx-hd/13533|#KVIA
+pbs-kvie-sacramento-ca-hd/6259|#KVIE
+abc-kvih-clovis-nm/4401|#KVIH
+abc-kvii-amarillo-tx-hd/17132|#KVII
+cbs-kviq-eureka-ca-hd/17102|#KVIQ
+nbc-kvly-fargo-nd-hd/7517|#KVLY
+nbc-kvoa-tucson-az-hd/7633|#KVOA
+pbs-kvpt-fresno-ca-hd/6972|#KVPT
+fox-kvrr-fargo-nd-hd/7516|#KVRR
+telemundo-kvtx-victoria-tx/17148|#KVTX
+abc-kvue-austin-tx-hd/7914|#KVUE
+ion-kvui-pocatello-id/27879|#KVUI
+fox-kvvu-las-vegas-nv-hd/6616|#KVVU
+nbc-kwab-newswest-9-big-spring-tx/5139|#KWAB
+cw-kwba-tucson-az-hd/7636|#KWBA
+cw-kwbl-lincoln-hastings-ne-hd/16136|#KWBL
+cw-kwbq-albuquerque-nm-hd/10010|#KWBQ
+cw-kwbt-tulsa-ok/1484|#KWBT
+cbs-kwch-wichita-ks-hd/8129|#KWCH
+pbs-kwcm-appleton-mn-hd/10283|#KWCM
+nbc-kwes-midland-tx-hd/6161|#KWES
+pbs-kwet-cheyenne-ok/1508|#KWET
+cw-kwgn-denver-co-hd/14403|#KWGN
+pbs-kwks-colby-ks/14894|#KWKS
+fox-kwkt-waco-tx-hd/6274|#KWKT
+cw-kwmk-bismarck-minot-nd-hd/9094|#KWMK
+abc-kwnb-hayes-center-ne/4955|#KWNB
+ion-kwpx-seattle-wa-hd/6538|#KWPX
+nbc-kwqc-quad-cities-ia-hd/4487|#KWQC
+pbs-kwse-williston-nd-hd/8553|#KWSE
+pbs-kwsu-wash-state-u-hd/6986|#KWSU
+cbs-kwtv-oklahoma-city-ok-hd/8198|#KWTV
+cbs-kwtx-waco-tx-hd/5848|#KWTX
+cw-kwub-yuma-az/1872|#KWUB
+nbc-kwwl-waterloo-ia-hd/8225|#KWWL
+abc-kwyb-butte-mt-hd/8930|#KWYB
+fox-kwyf-casper-wy-hd/35859|#KWYF
+pbs-kwyp-laramie-wy/13093|#KWYP
+nbc-kxan-austin-tx-hd/7913|#KXAN
+nbc-kxas-fort-worth-tx-hd/5415|#KXAS
+fox-kxfx-brownsville-tx/5389|#KXFX
+cbs-kxgn-hd-glendive-mt/19260|#KXGN
+cbs-kxii-sherman-tx-hd/8043|#KXII
+cbs-kxip-paris-tx/17159|#KXIP
+cbs-kxjb-fargo-nd-hd/33800|#KXJB
+cbs-kxlf-butte-mt-hd/8920|#KXLF
+cbs-kxlh-helena-mt-hd/8921|#KXLH
+fox-kxlt-rochester-mn-hd/6617|#KXLT
+abc-kxly-spokane-wa-hd/5332|#KXLY
+cw-kxma-dickinson-nd/18108|#KXMA
+cbs-kxmb-bismarck-nd-hd/8331|#KXMB
+cbs-kxmc-minot-nd-hd/8321|#KXMC
+cbs-kxmd-williston-nd-hd/8555|#KXMD
+pbs-kxne-norfolk-ne-hd/10201|#KXNE
+fox-kxof-laredo-tx-hd/6618|#KXOF
+fox-kxpi-hd-pocatello-id/8603|#KXPI
+fox-kxrm-colorado-springs-co-hd/7994|#KXRM
+telemundo-kxtq-lubbock-tx-hd/9344|#KXTQ
+cbs-kxts-victoria-tx-hd/17147|#KXTS
+cw-kxtu-colorado-springs-co-hd/19097|#KXTU
+abc-kxtv-sacramento-ca-hd/5724|#KXTV
+telemundo-kxtx-dallas-tx-hd/8765|#KXTX
+fox-kxva-abilene-tx-hd/17138|#KXVA
+abc-kxxv-waco-tx-hd/5763|#KXXV
+cw-kycw-springfield-mo-hd/16328|#KYCW
+cbs-kyes-anchorage-ak-hd/36560|#KYES
+pbs-kyin-mason-city-ia-hd/10187|#KYIN
+cbs-kyma-yuma-az/1813|#KYMA
+pbs-kyne-omaha-ne-hd/9571|#KYNE
+fox-kyou-ottumwa-ia-hd/18819|#KYOU
+nbc-kytv-springfield-mo-hd/8083|#KYTV
+cbs-kytx-tyler-tx-hd/11007|#KYTX
+abc-kyur-anchorage-ak-hd/9458|#KYUR
+nbc-kyus-miles-city-mt/5143|#KYUS
+cw-kyuu-boise-id-hd/10386|#KYUU
+pbs-kyve-yakima-wa-hd/7987|#KYVE
+cbs-kyw-philadelphia-pa-hd/8660|#KYW
+abc-kzco-denver-co-hd/18142|#KZCO
+pbs-kzsd-martin-sd/6593|#KZSD
+cbs-kztv-corpus-christi-tx-hd/7064|#KZTV
+abc-waay-huntsville-al-hd/5758|#WAAY
+abc-wabc-new-york-ny-hd/4553|#WABC
+pbs-wabe-atlanta-ga-hd/16242|#WABE
+abc-wabg-greenville-ms-hd/8809|#WABG
+cbs-wabi-bangor-me-hd/7061|#WABI
+pbs-wabw-albany-ga-hd/10864|#WABW
+fox-wach-columbia-sc-hd/4766|#WACH
+pbs-wacs-dawson-ga-hd/19974|#WACS
+cbs-wafb-baton-rouge-la-hd/7062|#WAFB
+nbc-waff-hunstville-al-hd/6724|#WAFF
+fox-waga-atlanta-ga-hd/6275|#WAGA
+cbs-wagm-presque-isle-me-hd/4728|#WAGM
+nbc-wagt-augusta-ga-hd/6683|#WAGT
+fox-wahu-charlottesville-va-hd/19180|#WAHU
+alabama-public-tv--pbs-hd-waiq-montgomery-al/5155|#WAIQ
+cbs-waka-montgomery-al-hd/6564|#WAKA
+fox-wala-mobile-al-hd/6276|#WALA
+nbc-walb-albany-ga-hd/6364|#WALB
+nbc-wand-decatur-il-hd/4585|#WAND
+cbs-wane-fort-wayne-in-hd/6565|#WANE
+abc-waow-wausau-wi-hd/5784|#WAOW
+abc-wapt-jackson-ms-hd/15053|#WAPT
+abc-wate-knoxville-tn-hd/5746|#WATE
+abc-watm-johnstown-pa-hd/7520|#WATM
+abc-watn-memphis-tn-hd/6382|#WATN
+nbc-wave-louisville-ky-hd/6725|#WAVE
+nbc-wavy-hampton-roads-va-hd/6365|#WAVY
+abc-wawv-terre-haute-in-hd/2012|#WAWV
+cw-wbae-alpena-mi/11619|#WBAE
+nbc-wbal-baltimore-md-hd/6366|#WBAL
+abc-wbay-green-bay-wi-hd/4897|#WBAY
+nbc-wbbh-fort-myers-fl-hd/4807|#WBBH
+abc-wbbj-jackson-tn-hd/5790|#WBBJ
+cbs-wbbm-chicago-il-hd/6566|#WBBM
+cw-wbcb-youngstown-oh-hd/32315|#WBCB
+cw-wbdt-dayton-oh-hd/7403|#WBDT
+fox-wbff-baltimore-md-hd/8646|#WBFF
+cw-wbfg-fargo-nd/1717|#WBFG
+mnt-wbfs-miami-fl/3375|#WBFS
+nbc-wbgh-binghamton-ny-hd/4743|#WBGH
+pbs-wbgu-bowling-green-oh-hd/4754|#WBGU
+alabama-public-tv--pbs-hd-wbiq-birmingham-al/5154|#WBIQ
+nbc-wbir-knoxville-tn-hd/6367|#WBIR
+cw-wbjo-kjbo-dup-st-joseph-mo-hd/17191|#WBJO
+cbs-wbkb-alpena-mi-hd/6567|#WBKB
+cw-wbki-salem-in-hd/8270|#WBKI
+abc-wbko-bowling-green-ky-hd/5792|#WBKO
+cw-wbkp-calumet-mi/4943|#WBKP
+abc-wbma-birmingham-al-hd/9758|#WBMA
+cw-wbmm-montgomery-al-hd/16299|#WBMM
+cw-wbmn-macon-ga/3789|#WBMN
+abc-wbnd-south-bend-in-hd/16330|#WBND
+cbs-wbng-binghamton-ny-hd/6568|#WBNG
+cbs-wbns-columbus-oh-hd/3686|#WBNS
+cbs-wboc-salisbury-md-hd/7523|#WBOC
+nbc-wboy-clarksburg-wv-hd/6368|#WBOY
+ion-wbpx-boston-ma-hd/6541|#WBPX
+pbs-wbra-roanoke-va-hd/6914|#WBRA
+fox-wbrc-birmingham-al-hd/7575|#WBRC
+nbc-wbre-wilkes-barre-pa-hd/6369|#WBRE
+cw-wbrl-baton-rouge-la-hd/8066|#WBRL
+abc-wbrz-baton-rouge-la-hd/5764|#WBRZ
+cw-wbsf-flint-mi-hd/9262|#WBSF
+cw-wbsk-albany-ga/1457|#WBSK
+cbs-wbtv-charlotte-nc-hd/3649|#WBTV
+cbs-wbtw-myrtle-beach-sc-hd/5228|#WBTW
+cw-wbu-utica-ny/3791|#WBU
+cw-wbui-decatur-il-hd/4589|#WBUI
+abc-wbup-ishpeming-mi-hd/19899|#WBUP
+cw-wbvc-traverse-city/1275|#WBVC
+cw-wbwd-greenville-ms/1497|#WBWD
+cw-wbxt-tallahassee-fl/1469|#WBXT
+cw-wbxx-knoxville-tn-hd/8466|#WBXX
+cbs-wbz-boston-ma-hd/3653|#WBZ
+nbc-wcau-philadelphia-pa-hd/6370|#WCAU
+cbs-wcav-charlottesville-va-hd/3645|#WCAV
+cbs-wcax-burlington-vt-hd/3660|#WCAX
+pbs-wcbb-augusta-me-hd/3639|#WCBB
+nbc-wcbd-charleston-sc-hd/6690|#WCBD
+cbs-wcbi-colombus-ms-hd/18786|#WCBI
+cbs-wcbs-new-york-ny-hd/4555|#WCBS
+cw-wccb-charlotte-nc-hd/3650|#WCCB
+cbs-wcco-minneapolis-mn-hd/4775|#WCCO
+cw-wcct-hartford-ct-hd/9651|#WCCT
+fox-wccu-champaign-il-hd/15143|#WCCU
+abc-wcdc-adams-ma/4945|#WCDC
+pbs-wces-augusta-ga-hd/16326|#WCES
+pbs-wcet-cincinnati-oh-hd/11114|#WCET
+pbs-wcfe-plattsburgh-ny-hd/9971|#WCFE
+abc-wchs-charleston-wv-hd/5751|#WCHS
+cbs-wcia-champaign-il-hd/4588|#WCIA
+alabama-public-tv--pbs-hd-wciq-mt-cheaha-al/5156|#WCIQ
+abc-wcjb-gainesville-fl-hd/5430|#WCJB
+nbc-wcmh-columbus-oh-hd/3685|#WCMH
+pbs-wcml-alpena-mi/1253|#WCML
+pbs-wcmu-mt-pleasant-mi/9304|#WCMU
+pbs-wcmv-cadillac-mi/1256|#WCMV
+pbs-wcmw-manistee-mi/1255|#WCMW
+pbs-wcmz-flint-mi-hd/32117|#WCMZ
+nbc-wcnc-charlotte-nc-hd/5257|#WCNC
+pbs-wcny-syracuse-ny-hd/15106|#WCNY
+fox-wcov-montgomery-al-hd/6573|#WCOV
+pbs-wcpb-salisbury-md-hd/19114|#WCPB
+abc-wcpo-cincinnati-oh-hd/3674|#WCPO
+ion-wcpx-chicago-il-hd/6542|#WCPX
+cbs-wcsc-charleston-sc-hd/7933|#WCSC
+nbc-wcsh-portland-me-hd/4760|#WCSH
+pbs-wcte-cookeville-tn-hd/19929|#WCTE
+abc-wcti-new-bern-nc-hd/5647|#WCTI
+cbs-wctv-tallahassee-fl-hd/8550|#WCTV
+abc-wcvb-boston-ma-hd/3661|#WCVB
+pbs-vpm-wcve-richmond-va-hd/8301|#WCVE
+cbs-wcvi-christianstead-vi/6168|#WCVI
+pbs-wcvn-covington-ky-hd/8277|#WCVN
+pbs-plus-wcvw-richmond-va-hd/10207|#WCVW
+cw-wcwf-green-bay-wi-hd/7493|#WCWF
+cw-wcwg-lexington-nc-hd/4801|#WCWG
+cw-wcwj-jacksonville-fl-hd/9257|#WCWJ
+cw-wcwn-albany-ny-hd/4693|#WCWN
+cw-wcww-south-bend-in-hd/9256|#WCWW
+nbc-wcyb-bristol-va-hd/6894|#WCYB
+fox-wdaf-kansas-city-mo-hd/4848|#WDAF
+nbc-wdam-laurel-ms-hd/6895|#WDAM
+abc-wday-fargo-nd-hd/7515|#WDAY
+abc-wdaz-devils-lake-nd-hd/7768|#WDAZ
+cw-wdbb-bessemer-al-hd/19357|#WDBB
+fox-wdbd-jackson-ms-hd/6574|#WDBD
+cbs-wdbj-roanoke-va-hd/3733|#WDBJ
+pbs-wdcq-flint-mi-hd/9043|#WDCQ
+cw-wdcw-district-of-columbia-hd/8181|#WDCW
+cbs-wdef-chattanooga-tn-hd/9896|#WDEF
+fox-wdfx-dothan-al-hd/6575|#WDFX
+abc-wdhn-dothan-al-hd/7165|#WDHN
+abc-wdio-duluth-mn-hd/5785|#WDIO
+alabama-public-tv--pbs-hd-wdiq-dozier-al/5157|#WDIQ
+nbc-wdiv-detroit-mi-hd/2816|#WDIV
+cbs-wdjt-milwaukee-wi-hd/5617|#WDJT
+fox-wdky-lexington-ky-hd/6576|#WDKY
+pbs-wdpb-seaford-de-hd/8745|#WDPB
+fox-wdrb-louisville-ky-hd/6577|#WDRB
+pbs-north-wdse-duluth-mn-hd/15824|#WDSE
+nbc-wdsu-new-orleans-la-hd/6896|#WDSU
+nbc-wdtn-dayton-oh-hd/7415|#WDTN
+cbs-wdtv-bridgeport-wv-hd/7030|#WDTV
+pbs-weao-akron-oh-hd/4737|#WEAO
+abc-wear-pensacola-fl-hd/5749|#WEAR
+nbc-weau-eau-claire-wi-hd/8248|#WEAU
+pbs-weba-allendale-sc-hd/10907|#WEBA
+cbs-wecp-panama-city-fl-hd/10879|#WECP
+nbc-wect-wilmington-nc-hd/4800|#WECT
+cw-wecx-eau-claire-wi/36587|#WECX
+connecticut-public-television-wedh-hartford-hd/7718|#WEDH
+connecticut-public-television-wedn-norwich-hd/10255|#WEDN
+pbs-wedq-tampa-fl/32548|#WEDQ
+pbs-wedu-tampa-fl-hd/6703|#WEDU
+connecticut-public-television-wedw-bridgeport-hd/7719|#WEDW
+connecticut-public-television-wedy-new-haven/2067|#WEDY
+nbc-week-bloomington-il-hd/4602|#WEEK
+abc-weht-evansville-in-hd/5765|#WEHT
+alabama-public-tv--pbs-hd-weiq-mobile-al/5158|#WEIQ
+pbs-weiu-charleston-il-hd/8323|#WEIU
+pbs-wekw-keene-nh-hd/3708|#WEKW
+fox-wemt-tri-cities-tnva-hd/6579|#WEMT
+pbs-wenh-durham-nh-hd/3656|#WENH
+abc-weny-elmira-ny-hd/7163|#WENY
+ion-wepx-greenville-nc-hd/8810|#WEPX
+nbc-wesh-daytona-beach-fl-hd/7022|#WESH
+pbs-weta-hd-washington-dc/8180|#WETA
+pbs-wetk-colchester-vt-hd/10144|#WETK
+nbc-wetm-elmira-ny-hd/7021|#WETM
+pbs-wetp-east-tennessee-public-television-hd/6909|#WETP
+fox-weux-eau-claire-wi-hd/19933|#WEUX
+cbs-wevv-evansville-in-hd/7032|#WEVV
+abc-wews-cleveland-oh-hd/3678|#WEWS
+abc-wfaa-dallas-tx-hd/5417|#WFAA
+fox-wfff-burlington-vt-hd/4528|#WFFF
+fox-wfft-fort-wayne-in-hd/6581|#WFFT
+nbc-wfie-evansville-in-hd/7019|#WFIE
+alabama-public-tv--pbs-hd-wfiq-florence-al/5159|#WFIQ
+nbc-wfla-tampa-bay-fl-hd/6699|#WFLA
+fox-wfld-chicago-il-hd/8583|#WFLD
+cw-wfli-chattanooga-tn-hd/6751|#WFLI
+fox-wflx-west-palm-beach-fl-hd/8257|#WFLX
+nbc-wfmj-youngstown-oh-hd/6700|#WFMJ
+cbs-wfmy-greensboro-nc-hd/4718|#WFMY
+cw-wfna-mobile-al-hd/7604|#WFNA
+cbs-wfor-miami-fl-hd/7033|#WFOR
+fox-wfox-jacksonville-fl-hd/16343|#WFOX
+pbs-wfpt-montgomery-md-hd/5543|#WFPT
+ion-wfpx-fayetteville-nc-hd/9517|#WFPX
+fox-wfqx-traverse-citycadillac-mi-hd/7060|#WFQX
+cbs-wfrv-green-bay-wi-hd/4898|#WFRV
+cbs-wfsb-hartford-ct-hd/7034|#WFSB
+pbs-wfsg-panama-city-fl-hd/7612|#WFSG
+pbs-wfsu-tallahassee-fl-hd/6713|#WFSU
+fox-wftc-minneapolis-mn-hd/33151|#WFTC
+abc-wfts-tampa-bay-fl-hd/5719|#WFTS
+abc-wftv-orlando-fl-hd/5725|#WFTV
+fox-wftx-cape-coral-fl-hd/4815|#WFTX
+fox-wfup-vanderbilt-gaylord-mi-hd/33794|#WFUP
+fox-wfvx-bangor-me-hd/7058|#WFVX
+pbs-wfwa-fort-wayne-in-hd/9486|#WFWA
+fox-wfxb-lumberton-nc-hd/7059|#WFXB
+fox-wfxg-augusta-ga-hd/6684|#WFXG
+fox-wfxi-morehead-nc-hd/5646|#WFXI
+fox-wfxl-albany-ga-hd/6371|#WFXL
+fox-wfxp-erie-pa-hd/6372|#WFXP
+nbc-wfxq-springfield-ma/11881|#WFXQ
+fox-wfxr-roanoke-va-hd/3738|#WFXR
+fox-wfxt-boston-ma-hd/3657|#WFXT
+fox-wfxv-utica-ny-hd/6374|#WFXV
+pbs-wfyi-indianapolis-in-hd/11361|#WFYI
+nbc-wgal-lancaster-pa-hd/6701|#WGAL
+nbc-wgba-green-bay-wi-hd/4899|#WGBA
+fox-wgbc-meridian-ms-hd/6375|#WGBC
+pbs-wgbh-boston-ma-hd/5897|#WGBH
+pbs-wgbx-boston-ma-hd/20197|#WGBX
+pbs-wgby-springfield-ma-hd/7241|#WGBY
+cbs-wgcl-atlanta-ga-hd/7035|#WGCL
+pbs-wgcu-southwest-florida-fl-hd/4810|#WGCU
+nbc-wgem-quincy-il-hd/8015|#WGEM
+cbs-wgfl-gainesville-fl-hd/7036|#WGFL
+abc-wggb-springfield-ma-hd/5767|#WGGB
+religious-programming-wggn-tv-sandusky-oh/10393|#WGGN
+fox-wghp-greensboro-nc-hd/4717|#WGHP
+alabama-public-tv--pbs-hd-wgiq-louisville-al/5160|#WGIQ
+fox-wgmb-baton-rouge-la-hd/8068|#WGMB
+cbs-wgme-portland-me-hd/7037|#WGME
+abc-wgno-new-orleans-la-hd/5737|#WGNO
+pbs-wgpt-oakland-md-hd/10684|#WGPT
+ion-wgpx-greensboro-nc-hd/9586|#WGPX
+nbc-wgrz-buffalo-ny-hd/3582|#WGRZ
+pbs-wgte-toledo-oh-hd/7446|#WGTE
+abc-wgtq-sault-ste-marie-mi-hd/32116|#WGTQ
+abc-wgtu-traverse-city-mi-hd/11454|#WGTU
+pbs-wgtv-atlanta-ga-hd/13591|#WGTV
+pbs-wgvk-kalamazoo-mi/16567|#WGVK
+pbs-wgvu-grand-rapids-mi-hd/9337|#WGVU
+cw-wgwb-greenville-nc/3792|#WGWB
+fox-wgxa-macon-ga-hd/8124|#WGXA
+pbs-wha-wisconsin-hd/4925|#WHA
+abc-wham-rochester-ny-hd/5261|#WHAM
+abc-whas-louisville-ky-hd/5741|#WHAS
+cbs-whbf-rock-island-il-hd/4488|#WHBF
+fox-whbq-memphis-tn-hd/7872|#WHBQ
+cw-whdf-huntsville-al-hd/9252|#WHDF
+nbc-whec-rochester-ny-hd/13762|#WHEC
+cbs-whio-dayton-oh-hd/8791|#WHIO
+alabama-public-tv--pbs-hd-whiq-huntsville-al/5161|#WHIQ
+nbc-whiz-zanesville-oh-hd/7416|#WHIZ
+pbs-whla-wisconsin-hd/4929|#WHLA
+cbs-whlt-laurel-ms-hd/19171|#WHLT
+pbs-whmc-conway-sc-hd/10908|#WHMC
+whme-south-bend-in/1605|#WHME
+fox-whns-greenville-sc-hd/7192|#WHNS
+cbs-whnt-huntsville-al-hd/6719|#WHNT
+nbc-who-des-moines-ia-hd/6388|#WHO
+cbs-whp-harrisburg-pa-hd/6720|#WHP
+fox-whpm-hattiesburg--ms/11645|#WHPM
+ion-whpx-new-london-ct-hd/8104|#WHPX
+pbs-whrm-wisconsin-hd/4927|#WHRM
+pbs-whro-norfolk-va-hd/8189|#WHRO
+abc-whsv-harrisonburg-va-hd/3745|#WHSV
+pbs-vpm-whtj-charlottesville-va-hd/10206|#WHTJ
+abc-whtm-harrisburg-pa-hd/5735|#WHTM
+pbs-whut-howard-university-hd/9378|#WHUT
+pbs-whwc-hd-menomonie-wi/4930|#WHWC
+pbs-whyy-wilmington-de-hd/8663|#WHYY
+cbs-wiat-birmingham-al-hd/6722|#WIAT
+cbs-wibw-topeka-ks-hd/6721|#WIBW
+abc-wicd-champaign-il-hd/7528|#WICD
+abc-wics-springfield-il-hd/4586|#WICS
+nbc-wicu-erie-pa-hd/6390|#WICU
+fox-wicz-binghamton-ny-hd/4744|#WICZ
+cbs-wifr-rockford-il-hd/6723|#WIFR
+ion-wifs-janesville-wi/7853|#WIFS
+alabama-public-tv--pbs-hd-wiiq-demopolis-al/5162|#WIIQ
+pbs-will-urbana-il-hd/4583|#WILL
+nbc-wilx-lansing-mi-hd/7162|#WILX
+cbs-wink-fort-myers-fl-hd/7655|#WINK
+ion-winp-pittsburgh-pa-hd/9939|#WINP
+ball-state-pbs-wipb-muncie-in-hd/19141|#WIPB
+ion-wipl-lewiston-me-hd/36819|#WIPL
+ion-wipx-indianapolis-ind-hd/19973|#WIPX
+abc-wirt-hibbing-mn/4946|#WIRT
+nbc-wis-columbia-sc-hd/4763|#WIS
+cw-wise-ft-wayne-in-hd/6392|#WISE
+cw-wish-indianapolis-in-hd/7678|#WISH
+abc-wisn-milwaukee-wi-hd/6857|#WISN
+pbs-witf-harrisburg-pa-hd/8743|#WITF
+fox-witi-milwaukee-wi-hd/6853|#WITI
+nbc-witn-greenville-nc-hd/6393|#WITN
+pbs-witv-charleston-sc-hd/10909|#WITV
+cbs-wivb-buffalo-ny-hd/3583|#WIVB
+abc-wivt-binghamton-ny-hd/4745|#WIVT
+cbs-wiye-parkersburg-wv-hd/17109|#WIYE
+nbc-wjac-johnstown-pa-hd/6394|#WJAC
+nbc-wjar-cranston-ri-hd/6396|#WJAR
+cbs-wjax-jacksonville-fl-hd/6358|#WJAX
+abc-wjbf-augusta-ga-hd/5772|#WJBF
+fox-wjbk-detroit-mi-hd/2815|#WJBK
+abc-wjcl-savannah-ga-hd/7371|#WJCL
+pbs-wjct-jacksonville-fl-hd/16344|#WJCT
+abc-wjet-erie-pa-hd/7372|#WJET
+nbc-wjfw-wausau-wi-hd/6398|#WJFW
+nbc-wjhg-panama-city-beach-fl-hd/6714|#WJHG
+cbs-wjhl-tri-cities-tnva-hd/6897|#WJHL
+fox-wjkt-jackson-tn-hd/18828|#WJKT
+abc-wjla-district-of-columbia-hd/3741|#WJLA
+wjmn-escanaba-mi/4993|#WJMN
+pbs-wjpm-florence-sc-hd/10910|#WJPM
+abc-wjrt-flint-mi-hd/5752|#WJRT
+pbs-wjsp-columbus-ga-hd/16300|#WJSP
+cbs-wjtv-jackson-ms-hd/6898|#WJTV
+fox-wjw-cleveland-oh-hd/3679|#WJW
+pbs-wjwj-lowcountry-sc-hd/10911|#WJWJ
+abc-wjxx-jacksonville-fl-hd/5713|#WJXX
+cbs-wjz-baltimore-md-hd/6899|#WJZ
+fox-wjzy-charlotte-nc-hd/4709|#WJZY
+telemundo-wkaq-san-juan-pr-hd/9349|#WKAQ
+pbs-wkar-east-lansing-mi-hd/16350|#WKAR
+pbs-wkas-ashland-ky/1934|#WKAS
+cbs-wkbn-youngstown-oh-hd/8522|#WKBN
+cbs-wkbt-la-crosse-wi-hd/6900|#WKBT
+abc-wkbw-buffalo-ny-hd/3581|#WKBW
+cw-wkcf-orlando-fl-hd/7584|#WKCF
+abc-wkef-dayton-oh-hd/8790|#WKEF
+pbs-wkgb-bowling-green-ky-hd/8281|#WKGB
+pbs-wkha-hazard-ky/1938|#WKHA
+pbs-wkle-lexington-richmond-ky-hd/8287|#WKLE
+pbs-wkma-madisonville-ky-hd/19042|#WKMA
+cbs-wkmg-orlando-fl-hd/6901|#WKMG
+pbs-encore-wkmj-lexington-ky-hd/7011|#WKMJ
+pbs-wkmr-morehead-ky/1942|#WKMR
+pbs-wkmu-murray-mayfield-ky-hd/19031|#WKMU
+pbs-wkno-memphis-tn-hd/5192|#WKNO
+pbs-wkoh-owensboro-henderson-ky-hd/19036|#WKOH
+ion-wkoi-richmond-in/3004|#WKOI
+pbs-wkon-owenton-ky-hd/19140|#WKON
+pbs-wkop-knoxville-tn-hd/8465|#WKOP
+abc-wkow-madison-wi-hd/5759|#WKOW
+pbs-wkpc-louisville-ky-hd/5211|#WKPC
+pbs-wkpd-paducah-ky-hd/17233|#WKPD
+pbs-wkpi-pikeville-ky-hd/32179|#WKPI
+cbs-wkrc-cincinnati-oh-hd/3675|#WKRC
+cbs-wkrg-mobile-al-hd/7601|#WKRG
+abc-wkrn-nashville-tn-hd/5731|#WKRN
+pbs-wkso-somerset-ky-hd/19358|#WKSO
+nbc-wktd-portsmouth-va/19455|#WKTD
+nbc-wktv-utica-ny-hd/7160|#WKTV
+nbc-wkyc-cleveland-oh-hd/3676|#WKYC
+cbs-wkyt-lexington-ky-hd/6241|#WKYT
+pbs-wkyu-bowling-green-ky-hd/8279|#WKYU
+pbs-wkzt-elizabethtown-ky-hd/19143|#WKZT
+pbs-wlae-new-orleans-la-hd/16324|#WLAE
+abc-wlaj-lansing-mi-hd/5769|#WLAJ
+fox-wlax-la-crosse-wi-hd/8004|#WLAX
+nbc-wlbt-jackson-ms-hd/7161|#WLBT
+nbc-wlbz-bangor-me-hd/3641|#WLBZ
+pbs-wled-littleton-nh/1026|#WLED
+pbs-wlef-wisconsin-hd/4928|#WLEF
+nbc-wlex-lexington-ky-hd/6242|#WLEX
+cbs-wlfi-lafayette-in-hd/11346|#WLFI
+cw-wlfl-raleigh-nc-hd/4821|#WLFL
+nbc-wlio-lima-oh-hd/7408|#WLIO
+pbs-wliw-long-island-ny-hd/19168|#WLIW
+pbs-wljt-lexington-tn-hd/18829|#WLJT
+cbs-wlky-louisville-ky-hd/8269|#WLKY
+cw-wlmt-memphis-tn-hd/7121|#WLMT
+abc-wlne-providence-ri-hd/5742|#WLNE
+cbs-wlns-lansing-mi-hd/19159|#WLNS
+abc-wlos-asheville-nc-hd/5732|#WLOS
+cw-wlov-tupelo-ms-hd/18787|#WLOV
+abc-wlox-biloxi-ms-hd/5788|#WLOX
+pbs-wlpb-baton-rouge-la-hd/5522|#WLPB
+ion-wlpx-charleston-wv-hd/7427|#WLPX
+abc-wlqp-lima-oh-hd/7449|#WLQP
+pbs-wlrn-miami-fl-hd/16256|#WLRN
+abc-wls-chicago-il-hd/5714|#WLS
+cbs-wltx-columbia-sc-hd/4764|#WLTX
+nbc-wltz-columbus-ga-hd/6491|#WLTZ
+nbc-wluc-upper-michigan-mi-hd/19898|#WLUC
+fox-wluk-green-bay-wi-hd/7494|#WLUK
+cw-wlvi-boston-ma-hd/7114|#WLVI
+pbs-wlvt-bethlehem-pa-hd/8664|#WLVT
+nbc-wlwt-cincinnati-oh-hd/3672|#WLWT
+pbs-wmab-ms-state-ms/1405|#WMAB
+pbs-wmae-booneville-ms-hd/33609|#WMAE
+pbs-wmah-biloxi-ms-hd/35430|#WMAH
+pbs-wmao-greenwood-ms/1339|#WMAO
+nbc-wmaq-chicago-il-hd/6492|#WMAQ
+abc-wmar-baltimore-md-hd/5727|#WMAR
+pbs-wmau-bude-ms/16339|#WMAU
+pbs-wmav-oxford-ms/1406|#WMAV
+pbs-wmaw-meridian-ms/1404|#WMAW
+cbs-wmaz-macon-ga-hd/8125|#WMAZ
+abc-wmbb-panama-city-fl-hd/5787|#WMBB
+cbs-wmbd-central-illinois-il-hd/4600|#WMBD
+nbc-wmbf-myrtle-beach-sc-hd/6493|#WMBF
+nbc-wmc-memphis-tn-hd/7871|#WMC
+cbs-wmdn-meridian-ms-hd/19174|#WMDN
+abc-wmdt-salisbury-md-hd/8659|#WMDT
+pbs-wmea-biddeford-me-hd/7771|#WMEA
+pbs-wmeb-orono-me-hd/7070|#WMEB
+pbs-wmec-macomb-il-hd/19131|#WMEC
+pbs-wmed-calais-me-hd/10696|#WMED
+pbs-wmem-presque-isle-me/1028|#WMEM
+nbc-wmgt-macon-ga-hd/6494|#WMGT
+pbs-wmht-schenectady-ny-hd/4694|#WMHT
+abc-wmow-grandon-wi/19442|#WMOW
+pbs-wmpb-baltimore-md-hd/7067|#WMPB
+pbs-wmpn-jackson-ms/1403|#WMPN
+pbs-wmpt-annapolis-md-hd/8183|#WMPT
+fox-wmsn-madison-wi-hd/9099|#WMSN
+pbs-wmsy-marion-va-hd/6915|#WMSY
+pbs-wmtj-fajardo-pr/14813|#WMTJ
+nbc-wmtv-madison-wi-hd/9104|#WMTV
+abc-wmtw-auburn-me-hd/3598|#WMTW
+pbs-wmum-macon-ga-hd/10134|#WMUM
+abc-wmur-manchester-nh-hd/3655|#WMUR
+pbs-wmvs-milwaukee-wi-hd/3169|#WMVS
+pbs-wmvt-milwaukee-wi-hd/6854|#WMVT
+cw-wmwb-south-bend-in-hd/1918|#WMWB
+fox-wnac-e-providence-ri-hd/7759|#WNAC
+nbc-wnbc-new-york-ny-hd/4559|#WNBC
+nbc-wnbw-dt-gainesville-fl-hd/8106|#WNBW
+abc-wncf-montgomery-al-hd/5773|#WNCF
+cbs-wncn-raleigh-durham-nc-hd/4701|#WNCN
+cbs-wnct-greenville-nc-hd/8339|#WNCT
+nbc-wndu-south-bend-in-hd/6495|#WNDU
+pbs-wned-buffalo-ny-hd/6855|#WNED
+pbs-wneh-greenwood-sc-hd/10912|#WNEH
+cbs-wnem-flint-mi-hd/9039|#WNEM
+pbs-wneo-alliance-oh-hd/8820|#WNEO
+abc-wnep-scranton-pa-hd/5743|#WNEP
+pbs-wnet-new-york-ny-hd/11335|#WNET
+telemundo-wneu-manchester-ma-hd/9350|#WNEU
+pbs-wngh-dalton-ga-hd/9880|#WNGH
+pbs-wnin-evansville-in-hd/7023|#WNIN
+pbs-wnit-south-bend-in-hd/7024|#WNIT
+nj-pbs-wnjb-new-brunswick-nj-hd/7025|#WNJB
+nj-pbs-wnjn-montclair-nj-hd/4796|#WNJN
+nj-pbs-wnjs-camden-nj-hd/7026|#WNJS
+nj-pbs-wnjt-trenton-nj-hd/7027|#WNJT
+telemundo-wnju-teterboro-nj-hd/7307|#WNJU
+nbc-wnky-bowling-green-ky-hd/8278|#WNKY
+cw-wnlo-buffalo-ny-hd/7172|#WNLO
+pbs-wnmu-marquette-mi-hd/19900|#WNMU
+cw-wnne-hanover-nh-hd/6496|#WNNE
+cw-wnol-new-orleans-la-hd/7173|#WNOL
+pbs-wnpb-morgantown-wv-hd/7492|#WNPB
+pbs-wnpi-watertown-ny/2823|#WNPI
+pbs-wnpt-nashville-tn-hd/7029|#WNPT
+ion-wnpx-cookeville-tn-hd/11589|#WNPX
+pbs-wnsc-rock-hill-sc-hd/10913|#WNSC
+pbs-wntv-greenville-sc-hd/10914|#WNTV
+fox-wntz-alexandria-la-hd/32333|#WNTZ
+cw-wnuv-baltimore-md-hd/8645|#WNUV
+pbs-wnvc-fairfax-va/14748|#WNVC
+nbc-wnwo-toledo-oh-hd/3683|#WNWO
+fox-wnyf-massena-ny-hd/5326|#WNYF
+nbc-wnyt-albany-ny-hd/3707|#WNYT
+fox-wnyw-new-york-ny-hd/4557|#WNYW
+nbc-woai-san-antonio-tx-hd/4871|#WOAI
+abc-woay-oak-hill-wv-hd/8293|#WOAY
+fox-wofl-orlando-fl-hd/7577|#WOFL
+fox-wogx-gainesville-fl-hd/8112|#WOGX
+abc-wohl-lima-oh-hd/4895|#WOHL
+abc-woi-des-moines-ia-hd/5755|#WOI
+cbs-woio-cleveland-oh-hd/3677|#WOIO
+fox-wolf-hazleton-pa-hd/7531|#WOLF
+abc-wolo-columbia-sc-hd/4765|#WOLO
+nbc-wood-grand-rapids-mi-hd/9339|#WOOD
+ion-wopx-orlando-fl-hd/7582|#WOPX
+abc-wora-mayaguez-puerto-rico/14789|#WORA
+pbs-wosu-central-ohio-hd/3687|#WOSU
+abc-wotv-battle-creek-mi-hd/5734|#WOTV
+pbs-woub-athens-oh-hd/4732|#WOUB
+pbs-wouc-cambridge-oh-hd/18851|#WOUC
+fox-wova-parkersburg-wv-hd/17110|#WOVA
+cbs-wowk-huntington-wv-hd/7422|#WOWK
+nbc-wowt-omaha-ne-hd/4738|#WOWT
+abc-wpbf-west-palm-beach-fl-hd/5733|#WPBF
+nbc-wpbn-traverse-city-mi-hd/11453|#WPBN
+pbs-wpbo-portsmouth-oh-hd/7426|#WPBO
+pbs-wpbs-watertown-ny-hd/5324|#WPBS
+pbs-wpbt-miami-fl-hd/7511|#WPBT
+abc-wpde-lumberton-nc-hd/6380|#WPDE
+cbs-wpec-west-palm-beach-fl-hd/8256|#WPEC
+fox-wpfo-portland-me-hd/3596|#WPFO
+fox-wpgh-pittsburgh-pa-hd/6716|#WPGH
+fox-wpgx-panama-city-fl-hd/6715|#WPGX
+abc-wplg-miami-fl-hd/5722|#WPLG
+nbc-wpmi-mobile-al-hd/7602|#WPMI
+fox-wpmt-harrisburg-pa-hd/6717|#WPMT
+pbs-wpne-wisconsin-hd/4926|#WPNE
+ion-wppx-philadelphia-pa-hd/8734|#WPPX
+cbs-wpri-e-providence-ri-hd/7760|#WPRI
+nbc-wpsd-paducah-ky-hd/6154|#WPSD
+pbs-wpsu-university-park-pa-hd/10983|#WPSU
+abc-wpta-fort-wayne-in-hd/3688|#WPTA
+pbs-wptd-hd-dayton-oh/1369|#WPTD
+pbs-wpto-hd-oxford-oh/11129|#WPTO
+nbc-wptv-west-palm-beach-fl-hd/8258|#WPTV
+nbc-wptz-plattsburg-ny-hd/4527|#WPTZ
+abc-wpvi-philadelphia-pa-hd/5715|#WPVI
+ion-wpxa-rome-atlanta-ga-hd/9895|#WPXA
+ion-wpxc-jacksonville-fl-hd/16346|#WPXC
+ion-wpxd-detroit-mi-hd/7683|#WPXD
+ion-wpxe-milwaukee-wi-hd/9046|#WPXE
+ion-wpxg-concord-nh-hd/20196|#WPXG
+ion-wpxh-birmingham-al-hd/7572|#WPXH
+nbc-wpxi-pittsburgh-pa-hd/3714|#WPXI
+ion-wpxj-buffalo-ny-hd/9935|#WPXJ
+ion-wpxk-knoxville-tn-hd/8464|#WPXK
+ion-wpxl-metairie-la-hd/7881|#WPXL
+ion-wpxm-miami-fl-hd/16259|#WPXM
+ion-wpxn-new-york-ny-hd/12609|#WPXN
+ion-wpxp-west-palm-beach-fl-hd/7302|#WPXP
+ion-wpxq-providence-ri-hd/7303|#WPXQ
+ion-wpxr-roanoke-va-hd/7304|#WPXR
+cw-wpxt-portland-me-hd/7043|#WPXT
+ion-wpxu-jacksonville-nc-hd/7775|#WPXU
+ion-wpxv-norfolk-va-hd/7227|#WPXV
+ion-wpxw-district-of-columbia-hd/7228|#WPXW
+ion-wpxx-memphis-tn-hd/11312|#WPXX
+abc-wqad-quad-cities-ia-hd/4492|#WQAD
+cw-wqcw-portsmouth-oh-hd/7421|#WQCW
+pbs-wqec-quincy-il-hd/8017|#WQEC
+pbs-wqed-pittsburgh-pa-hd/3695|#WQED
+pbs-wqln-erie-pa-hd/7069|#WQLN
+abc-wqow-eau-claire-wi-hd/5778|#WQOW
+pbs-wqpt-quad-cities-ia-hd/4497|#WQPT
+ion-wqpx-scranton-pa-hd/7229|#WQPX
+fox-wqrf-rockford-il-hd/19137|#WQRF
+pbs-wqto-ponce-pr/28753|#WQTO
+nbc-wral-raleigh-durham-nc-hd/4826|#WRAL
+fox-wraz-raleigh-durham-nc-hd/4823|#WRAZ
+cbs-wrbl-columbus-ga-hd/6486|#WRBL
+ion-wrbu-st-louis-mo-hd/19363|#WRBU
+nbc-wrc-district-of-columbia-hd/3739|#WRC
+nbc-wrcb-chattanooga-tn-hd/9894|#WRCB
+nbc-wrde-salisbury-md/20002|#WRDE
+telemundo-wrdm-hartford-ct/7720|#WRDM
+cbs-wrdw-augusta-ga-hd/6682|#WRDW
+cbs-wreg-memphis-tn-hd/5188|#WREG
+pbs-wret-spartanburg-sc-hd/10915|#WRET
+nbc-wrex-rockford-il-hd/19136|#WREX
+cbs-wrgb-albany-ny-hd/3704|#WRGB
+nbc-wrgx-dothan-al-hd/19093|#WRGX
+abc-wric-richmond-va-hd/5747|#WRIC
+pbs-wrja-sumter-sc-hd/10916|#WRJA
+fox-wrlh-richmond-va-hd/8195|#WRLH
+pbs-wrlk-columbia-sc-hd/10917|#WRLK
+telemundo-wrmd-tampa-fl-hd/10962|#WRMD
+cbs-wroc-rochester-ny-hd/6487|#WROC
+pbs-north-wrpt-duluth-mn/19352|#WRPT
+ion-wrpx-raleigh-durham-nc-hd/7773|#WRPX
+fox-wrsp-springfield-il-hd/4587|#WRSP
+telemundo-wzgs-raleigh-nc/3181|#WRTD
+abc-wrtv-indianapolis-in-hd/5728|#WRTV
+cw-wrwb-rochester-ny-hd/7256|#WRWB
+nbc-wsav-savannah-ga-hd/7184|#WSAV
+cbs-wsaw-wausau-wi-hd/19903|#WSAW
+nbc-wsaz-huntington-wv-hd/6116|#WSAZ
+abc-wsb-atlanta-ga-hd/5717|#WSB
+pbs-wsbe-providence-ri-hd/7752|#WSBE
+pbs-wsbn-norton-va-hd/6916|#WSBN
+cbs-wsbt-south-bend-in-hd/6488|#WSBT
+telemundo-wscv-fort-lauderdale-fl-hd/16260|#WSCV
+pbs-wsec-jacksonville-il-hd/4581|#WSEC
+cbs-wsee-erie-pa-hd/6489|#WSEE
+abc-wset-lynchburg-va-hd/3734|#WSET
+nbc-wsfa-montgomery-al-hd/6569|#WSFA
+fox-wsfx-wilmington-nc-hd/4799|#WSFX
+cbs-wshm-springfield-ma-hd/6490|#WSHM
+abc-wsil-carterville-il-hd/5756|#WSIL
+pbs-wsiu-carbondale-il-hd/6155|#WSIU
+pbs-wska-corning-ny-hd/5479|#WSKA
+pbs-wskg-binghamton-ny-hd/7154|#WSKG
+nbc-wsls-roanoke-va-hd/6570|#WSLS
+fox-wsmh-flint-mi-hd/9278|#WSMH
+nbc-wsmv-nashville-tn-hd/6571|#WSMV
+telemundo-wsns-chicago-il-hd/8585|#WSNS
+abc-wsoc-charlotte-nc-hd/4708|#WSOC
+cbs-wspa-spartanburg-sc-hd/7201|#WSPA
+ion-wspx-syracuse-ny-hd/10414|#WSPX
+pbs-wsre-penescola-fl-hd/7156|#WSRE
+nbc-wstm-syracuse-ny-hd/3663|#WSTM
+fox-wsvf-harrisonburg-va/11646|#WSVF
+ion-wsvi-saint-croix-vi-hd/6383|#WSVI
+fox-wsvn-miami-fl-hd/7510|#WSVN
+cw-wswb-scranton-pa-hd/7532|#WSWB
+cbs-wswg-valdosta-ga-hd/6356|#WSWG
+pbs-wswp-beckley-wv-hd/8295|#WSWP
+abc-wsws-north-platte-ne/4956|#WSWS
+fox-wsym-lansing-mi-hd/9279|#WSYM
+abc-wsyr-syracuse-ny-hd/4789|#WSYR
+fox-wsyt-syracuse-ny-hd/4802|#WSYT
+abc-wsyx-columbus-oh-hd/4731|#WSYX
+nbc-wsze-saipan-northern-mariana-islands/5128|#WSZE
+abc-wtae-pittsburgh-pa-hd/3713|#WTAE
+cbs-wtaj-altoona-pa-hd/6357|#WTAJ
+nbc-wtap-parkersburg-wv-hd/6572|#WTAP
+fox-wtat-charleston-sc-hd/7375|#WTAT
+pbs-wtci-chattanooga-tn-hd/7157|#WTCI
+abc-wten-albany-ny-hd/3706|#WTEN
+fox-wtgs-savannah-ga-hd/7373|#WTGS
+cbs-wthi-terre-haute-in-hd/6359|#WTHI
+nbc-wthr-indianapolis-in-hd/7680|#WTHR
+heartland-wmjn-decatur-al/9320|#WTHV
+fox-wtic-hartford-ct-hd/7374|#WTIC
+pbs-wtiu-hd-bloomington-in/11363|#WTIU
+cbs-wtkr-norfolk-va-hd/6360|#WTKR
+cw-wtlf-tallahassee-fl-hd/19121|#WTLF
+nbc-wtlv-jacksonville-fl-hd/5824|#WTLV
+nbc-wtmj-milwaukee-wi-hd/6849|#WTMJ
+telemundo-wtmo-kissimmee-fl-hd/16262|#WTMO
+abc-wtnh-sd-new-haven-ct/17476|#WTNH
+fox-wtnz-knoxville-tn-hd/6734|#WTNZ
+cbs-wtoc-savannah-ga-hd/3698|#WTOC
+abc-wtok-meridian-ms-hd/5793|#WTOK
+cbs-wtol-toledo-oh-hd/4753|#WTOL
+nbc-wtom-traverse-city-mi-hd/32115|#WTOM
+nbc-wtov-steubenville-oh-hd/6850|#WTOV
+ion-wtpx-antigo-wi-hd/19905|#WTPX
+cbs-wtrf-wheeling-wv-hd/6361|#WTRF
+cbs-wtsp-tampa-bay-fl-hd/6362|#WTSP
+mnt-wtta-tampa-bay-fl/2546|#WTTA
+fox-wttg-district-of-columbia-hd/3740|#WTTG
+cbs-wttk-kokomo-in-hd/20215|#WTTK
+cw-wtto-birmingham-al-hd/7573|#WTTO
+cbs-wttv-indianapolis-in-hd/7677|#WTTV
+pbs-wttw-chicago-il-hd/8584|#WTTW
+nbc-wtva-tupelo-ms-hd/6851|#WTVA
+abc-wtvc-chattanooga-tn-hd/5760|#WTVC
+abc-wtvd-raleigh-nc-hd/4820|#WTVD
+cbs-wtvf-nashville-tn-hd/6363|#WTVF
+abc-wtvg-toledo-oh-hd/3684|#WTVG
+cbs-wtvh-syracuse-ny-hd/3664|#WTVH
+pbs-cltwtvi-charlotte-nc-hd/4703|#WTVI
+nbc-wtvj-miami-fl-hd/6852|#WTVJ
+abc-wtvm-columbus-ga-hd/5780|#WTVM
+abc-wtvo-rockford-il-hd/5783|#WTVO
+pbs-wtvp-central-illonois-il-hd/4607|#WTVP
+abc-wtvq-lexington-ky-hd/5750|#WTVQ
+cbs-wtvr-richmond-va-hd/8192|#WTVR
+pbs-wtvs-detroit-mi-hd/4282|#WTVS
+fox-wtvt-tampa-bay-fl-hd/6736|#WTVT
+cw-wtvw-evansville-in-hd/6737|#WTVW
+cw-wtvx-west-palm-beach-fl-hd/8254|#WTVX
+cbs-wtvy-dothan-al-hd/7934|#WTVY
+nbc-wtwc-tallahassee-fl-hd/8552|#WTWC
+nbc-wtwo-terre-haute-in-hd/7526|#WTWO
+fox-wtxf-philadelphia-pa-hd/6738|#WTXF
+abc-wtxl-tallahassee-fl-hd/5768|#WTXL
+cw-wuab-cleveland-oh-hd/4736|#WUAB
+pbs-wucf-orlando-fl-hd/16263|#WUCF
+cw-wucw-st-paul-mn-hd/4777|#WUCW
+pbs-wuft-university-of-florida-hd/8111|#WUFT
+fox-wuhf-rochester-ny-hd/6499|#WUHF
+pbs-wunc-chapel-hill-hd/7186|#WUNC
+pbs-wund-columbia-hd/7189|#WUND
+pbs-explore-wune-linville/17229|#WUNE
+pbs-wunf-asheville-nc-hd/7250|#WUNF
+pbs-wung-concord-charlotte-hd/16264|#WUNG
+pbs-wunj-wilmington-hd/9519|#WUNJ
+pbs-wunk-greenville-hd/32316|#WUNK
+pbs-wunl-winston-salem-nc-hd/16280|#WUNL
+pbs-explore-wunm-jacksonville/13416|#WUNM
+pbs-explore-wunp-roanoke-rapids/13417|#WUNP
+pbs-wunu-lumberton-nc/1295|#WUNU
+pbs-explore-wunw-canton/13418|#WUNW
+cw-wupv-richmond-va-hd/8194|#WUPV
+fox-wupw-toledo-oh-hd/4759|#WUPW
+ion-wupx-lexington-ky-hd/8290|#WUPX
+cbs-wusa-district-of-columbia-hd/3742|#WUSA
+pbs-wusi-olney-il-hd/19361|#WUSI
+abc-wutr-utica-ny-hd/5789|#WUTR
+fox-wutv-buffalo-ny-hd/3584|#WUTV
+pbs-wvan-savannah-ga-hd/19124|#WVAN
+abc-wvaw-charlottesville-va-hd/19185|#WVAW
+fox-wvbt-hampton-roads-va-hd/7215|#WVBT
+abc-wvec-norfolk-va-hd/5736|#WVEC
+pbs-wver-rutland-vt-hd/7238|#WVER
+fox-wvfx-clarksburg-wv-hd/7216|#WVFX
+nbc-wvgn-charlotte-amalie-vi/5125|#WVGN
+pbs-wvia-scranton-pa-hd/6695|#WVIA
+abc-wvii-bangor-me-hd/10396|#WVII
+nbc-wvir-charlottesville-va-hd/3746|#WVIR
+nbc-wvit-w-hartford-ct-hd/7715|#WVIT
+pbs-wviz-cleveland-oh-hd/6694|#WVIZ
+nbc-wvla-baton-rouge-la-hd/8058|#WVLA
+cbs-wvlt-knoxville-tn-hd/6730|#WVLT
+nbc-wvnc-watertown-ny-hd/34772|#WVNC
+cbs-wvns-beckley-wv-hd/6731|#WVNS
+abc-wvny-burlington-vt-hd/4526|#WVNY
+pbs-wvpb-huntington-wv-hd/17103|#WVPB
+pbs-vpm-wvpt-harrisonburg-va-hd/3747|#WVPT
+ion-wvpx-cleveland-oh-hd/8831|#WVPX
+pbs-wvta-windsor-vt-hd/8539|#WVTA
+pbs-wvtb-st-johnsbury-vt/1129|#WVTB
+nbc-wvtm-birmingham-al-hd/7576|#WVTM
+cw-wvtv-milwaukee-wi-hd/6858|#WVTV
+fox-wvue-new-orleans-la-hd/7218|#WVUE
+pbs-wvut-vincennes-in-hd/7524|#WVUT
+nbc-wvva-bluefield-va-hd/8294|#WVVA
+cw-wvwb-clarksburg-westion/1599|#WVWB
+abc-wway-wilmington-nc-hd/4797|#WWAY
+nbc-wwbt-richmond-va-hd/8193|#WWBT
+fox-wwcp-johnstown-pa-hd/7219|#WWCP
+cw-wwcw-roanoke-va-hd/10496|#WWCW
+cw-wwho-columbus-oh-hd/4734|#WWHO
+cbs-wwj-detroit-mi-hd/2812|#WWJ
+cbs-wwl-new-orleans-la-hd/6732|#WWL
+nbc-wwlp-springfield-ma-hd/7730|#WWLP
+cbs-wwmt-kalamazoo-mi-hd/6733|#WWMT
+cbs-wwny-watertown-ny-hd/30|#WWNY
+pbs-wwpb-hagerstown-md-hd/17680|#WWPB
+ion-wwpx-martinsburg-wv-hd/11154|#WWPX
+abc-wwsb-sarsota-fl-hd/5720|#WWSB
+telemundo-wwsi-philadelphia-pa-hd/12606|#WWSI
+abc-wwti-watertown-ny-hd/13764|#WWTI
+cbs-wwtv-cadillac-mi-hd/11452|#WWTV
+cbs-wwup-sault-ste-marie-mi-hd/32114|#WWUP
+cw-wxcw-fort-myers-fl-hd/4811|#WXCW
+pbs-wxel-west-palm-beach-fl-hd/8255|#WXEL
+pbs-wxga-waycross-ga-hd/8551|#WXGA
+nbc-wxia-atlanta-ga-hd/9904|#WXIA
+nbc-wxii-winston-salem-nc-hd/4721|#WXII
+fox-wxin-indianapolis-in-hd/7679|#WXIN
+fox-wxix-cincinnati-oh-hd/3671|#WXIX
+abc-wxlv-winston-salem-nc-hd/4719|#WXLV
+fox-wxmi-grand-rapids-mi-hd/9338|#WXMI
+abc-wxow-la-crosse-wi-hd/5777|#WXOW
+ion-wxpx-tampa-fl-hd/7625|#WXPX
+fox-wxtx-columbus-ga-hd/6497|#WXTX
+fox-wxxa-albany-ny-hd/3705|#WXXA
+pbs-wxxi-rochester-ny-hd/5637|#WXXI
+fox-wxxv-gulfport-ms-hd/6498|#WXXV
+abc-wxyz-detroit-mi--canada-hd/2811|#WXYZ
+cw-wycw-asheville-nc-hd/7202|#WYCW
+fox-wydc-corning-ny-hd/7150|#WYDC
+fox-wydo-greenville-nc-hd/7151|#WYDO
+pbs-wyes-new-orleans-la-hd/7395|#WYES
+nbc-wyff-greenville-sc-hd/7196|#WYFF
+fox-wyfx-youngstown-oh-hd/7152|#WYFX
+pbs-wyin-indiana-hd/11339|#WYIN
+cbs-wymt-hazard-ky-hd/6117|#WYMT
+cbs-wyou-scranton-pa-hd/7535|#WYOU
+abc-wyow-eagle-river-wi/4958|#WYOW
+ion-wypx-amsterdam-ny-hd/15048|#WYPX
+telemundo-wytu-milwaukee-wi-hd/16274|#WYTU
+abc-wytv-youngstown-oh-hd/8523|#WYTV
+telemundo-wyyw-evansville-in/11127|#WYYW
+fox-wyzz-bloomington-il-hd/4598|#WYZZ
+fox-wzaw-wausau-wi-hd/6373|#WZAW
+telemundo-wzdc-washington-dc-hd/15101|#WZDC
+ion-wzpx-grand-rapids-mi-hd/9336|#WZPX
+ion-wzrb-columbia-sc-hd/31951|#WZRB
+telemundo-wztd-richmond-va/15102|#WZTD
+fox-wztv-nashville-tn-hd/6727|#WZTV
+ion-wzvi-charlotte-amalie-vi/29178|#WZVI
+abc-wzvn-fort-myers-fl-hd/7654|#WZVN
+abc-wzzm-grand-rapids-mi-hd/9335|#WZZM

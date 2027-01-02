@@ -19,7 +19,7 @@ adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
 for s in $SCREENS; do
   n="${s//:/-}"
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --es screen "$s" >/dev/null
-  case "$s" in live:guide) sleep 40 ;; live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac # My Guide is built after the playlist loads
+  case "$s" in live:*) sleep 40 ;; live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac # My Guide is built after the playlist loads
   adb exec-out screencap -p > "shots-out/$n.png"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "shots-out/$n.xml" >/dev/null 2>&1
   echo "shot $n"

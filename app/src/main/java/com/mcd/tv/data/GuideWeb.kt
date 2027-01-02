@@ -17,7 +17,11 @@ import java.util.TimeZone
  * The provider answers every guide request with an empty list, so this fills the channels that no other source has:
  * after the provider, the relay and [GuideExtra], only for channels that still have nothing. The source is the one J
  * chose for the house guide (tools/house-guide): tvpassport.com, one page per station and day. The listings stay on
- * the TV: they are never sent to a relay or published. The switch "Guide for free channels" is about Roku and Plex only.
+ * the TV: they are never sent to a relay or published.
+ *
+ * Two ways in (January 2, 2027): [STATIONS], the networks of My Guide and What's On, are read ahead by [load]. Every
+ * other known station ([directory], about 270 networks and 1,400 local stations) is read by [forChannel] when its row
+ * comes on screen, so a long list costs nothing until somebody looks at it. The switch "Guide for free channels" is about Roku and Plex only.
  */
 internal object GuideWeb {
     const val HOST = "tvpassport.com"
@@ -89,6 +93,73 @@ paramount-network-usa-hd-eastern-feed/6334|PARAMOUNT NETWORK
         listOf(SHORT.replace(name.substringAfter(':'), "").lowercase(Locale.ROOT)).filter { it == "fx" }
     }
     private val SHORT = Regex("(?i)\\b(?:hd|fhd|4k|raw)\\b|[^A-Za-z0-9]")
+
+    // ---------------------------------------------------------------- every other station, when its row is on screen
+
+    private class Directory(val byName: Map<String, Station>, val byCall: Map<String, Station>)
+
+    /** The text of res/raw/tv_stations.txt (tools/epg/make_stations.py). Set once at start, read on first use. */
+    @Volatile var source: (() -> String)? = null
+    private val directory: Directory by lazy {
+        val names = HashMap<String, Station>()
+        val calls = HashMap<String, Station>()
+        for (s in STATIONS) for (n in s.names) for (k in keys(n)) names.putIfAbsent(k, s)
+        for (line in source?.invoke().orEmpty().lineSequence()) {
+            val p = line.trim().split('|')
+            if (p.size < 2) continue
+            val s = Station(p[0], p.drop(1))
+            for (n in s.names) if (n.startsWith("#")) calls[n.drop(1)] = s else for (k in nameKeys(n)) names.putIfAbsent(k, s)
+        }
+        Directory(names, calls)
+    }
+
+    /** Short names ("E!", "WE", "USA") are safe here only as the whole name. */
+    private fun nameKeys(name: String): List<String> = GuideExtra.playlistKeys(name).ifEmpty {
+        listOf(SHORT.replace(name.substringAfter(':').substringAfter('|'), "").lowercase(Locale.ROOT)).filter { it.length in 1..3 }
+    }
+
+    private val CALL = Regex("\\(([KW][A-Z]{2,3})(?:-[A-Z0-9]+)?\\)|(?:^|[^A-Z0-9])([KW][A-Z]{3})(?:-?(?:TV|DT))?(?![A-Z0-9])")
+    /** A free service carries a city's news stream under the station's name, not its programmes. Folders of events and loops have none. */
+    private val NOT_A_STATION = Regex("(?i)TUBI|PLUTO|SAMSUNG|XUMO|ROKU|RK:|PLEX|FREEVEE|VIZIO|LG CHANNELS|STIRR|DISTRO|24/7|PPV|REPLAY|EVENT")
+
+    /** The station whose listings [ch] has, or null. */
+    fun stationOf(ch: Channel): Station? = stationOf.getOrPut(ch.name + "|" + ch.group) { arrayOf(find(ch)) }[0]
+    private val stationOf = java.util.concurrent.ConcurrentHashMap<String, Array<Station?>>()
+
+    private fun find(ch: Channel): Station? {
+        if (foreign(ch.name) || NOT_A_STATION.containsMatchIn(ch.name) || NOT_A_STATION.containsMatchIn(ch.group)) return null
+        if (LiveOrganizer.country(ch.group, ch.name).let { it != "US" && it != LiveOrganizer.UNKNOWN_COUNTRY }) return null
+        if (LiveHome.isWest(ch.name)) return null // three hours behind
+        nameKeys(ch.name).firstNotNullOfOrNull { directory.byName[it] }?.let { return it }
+        return CALL.findAll(ch.name).firstNotNullOfOrNull { m -> directory.byCall[m.groupValues[1].ifEmpty { m.groupValues[2] }] }
+    }
+
+    /** What was read for [ch] and is still fresh: null = not asked yet, empty = the site has nothing. */
+    fun known(ch: Channel, now: Long = System.currentTimeMillis()): List<Programme>? =
+        stationOf(ch)?.let { s -> got[s.path]?.takeIf { now - it.at < if (it.list.isEmpty()) RETRY_MS else FRESH_MS }?.list }
+
+    private val few = kotlinx.coroutines.sync.Semaphore(3)
+
+    /** Reads [ch]'s listings now, three stations at a time. Cancelled while it waits when its row leaves the screen. */
+    suspend fun forChannel(ch: Channel, fetch: (String) -> String? = ::page, now: Long = System.currentTimeMillis()): List<Programme> {
+        val s = stationOf(ch) ?: return emptyList()
+        few.acquire()
+        try {
+            val list = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                try { station(s, now, fetch) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList<Programme>().also { got[s.path] = Got(now, it) } }
+            }
+            if (list.isNotEmpty()) fresh[Epg.keyOf(ch)] = list
+            return list
+        } finally { few.release() }
+    }
+
+    /** Read since the last call, by channel key: Live TV adds these to its guide every few seconds, not row by row. */
+    fun takeFresh(): Map<String, List<Programme>> {
+        val out = HashMap<String, List<Programme>>()
+        for (k in fresh.keys) fresh.remove(k)?.let { out[k] = it }
+        return out
+    }
+    private val fresh = java.util.concurrent.ConcurrentHashMap<String, List<Programme>>()
 
     /** Station -> the keys ([Epg.keyOf]) of the channels in [channels] that show it and have nothing, or only the next few hours, in [have]. */
     fun missing(channels: List<Channel>, have: Map<String, List<Programme>>, now: Long): Map<Station, List<String>> {

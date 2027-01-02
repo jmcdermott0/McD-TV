@@ -219,6 +219,7 @@ class MainActivity : ComponentActivity() {
             addAction(android.content.Intent.ACTION_SCREEN_ON)
         }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         com.mcd.tv.data.IptvVod.init(this)
+        com.mcd.tv.data.GuideWeb.source = { resources.openRawResource(R.raw.tv_stations).bufferedReader().use { it.readText() } }
         com.mcd.tv.data.LiveListCache.file = java.io.File(filesDir, "live_list.txt")
         com.mcd.tv.data.GuideCache.file = java.io.File(filesDir, "guide.gz")
         com.mcd.tv.ui.AppImages.install(this)
@@ -285,6 +286,8 @@ class MainActivity : ComponentActivity() {
             com.mcd.tv.data.TrueCrime.ID -> Screen.BrowseGrid(com.mcd.tv.data.TrueCrime.ID, "", com.mcd.tv.data.TrueCrime.LABEL)
             "live" -> Screen.Live
             "live:guide" -> { com.mcd.tv.ui.LiveSession.openOn = "foryou"; Screen.Live }
+            "live:all" -> { com.mcd.tv.ui.LiveSession.openOn = "az"; Screen.Live }
+            "live:fav" -> { com.mcd.tv.ui.LiveSession.openOn = "fav"; Screen.Live }
             "multiview" -> Screen.Multiview
             "gallery" -> Screen.QaGallery(1)
             "gallery:2" -> Screen.QaGallery(2)
