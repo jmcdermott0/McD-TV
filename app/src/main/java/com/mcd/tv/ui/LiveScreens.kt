@@ -1037,7 +1037,7 @@ private fun HintBar(hint: FocusedChannel, favSet: Set<String>, gamesMode: Boolea
             KeyHint("☰", "Every channel showing it")
         } else {
             Text(
-                "► opens the list.  ⏪ ⏩ move a page at a time.  ☰ on a channel adds it to Favorites.",
+                "Right opens the list. Rewind and Fast Forward move a page at a time. ☰ on a channel adds it to Favorites.",
                 color = McdColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

@@ -264,6 +264,7 @@ internal fun GuideList(
                             start = start, now = now, perMin = perMin,
                             restoreFocus = if (lastPlayed != null && line.play.any { index.channels[it].url == lastPlayed }) restoreFocus else null,
                             first = if (n == 0) first else null,
+                            height = 45.dp, // a long list: one more channel on screen than My Guide
                             reading = reading,
                             onPlay = { onPlay(n) },
                             onMenu = { onMenu(ch) },

@@ -269,8 +269,9 @@ internal fun GuideRow(
     onFocus: (GuideBlock?) -> Unit,
     reading: Boolean = false,
     first: FocusRequester? = null,
+    height: Dp = RowHeight,
 ) {
-    Row(Modifier.fillMaxWidth().height(RowHeight), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.width(ChannelCol).fillMaxHeight().padding(end = 4.dp).clip(HudShapeSmall)
                 .background(McdColors.Card).padding(horizontal = 10.dp),
