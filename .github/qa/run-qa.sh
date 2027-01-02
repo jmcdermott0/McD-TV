@@ -486,11 +486,13 @@ adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
 adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
 describe live-c-page
 shot live-c-page
-DEEP=$(python3 .github/qa/focused.py qa-out/ui-live-c-page.xml | sed 's/ *@.*//')
+# The hint bar names the channel in focus. (A row below the edge has no text in the dump, so the row must show too.)
+name_at() { python3 .github/qa/focused.py "$1" | sed 's/ *@.*//'; }
+DEEP=$(name_at qa-out/ui-live-c-page.xml)
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
 adb shell input keyevent KEYCODE_BACK; sleep 5
 describe live-c-page-back
-BACKTO=$(python3 .github/qa/focused.py qa-out/ui-live-c-page-back.xml | sed 's/ *@.*//')
+BACKTO=$(name_at qa-out/ui-live-c-page-back.xml)
 echo "      a page down: $DEEP / after the player: $BACKTO" | tee -a "$R"
 ! grep -q 'text="AMC"' qa-out/ui-live-c-page.xml && [ -n "$DEEP" ] && [ "$DEEP" = "$BACKTO" ] && pass "Live TV: Fast Forward pages down, and Back from the player keeps the place" || fail "Live TV: Fast Forward pages down, and Back from the player keeps the place"
 # Back goes up to the categories (All); RIGHT twice is Sports.
