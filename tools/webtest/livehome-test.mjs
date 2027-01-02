@@ -133,7 +133,7 @@ out.groups = { count: idx.list.length, channels: D.chs.length, labels: idx.list.
 // ---------------------------------------------------------------- what must hold, whatever the expected file says
 const A = runs['A guide only'], tile = (H, row) => H.rows.find((r) => r.id === row).tiles;
 const eag = tile(A, 'myteams')[0];
-check('A: the live Eagles game is pinned first in My Teams (guide only)', eag && eag.live && eag.mine && /Eagles/.test(eag.title) && /^LIVE · ★ MY TEAM/.test(eag.badge), eag);
+check('A: the live Eagles game is pinned first in My Teams (guide only)', eag && eag.live && eag.mine && /Eagles/.test(eag.title) && /^Live · ★ My team/.test(eag.badge), eag);
 check('A: the Eagles tile plays the Philadelphia FOX station first', eag && /WTXF Philadelphia/.test(D.chs[eag.feeds[0]].name), eag && D.chs[eag.feeds[0]].name);
 const lgA = tile(runs['A with ESPN'], 'games');
 check('A: Live Games has only NFL, college football, MLB, NHL and NBA', lgA.every((t) => ['NFL', 'NCAAF', 'MLB', 'NHL', 'NBA'].includes(t.league)), lgA.map((t) => t.league));

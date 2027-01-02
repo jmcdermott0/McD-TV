@@ -157,7 +157,7 @@ private fun MultiviewMessage(text: String, actionLabel: String? = null, onAction
             runCatching { focus.requestFocus() }
         }
     }
-    Column(Modifier.fillMaxSize().hudBackground().padding(horizontal = 48.dp, vertical = 32.dp)) {
+    Column(Modifier.fillMaxSize().pageBackground().padding(horizontal = 48.dp, vertical = 32.dp)) {
         MultiviewHeader()
         StatusText(text)
         if (actionLabel != null && onAction != null) {
@@ -169,7 +169,7 @@ private fun MultiviewMessage(text: String, actionLabel: String? = null, onAction
 @Composable
 private fun MultiviewHeader() {
     Row(verticalAlignment = Alignment.Bottom) {
-        Text("MULTIVIEW", style = broadcastStyle(30.sp))
+        Text("Multiview", style = titleStyle(30.sp))
         Spacer(Modifier.width(16.dp))
         Text(
             "Watch up to 4 live channels at once",
@@ -369,7 +369,7 @@ private fun MultiviewSetupPage(
         if (!back) runCatching { firstFocus.requestFocus() }
     }
     val filled = (0 until MultiviewGrid.tiles(layout)).count { !slots[it].isNullOrBlank() }
-    Column(Modifier.fillMaxSize().hudBackground().padding(horizontal = 48.dp, vertical = 28.dp)) {
+    Column(Modifier.fillMaxSize().pageBackground().padding(horizontal = 48.dp, vertical = 28.dp)) {
         MultiviewHeader()
         Spacer(Modifier.height(14.dp))
         if (last != null) {
@@ -387,7 +387,7 @@ private fun MultiviewSetupPage(
             }
             Spacer(Modifier.height(14.dp))
         }
-        Text("LAYOUT", style = hudLabelStyle(12.sp))
+        Text("Layout", style = labelStyle(12.sp))
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ActionButton(
@@ -400,7 +400,7 @@ private fun MultiviewSetupPage(
             ActionButton("1 big, 3 small", { onLayout(MultiviewGrid.BIG) }, primary = layout == MultiviewGrid.BIG)
         }
         Spacer(Modifier.height(16.dp))
-        Text("CHANNELS", style = hudLabelStyle(12.sp))
+        Text("Channels", style = labelStyle(12.sp))
         Spacer(Modifier.height(8.dp))
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Box(Modifier.fillMaxHeight().aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)) {
@@ -429,7 +429,7 @@ private fun MultiviewSetupPage(
 }
 
 /**
- * "4 TILES · 1 PROVIDER STREAM", a bar with one piece per picked channel (cyan = the account can play it,
+ * "4 tiles · 1 provider stream", a bar with one piece per picked channel (white = the account can play it,
  * amber = beyond its limit) and one plain sentence. Numbers come from the playlist (com.mcd.tv.data.StreamSlots).
  */
 @Composable
@@ -438,7 +438,7 @@ internal fun StreamMeter(tiles: Int, max: Int) {
     val over = com.mcd.tv.data.StreamSlots.over(tiles, max)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (tiles > 0) {
-            Text(com.mcd.tv.data.StreamSlots.label(tiles, max), style = hudLabelStyle(12.sp))
+            Text(com.mcd.tv.data.StreamSlots.label(tiles, max), style = labelStyle(12.sp))
             Row(Modifier.fillMaxWidth().height(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(covered) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Accent)) }
                 repeat(over) { Box(Modifier.weight(1f).fillMaxHeight().background(McdColors.Amber.copy(alpha = 0.55f))) }
@@ -497,7 +497,7 @@ private fun SetupTile(index: LiveIndex, slot: Int, url: String?, onClick: () -> 
         Box(Modifier.fillMaxSize()) {
             Text(
                 "${slot + 1}",
-                style = hudLabelStyle(12.sp),
+                style = labelStyle(12.sp),
                 modifier = Modifier.align(Alignment.TopStart).padding(horizontal = 10.dp, vertical = 6.dp),
             )
             if (ch == null) {
@@ -521,7 +521,7 @@ private fun SetupTile(index: LiveIndex, slot: Int, url: String?, onClick: () -> 
                     }
                     Text(
                         index.names[i],
-                        style = broadcastStyle(16.sp),
+                        style = titleStyle(16.sp),
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -645,7 +645,7 @@ private fun MultiviewPlayback(
                         tileModifier
                             .background(McdColors.Card)
                             .border(if (showFocus) 3.dp else 1.dp, if (showFocus) McdColors.Accent else McdColors.Line, RectangleShape)
-                            .hudBrackets(showFocus, McdColors.AccentBright, inset = 8.dp, arm = 16.dp, stroke = 2.dp),
+                            .selectedOutline(showFocus),
                     ) {
                         Text(
                             "+ Add channel",
@@ -858,12 +858,12 @@ private fun MultiTile(
             },
         )
         if (isSelected) {
-            Box(Modifier.fillMaxSize().hudBrackets(true, McdColors.AccentBright, inset = 8.dp, arm = 16.dp, stroke = 2.dp))
+            Box(Modifier.fillMaxSize().selectedOutline(true))
         }
         if (layout > 1 && isAudio) {
             Text(
-                "🔊 AUDIO",
-                style = hudLabelStyle(11.sp, McdColors.Ink),
+                "Audio on",
+                style = labelStyle(11.sp, McdColors.Ink),
                 maxLines = 1,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -897,7 +897,7 @@ private fun MultiTile(
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("CAN'T PLAY", style = broadcastStyle(18.sp, McdColors.Amber))
+                Text("Can't play", style = titleStyle(18.sp, McdColors.Amber))
                 Spacer(Modifier.height(6.dp))
                 Text(com.mcd.tv.data.StreamSlots.failNote(tiles, M3u.maxConnections), color = McdColors.White, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
@@ -912,14 +912,14 @@ private fun PausedTile(ch: Channel, name: String, isSelected: Boolean, modifier:
         modifier
             .background(McdColors.Card)
             .border(if (isSelected) 3.dp else 1.dp, if (isSelected) McdColors.Accent else McdColors.Line, RectangleShape)
-            .hudBrackets(isSelected, McdColors.AccentBright, inset = 8.dp, arm = 16.dp, stroke = 2.dp),
+            .selectedOutline(isSelected),
     ) {
         Column(Modifier.align(Alignment.Center).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (ch.logo != null) {
                 AsyncImage(model = ch.logo, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 96.dp, height = 44.dp))
                 Spacer(Modifier.height(4.dp))
             }
-            Text(name, style = broadcastStyle(16.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = titleStyle(16.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 if (isSelected) "OK to watch here" else "Paused",
                 color = if (isSelected) McdColors.AccentBright else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
@@ -963,8 +963,8 @@ private fun TilePanel(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Text("TILE ${slot + 1}", style = hudLabelStyle(12.sp))
-                Text(title, style = broadcastStyle(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Tile ${slot + 1}", style = labelStyle(12.sp))
+                Text(title, style = titleStyle(20.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val wide = Modifier.fillMaxWidth()
             item { ActionButton(if (url != null) "Change channel" else "Add channel", onChannel, wide.focusRequester(first), primary = true) }
@@ -976,7 +976,7 @@ private fun TilePanel(
                 }
                 item { ActionButton("Remove channel", onRemove, wide) }
             }
-            item { Text("LAYOUT", style = hudLabelStyle(11.sp), modifier = Modifier.padding(top = 8.dp)) }
+            item { Text("Layout", style = labelStyle(11.sp), modifier = Modifier.padding(top = 8.dp)) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (n in listOf(1, 2, 4)) ActionButton("$n", { onLayout(n) }, primary = layout == n)
@@ -984,7 +984,7 @@ private fun TilePanel(
                 }
             }
             if (quick.isNotEmpty()) {
-                item { Text("PUT IN THIS TILE", style = hudLabelStyle(11.sp), modifier = Modifier.padding(top = 8.dp)) }
+                item { Text("Put in this tile", style = labelStyle(11.sp), modifier = Modifier.padding(top = 8.dp)) }
                 items(count = quick.size) { k -> ActionButton(index.names[quick[k]], { onQuick(index.channels[quick[k]].url) }, wide) }
             }
             item { ActionButton("Close", onClose, wide.padding(top = 8.dp)) }
@@ -1006,7 +1006,7 @@ internal fun MultiviewPanelSample() {
         for (i in 0 until 4) {
             val r = MultiviewGrid.rect(i, MultiviewGrid.BIG, 564f, 480f, 6f)
             val m = Modifier.offset(x = r.x.dp, y = r.y.dp).size(width = r.w.dp, height = r.h.dp)
-            if (i == 0) Box(m.background(McdColors.Raised), contentAlignment = Alignment.Center) { Text("ESPN (playing)", style = broadcastStyle(20.sp)) }
+            if (i == 0) Box(m.background(McdColors.Raised), contentAlignment = Alignment.Center) { Text("ESPN (playing)", style = titleStyle(20.sp)) }
             else PausedTile(list[i], list[i].name, isSelected = i == 2, modifier = m)
         }
         TilePanel(
@@ -1029,9 +1029,9 @@ private fun ChannelChooser(
     onRemove: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(McdColors.Navy).hudBackground().padding(top = 20.dp)) {
+    Column(Modifier.fillMaxSize().background(McdColors.Navy).pageBackground().padding(top = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("CHOOSE A CHANNEL FOR TILE ${slot + 1}", style = broadcastStyle(22.sp), modifier = Modifier.weight(1f))
+            Text("Choose a channel for tile ${slot + 1}", style = titleStyle(22.sp), modifier = Modifier.weight(1f))
             if (current != null) {
                 ActionButton("Remove channel", onRemove)
                 Spacer(Modifier.width(10.dp))

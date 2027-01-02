@@ -45,9 +45,9 @@ for (const [w, profile] of [[1280, 'p1'], [390, 'p1'], [1280, 'p3']]) {
     if (books.length) fails.push('Kids profile shows odds');
   } else {
     if (books.length !== 2) fails.push(`${w} expected 2 odds boards, got ${books.length}`);
-    const preTxt = books.find((t) => !/LIVE/.test(t)) || '';
+    const preTxt = books.find((t) => !/LIVE/i.test(t)) || '';
     for (const want of ['+4.5', '-108', '-4.5', '-112', 'O 39.5', '-105', 'U 39.5', '-115', '+185', '-225', 'LAC 34%', 'BAL 66%', 'DraftKings']) if (!preTxt.toLowerCase().includes(want.toLowerCase())) fails.push(`${w} pre-game board lacks ${want}: ${preTxt}`);
-    const liveTxt = books.find((t) => /LIVE/.test(t)) || '';
+    const liveTxt = books.find((t) => /LIVE/i.test(t)) || '';
     for (const want of ['-150', '+500', 'Live odds', 'Draw +235']) if (!liveTxt.toLowerCase().includes(want.toLowerCase())) fails.push(`${w} live board lacks ${want}: ${liveTxt}`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth);
     if (sw > w) fails.push(`${w} horizontal overflow ${sw}`);

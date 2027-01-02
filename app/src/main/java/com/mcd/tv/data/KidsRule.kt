@@ -48,7 +48,7 @@ object KidsRule {
 }
 
 /**
- * Put in a coroutine's context by code that builds a catalog every profile shares (the Holiday shelf, starter
+ * Put in a coroutine's context by code that builds a catalog every profile shares (starter
  * favorites), so a build that happens to run on the Kids profile does not store a cut-down list for everyone.
  * Such a catalog is filtered when the Kids profile reads it ([Tmdb.forKids]).
  */

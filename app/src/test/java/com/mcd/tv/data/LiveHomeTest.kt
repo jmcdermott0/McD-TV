@@ -174,7 +174,7 @@ class LiveHomeTest {
         val (nowA, _) = games("A")
         val rows = run(nowA, emptyList(), dad)
         val t = rows.first { it.id == "myteams" }.tiles.first()
-        assertTrue(t.live && t.mine && t.title.contains("Eagles") && t.badge.startsWith("LIVE · ★ MY TEAM"))
+        assertTrue(t.live && t.mine && t.title.contains("Eagles") && t.badge.startsWith("Live · ★ My team"))
         assertTrue(f.chs[t.feeds[0]].name, f.chs[t.feeds[0]].name.contains("WTXF Philadelphia"))
     }
 

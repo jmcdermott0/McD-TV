@@ -84,7 +84,7 @@ import com.mcd.tv.ui.McdColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.mcd.tv.ui.broadcastStyle
+import com.mcd.tv.ui.titleStyle
 
 private const val SEEK_MS = 10_000L
 
@@ -187,7 +187,7 @@ fun PlayerScreen(
      */
     onFailed: ((Boolean) -> Boolean)? = null,
     /** What the panel says to press when there is no next source. */
-    failedHint: String = "Press BACK to return",
+    failedHint: String = "Press Back to return",
     /** The panel's Back button (BACK on the remote works either way). */
     onBack: (() -> Unit)? = null,
     /** A live channel: live-edge, buffer and stall-recovery settings for IPTV (see [LiveTuning]). */
@@ -1335,7 +1335,7 @@ private fun ErrorPanel(message: String, modifier: Modifier, content: @Composable
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = "CAN'T PLAY THIS STREAM", style = broadcastStyle(28.sp, McdColors.Accent))
+        Text(text = "Can't play this stream", style = titleStyle(28.sp, McdColors.Accent))
         Text(text = message, color = McdColors.White, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
         content()
     }

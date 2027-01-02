@@ -67,7 +67,7 @@ import kotlinx.coroutines.delay
 /** Shared page frame: background + top nav + content. */
 @Composable
 fun TabPage(nav: Nav, tab: NavTab, autoFocus: Boolean = true, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().hudBackground()) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         // autoFocus: start on the current tab so the remote has somewhere to go. Screens that focus
         // something themselves (Search's text field) pass false.
         TopNav(
@@ -136,13 +136,11 @@ fun SearchScreen(nav: Nav) {
                 .padding(start = 48.dp, end = 48.dp, top = 4.dp, bottom = 24.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                HudRing(40.dp)
-                Spacer(Modifier.width(14.dp))
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it.take(600) },
                     singleLine = true,
-                    textStyle = TextStyle(color = McdColors.White, fontSize = 22.sp, fontFamily = HudText),
+                    textStyle = TextStyle(color = McdColors.White, fontSize = 22.sp, fontFamily = AppFont),
                     cursorBrush = SolidColor(McdColors.Accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = false),
                     keyboardActions = KeyboardActions(onSearch = { submit() }),
@@ -275,7 +273,7 @@ fun SearchScreen(nav: Nav) {
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Not what you meant?", color = McdColors.Muted, fontSize = 15.sp)
                         Spacer(Modifier.width(14.dp))
-                        ActionButton("✦ Ask Jarvis", { forceAsk = true })
+                        ActionButton("Ask Jarvis", { forceAsk = true })
                     }
                 }
             }
@@ -299,7 +297,7 @@ fun LibraryScreen(nav: Nav) {
     TabPage(nav, NavTab.Library) {
         LazyColumn(contentPadding = PaddingValues(bottom = 48.dp)) {
             // The account's files have no ratings, so they are not on the Kids profile.
-            if (!com.mcd.tv.data.Prefs.isKidsProfile) item { Row(Modifier.padding(horizontal = 48.dp)) { ActionButton("☁  Real-Debrid Cloud", { nav.push(Screen.RdCloud) }, primary = true) } }
+            if (!com.mcd.tv.data.Prefs.isKidsProfile) item { Row(Modifier.padding(horizontal = 48.dp)) { ActionButton("Real-Debrid Cloud", { nav.push(Screen.RdCloud) }, primary = true) } }
             item { TitleRow("Watchlist", watchlist, openTitle) }
             item { TitleRow("Favorites", favorites, openTitle) }
             item { TitleRow("Background Noise Shows", noiseShows, openTitle) }
@@ -378,7 +376,7 @@ fun ServiceGridScreen(nav: Nav, service: Service) {
     val pick: (Title) -> Unit = { t -> nav.push(Screen.Detail(t.type, t.id, openSources = t.type == "movie")) }
     TabPage(nav, NavTab.Services) {
         Row(Modifier.padding(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(service.name.uppercase(), style = broadcastStyle(30.sp))
+            Text(service.name, style = titleStyle(30.sp))
             ActionButton("Movies", { type = "movie" }, primary = type == "movie")
             ActionButton("Shows", { type = "tv" }, primary = type == "tv")
         }
@@ -427,7 +425,7 @@ fun NoiseScreen(nav: Nav) {
     var shows by remember { mutableStateOf(Library.noiseShows()) }
     TabPage(nav, NavTab.Noise) {
         Column(Modifier.padding(horizontal = 48.dp)) {
-            Text("BACKGROUND NOISE", style = broadcastStyle(32.sp))
+            Text("Background Noise", style = titleStyle(32.sp))
             Text(
                 "Pick your shows once. Press play and random episodes keep coming, like leaving a TV on. " +
                     "Add shows with \"+ Background Noise\" on any show page.",
@@ -505,7 +503,7 @@ fun NoiseRunScreen(nav: Nav) {
     if (u != null && m != null) {
         key(u) { PlayerScreen(url = u, title = "Background Noise  •  ${m.label}", meta = m, onEnded = { round++ }, headers = headers) }
     } else {
-        Box(Modifier.fillMaxSize().hudBackground().padding(48.dp)) {
+        Box(Modifier.fillMaxSize().pageBackground().padding(48.dp)) {
             Column {
                 McdLogo()
                 Text(status, color = McdColors.White, fontSize = 20.sp, modifier = Modifier.padding(top = 24.dp))

@@ -901,7 +901,7 @@ fanduel|FanDuel TV|sports||FANDUEL
         fun gameTile(x: Cand, mine: Boolean) = HomeTile(
             league = x.league, title = x.title,
             sub = LEAGUE_LABEL.getValue(x.league) + " · " + x.netLabel,
-            badge = if (x.live) (if (mine) "LIVE · ★ MY TEAM" else "LIVE") + (if (x.detail.isNotEmpty()) " · " + x.detail else "") else whenCT(x.start, now),
+            badge = if (x.live) (if (mine) "Live · ★ My team" else "Live") + (if (x.detail.isNotEmpty()) " · " + x.detail else "") else whenCT(x.start, now),
             live = x.live, mine = mine, start = x.start, feeds = x.feedList.map { it.i }.toIntArray(),
         )
         val liveFirst = compareBy<HomeTile> { if (it.live) 0 else 1 }

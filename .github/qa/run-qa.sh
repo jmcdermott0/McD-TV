@@ -18,57 +18,15 @@ LOG_READER=$!
 
 # 1) Launch with intro, then home.
 adb shell am start -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true
-sleep 4; shot 01-intro
-sleep 12; shot 02-home
+sleep 2; shot 01-intro
+sleep 14; shot 02-home
 dump ui-home
 if grep -qiE "TRENDING THIS WEEK|PICKED FOR|BECAUSE YOU WATCHED" qa-out/ui-home.xml; then pass "Home loads TMDB rows"; else fail "Home loads TMDB rows"; fi
 
-# 1b) Holiday intro (issue #47). Holiday mode on (the date forced into the season): the holiday track is the only
-# sound (the video plays muted) and two layers of snow fall. First a clean pass for the snow's frame times (nothing
-# else running), then a recorded pass for frames 1.0 s apart mid-intro, so the drift shows. Then Holiday mode off
-# (a date out of season): the original sound, no snow.
-HOLIDAY_ON="--ez qa true --ez qa_mode true --ei qa_holiday_day 20261201"
-adb logcat -c
-adb shell am start -W -S -n com.mcd.tv/.MainActivity $HOLIDAY_ON >/dev/null
-sleep 9
-adb logcat -d -s HolidayIntro:I HolidayIntro:W HolidaySnow:I | grep -E "HolidayIntro|HolidaySnow" | sed 's/^/      holiday (clean pass): /' | tee -a "$R"
-adb logcat -d -s HolidayIntro:I | grep -q "holiday=true sound=HOLIDAY_TRACK" && pass "Holiday intro: holiday track only (video muted)" || fail "Holiday intro: holiday track only (video muted)"
-adb logcat -d -s HolidayIntro:W | grep -q "holiday track failed" && fail "Holiday intro: track plays" || pass "Holiday intro: track plays"
-adb logcat -d -s HolidaySnow:I | grep -q "frames=" && pass "Holiday intro: snow drawn (frame times logged)" || fail "Holiday intro: snow drawn (frame times logged)"
-# Mid-intro frames exactly 1.0 s apart: record the intro (screenrecord), then cut frames here with ffmpeg.
-# A screen grab takes over a second on the emulator (run 279: grabs 2.2 s and 1.6 s apart), a recording does not.
-command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
-adb logcat -c
-adb shell am start -W -S -n com.mcd.tv/.MainActivity $HOLIDAY_ON >/dev/null
-adb shell screenrecord --time-limit 6 --size 1280x720 --bit-rate 8000000 /sdcard/hi.mp4
-adb pull /sdcard/hi.mp4 qa-out/30-holiday-intro.mp4 >/dev/null 2>&1
-for pair in a:2.0 b:3.0 c:4.0; do
-  k=${pair%%:*}; t=${pair#*:}
-  ffmpeg -v error -y -ss "$t" -i qa-out/30-holiday-intro.mp4 -frames:v 1 "qa-out/30-holiday-intro-$k.png" 2>/dev/null
-  ffmpeg -v error -y -ss "$t" -i qa-out/30-holiday-intro.mp4 -frames:v 1 -vf scale=960:-2 -q:v 3 "qa-out/30-holiday-intro-$k-small.jpg" 2>/dev/null
-  echo "      holiday intro frame $k at ${t} s of the recording" | tee -a "$R"
-done
-sleep 2
-adb logcat -d -s HolidaySnow:I | grep "frames=" | sed 's/^/      holiday (while recording): /' | tee -a "$R"
-ls qa-out/30-holiday-intro-a.png qa-out/30-holiday-intro-b.png >/dev/null 2>&1 && pass "Holiday intro: mid-intro frames 1.0 s apart" || fail "Holiday intro: mid-intro frames 1.0 s apart"
-# Two small frames, printed so they can be read from the job log too (the artifact is not reachable everywhere).
-for k in a b; do
-  [ -f "qa-out/30-holiday-intro-$k-small.jpg" ] || continue
-  echo "::group::holiday intro frame $k (small JPEG, base64)"
-  echo "BEGIN-HOLIDAY-FRAME-$k"; base64 -w 4000 "qa-out/30-holiday-intro-$k-small.jpg"; echo; echo "END-HOLIDAY-FRAME-$k"
-  echo "::endgroup::"
-done
-# Read only this launch's process (--pid): `logcat -c` does not always clear the emulator's buffer, and a line
-# left over from the holiday passes above made run 283 report snow with Holiday mode off.
-adb logcat -c
-adb shell am start -W -S -n com.mcd.tv/.MainActivity --ez qa true --ez qa_mode true --ei qa_holiday_day 20270201 >/dev/null
-OFF_PID=$(adb shell pidof com.mcd.tv | tr -d '\r')
-sleep 2; shot 31-intro-holiday-off
-sleep 7
-echo "      holiday off: pid $OFF_PID" | tee -a "$R"
-adb logcat -d --pid="$OFF_PID" -s HolidayIntro:I HolidaySnow:I | grep -E "HolidayIntro|HolidaySnow" | sed 's/^/      holiday off: /' | tee -a "$R"
-[ -n "$OFF_PID" ] && adb logcat -d --pid="$OFF_PID" -s HolidayIntro:I | grep -q "holiday=false sound=ORIGINAL" && pass "Holiday mode off: original intro sound" || fail "Holiday mode off: original intro sound"
-[ -n "$OFF_PID" ] && ! adb logcat -d --pid="$OFF_PID" -s HolidaySnow:I | grep -q "frames=" && pass "Holiday mode off: no snow" || fail "Holiday mode off: no snow"
+# 1b) The opening: the logo shows, and closes by itself about 2 s later.
+adb logcat -d -s JarvisIntro:I | grep -q "logo shown" && pass "Opening: logo shown" || fail "Opening: logo shown"
+adb logcat -d -s JarvisIntro:I | grep -q "logo closed" && pass "Opening: closes by itself" || fail "Opening: closes by itself"
+adb logcat -d -s JarvisIntro:W | grep -q "sound failed" && fail "Opening: sound plays" || pass "Opening: sound plays"
 
 # 2) Setup web page: reachable, and saves what a browser sends.
 adb forward tcp:8642 tcp:8642
@@ -164,10 +122,10 @@ done
 adb logcat -d -s HistoryHub:I | grep "qa_watched" | sed 's/^/      [history] log: /'
 grid_dump watched
 hub_dump watched
-echo "      [history] headings: $(grep -o '="[A-Z][A-Z &amp;;IVX]\{6,\}"' qa-out/history-fresh.txt | sed 's/^=//' | tr '\n' ' ' | cut -c1-500)"
+echo "      [history] headings: $(grep -o '="[A-Z][A-Za-z &amp;;]\{6,\}"' qa-out/history-fresh.txt | sed 's/^=//' | tr '\n' ' ' | cut -c1-500)"
 echo "      [history] posters: $(grep -o 'content-desc="[^"]\+"' qa-out/history-fresh.txt | sed 's/content-desc=//' | tr '\n' ' ' | cut -c1-900)"
 for h in DOCUMENTARIES "HISTORY MOVIES" "KEN BURNS"; do
-  if grep -q "\"$h\"" qa-out/history-fresh.txt; then pass "History: $h shelf"; else fail "History: $h shelf"; fi
+  if grep -qi "\"$h\"" qa-out/history-fresh.txt; then pass "History: $h shelf"; else fail "History: $h shelf"; fi
 done
 if cat qa-out/history-fresh.txt qa-out/history-watched.txt | grep -qiE "MORE LIKE|BECAUSE YOU WATCHED"; then
   fail "History: no row built from viewing history"
@@ -250,7 +208,7 @@ for k in 0 1 2 3 4 5 6 7 8 9; do
   echo "      [home-truecrime $k] headings: $(grep -o 'text="[A-Z][A-Z0-9 &amp;;·:'"'"'.,!-]\{2,\}"' qa-out/ui-home-truecrime.xml 2>/dev/null | sed 's/^text=//' | tr '\n' ' ' | cut -c1-600)"
   echo "      [home-truecrime $k] posters: $(grep -o 'content-desc="[^"]\+"' qa-out/ui-home-truecrime.xml 2>/dev/null | sed 's/content-desc=//' | tr '\n' ' ' | cut -c1-900)"
   echo "      [home-truecrime $k] focused: $(grep -o '<node [^>]*focused="true"[^>]*>' qa-out/ui-home-truecrime.xml 2>/dev/null | grep -o 'text="[^"]*"\|content-desc="[^"]*"\|bounds="[^"]*"' | tr '\n' ' ' | cut -c1-300)"
-  if grep -q 'text="TRUE CRIME"' qa-out/ui-home-truecrime.xml && grep -q 'content-desc="Making a Murderer"' qa-out/ui-home-truecrime.xml; then
+  if grep -q 'text="True Crime"' qa-out/ui-home-truecrime.xml && grep -q 'content-desc="Making a Murderer"' qa-out/ui-home-truecrime.xml; then
     shot home-truecrime; TC_HOME=1; break
   fi
 done
@@ -274,7 +232,7 @@ to_eagles() {
   local x="$2" k foc
   for k in 1 2 3 4; do
     foc=$(python3 .github/qa/focused.py "$x")
-    echo "$foc" | grep -q "LIVE" && echo "$foc" | grep -qi "MY TEAM" || return 1
+    echo "$foc" | grep -qi "LIVE" && echo "$foc" | grep -qi "MY TEAM" || return 1
     echo "$foc" | grep -q "Eagles" && return 0
     adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
     dump "ui-$1-$k"; x="qa-out/ui-$1-$k.xml"
@@ -292,7 +250,7 @@ rows_seen() {
 }
 ROWS='"MY TEAMS" "LIVE GAMES" "HISTORY &amp; DOCS ON NOW" "MILITARY ON NOW" "CYBER, AI &amp; TECH ON NOW" "PRIMETIME ENTERTAINMENT"'
 # Rows of $ROWS not found in the file $F (prints them, empty when all are there).
-rows_missing() { local m=""; eval "set -- $ROWS"; for r in "$@"; do grep -q "text=\"$r\"" "$F" || m="$m [$r]"; done; echo "$m"; }
+rows_missing() { local m=""; eval "set -- $ROWS"; for r in "$@"; do grep -qi "text=\"$r\"" "$F" || m="$m [$r]"; done; echo "$m"; }
 KB_FAIL=""
 NAV_FAIL=""
 FIRST=1
@@ -355,7 +313,7 @@ fi
 # Soak protocol for a real Fire TV: tools/soak/WALL_SOAK.md.
 wake() { adb shell dumpsys power | grep -o 'mWakefulness=[A-Za-z]*' | head -1 | cut -d= -f2; }
 keep_flag() { adb shell dumpsys window windows | grep -A40 'com.mcd.tv/com.mcd.tv.MainActivity' | grep -q KEEP_SCREEN_ON; }
-wall_shown() { dump ui-wall-now; grep -q "JARVIS WALL\|Not set up yet" qa-out/ui-wall-now.xml; }
+wall_shown() { dump ui-wall-now; grep -q "Jarvis Wall\|Not set up yet" qa-out/ui-wall-now.xml; }
 adb shell settings put system screen_off_timeout 15000
 # Emulators often stay awake while "plugged in": turn that off so the idle timeout can act.
 adb shell settings put global stay_on_while_plugged_in 0
@@ -471,7 +429,7 @@ describe live-a-landing
 L=qa-out/ui-live-a-landing.xml
 FOC=$(python3 .github/qa/focused.py "$L")
 echo "      focused: $FOC" | tee -a "$R"
-echo "$FOC" | grep -q "LIVE" && echo "$FOC" | grep -qi "MY TEAM" && to_eagles live-a-eagles "$L" \
+echo "$FOC" | grep -qi "LIVE" && echo "$FOC" | grep -qi "MY TEAM" && to_eagles live-a-eagles "$L" \
   && pass "Live TV: opens on the live Eagles game, pinned first in My Teams" || fail "Live TV: opens on the live Eagles game, pinned first in My Teams"
 grep -q "Inter Miami" "$L" && fail "Live TV: an MLS game shows in Live Games" || pass "Live TV: no MLS or WNBA game in Live Games"
 grep -q 'All Channels A–Z' "$L" && pass "Live TV: All Channels A–Z is one entry" || fail "Live TV: All Channels A–Z is one entry"
@@ -551,12 +509,12 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
 for i in $(seq 1 16); do
   adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
   dump ui-settings-myteams
-  grep -q 'text="[^"]*  76ers"' qa-out/ui-settings-myteams.xml && break
+  grep -q 'text="76ers"' qa-out/ui-settings-myteams.xml && break
 done
 shot settings-myteams
 describe settings-myteams
 MISSING=""
-for t in Eagles Phillies Flyers 76ers; do grep -q "text=\"[^\"]*  $t\"" qa-out/ui-settings-myteams.xml || MISSING="$MISSING $t"; done
+for t in Eagles Phillies Flyers 76ers; do grep -q "text=\"$t\"" qa-out/ui-settings-myteams.xml || MISSING="$MISSING $t"; done
 [ -z "$MISSING" ] && pass "Settings: My teams lists Eagles, Phillies, Flyers and 76ers" || fail "Settings: My teams lists the Philadelphia teams (missing:$MISSING)"
 
 # 4c) Remote walk-through: title page, Play, back out.
@@ -583,7 +541,7 @@ home_open() { # name, extra am args...
 # The row logged for day $1, $2 lines from the end (1 = the latest). Earlier launches on the real date log too.
 picks_of() { adb logcat -d -s DailyPicks:I | grep "day=$1 " | tail -n "$2" | head -n 1 | sed 's/.*keys=//'; }
 # The top bar has a "MY LIST" tab too: the tab alone is 1, the tab and the row are 2.
-mylist_count() { grep -o 'text="MY LIST"' "qa-out/ui-home-$1.xml" 2>/dev/null | wc -l; }
+mylist_count() { grep -oi 'text="MY LIST"' "qa-out/ui-home-$1.xml" 2>/dev/null | wc -l; }
 home_open day1 --ei qa_day 20261027
 [ "$(mylist_count day1)" -eq 1 ] && pass "Home: no My List row while the list is empty" || fail "Home: no My List row while the list is empty ($(mylist_count day1) \"MY LIST\" labels)"
 home_open day1-again --ei qa_day 20261027
@@ -743,7 +701,7 @@ fi
 adb logcat -d > qa-out/logcat.txt
 kill "$LOG_READER" 2>/dev/null; pkill -f "adb logcat -v threadtime" 2>/dev/null
 # Proof that the reader covered the run: it must hold lines from Jarvis's first launch (the intro).
-if grep -q "HolidayIntro" qa-out/logcat-all.txt; then pass "Crash check covers the whole run"; else fail "Crash check covers the whole run"; fi
+if grep -q "JarvisIntro" qa-out/logcat-all.txt; then pass "Crash check covers the whole run"; else fail "Crash check covers the whole run"; fi
 cat qa-out/logcat.txt >> qa-out/logcat-all.txt # the last lines, in case the reader missed them
 if grep -q "ANR in com.mcd.tv" qa-out/logcat-all.txt; then fail "No freezes (ANR)"; grep -A 15 "ANR in com.mcd.tv" qa-out/logcat-all.txt > qa-out/anr.txt; else pass "No freezes (ANR)"; fi
 # Only Jarvis's own crashes: Android prints "Process: <package>" on the line after FATAL EXCEPTION.

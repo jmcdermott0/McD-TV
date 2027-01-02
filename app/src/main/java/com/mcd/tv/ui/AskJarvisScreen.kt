@@ -103,15 +103,13 @@ fun AskJarvisScreen(nav: Nav, initial: String = "") {
     }
 
     Column(
-        Modifier.fillMaxSize().hudBackground().verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().pageBackground().verticalScroll(rememberScrollState())
             .padding(start = 48.dp, end = 48.dp, top = 28.dp, bottom = 24.dp),
     ) {
         // ---- Header ----
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HudRing(44.dp)
-            Spacer(Modifier.width(14.dp))
             Column {
-                Text("ASK JARVIS", style = broadcastStyle(26.sp), maxLines = 1)
+                Text("Ask Jarvis", style = titleStyle(26.sp), maxLines = 1)
                 Text(
                     "Describe a movie or show. Plot, actors, a scene, anything you remember.",
                     color = McdColors.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -122,7 +120,7 @@ fun AskJarvisScreen(nav: Nav, initial: String = "") {
 
         if (!hasKey) {
             HudPanel(Modifier.fillMaxWidth()) {
-                Text("JARVIS OFFLINE", style = hudLabelStyle(11.sp, McdColors.Amber))
+                Text("Jarvis is offline", style = labelStyle(11.sp, McdColors.Amber))
                 Text(Jarvis.NO_KEY, color = McdColors.White, fontSize = 18.sp)
                 Text(
                     "Open Phone & Computer Setup, scan the code with your phone and paste the key under Keys.",
@@ -142,7 +140,7 @@ fun AskJarvisScreen(nav: Nav, initial: String = "") {
                     value = query,
                     onValueChange = { query = it.take(600) },
                     singleLine = true,
-                    textStyle = TextStyle(color = McdColors.White, fontSize = 20.sp, fontFamily = HudText),
+                    textStyle = TextStyle(color = McdColors.White, fontSize = 20.sp, fontFamily = AppFont),
                     cursorBrush = SolidColor(McdColors.Accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = false),
                     keyboardActions = KeyboardActions(onSearch = { submit() }),
@@ -191,8 +189,8 @@ fun AskJarvisScreen(nav: Nav, initial: String = "") {
 internal fun JarvisLine(text: String, modifier: Modifier = Modifier) {
     Text(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = McdColors.Accent, fontFamily = HudDisplay, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.5.sp)) {
-                append("JARVIS: ")
+            withStyle(SpanStyle(color = McdColors.Accent, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)) {
+                append("Jarvis: ")
             }
             append(text)
         },
@@ -200,7 +198,7 @@ internal fun JarvisLine(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Spinner, "ANALYZING…" and a thin scanning bar sweeping left to right. */
+/** Spinner, "Thinking…" and a thin scanning bar sweeping left to right. */
 @Composable
 internal fun JarvisThinking() {
     val sweep = rememberInfiniteTransition(label = "jarvis-scan")
@@ -214,7 +212,7 @@ internal fun JarvisThinking() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HudSpinner(diameter = 28.dp)
             Spacer(Modifier.width(12.dp))
-            Text("ANALYZING…", style = hudLabelStyle(14.sp, McdColors.Accent))
+            Text("Thinking…", style = labelStyle(14.sp, McdColors.Accent))
         }
         Spacer(Modifier.height(12.dp))
         Canvas(Modifier.width(360.dp).height(3.dp)) {
@@ -266,23 +264,17 @@ private fun JarvisMatchCard(m: JarvisMatch, onClick: () -> Unit) {
         PosterCard(t, onClick = onClick, width = 150.dp)
         Spacer(Modifier.height(8.dp))
         Text(
-            (t.name + if (t.year.isNotBlank()) " (${t.year})" else "").uppercase(),
-            style = broadcastStyle(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            (t.name + if (t.year.isNotBlank()) " (${t.year})" else ""),
+            style = titleStyle(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.Top) {
-            val c = m.confidence.coerceIn(0, 100)
-            HudGauge(
-                fraction = c / 100f, valueText = "$c", label = "MATCH", diameter = 34.dp,
-                color = if (c >= 50) McdColors.Accent else McdColors.Amber,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(m.why, color = McdColors.Muted, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text("${m.confidence.coerceIn(0, 100)}% match. ${m.why}", color = McdColors.Muted, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-/** Small chamfered example chip: hairline at rest, cyan fill with dark text when focused. */
+/** Example chip: gray at rest, white with dark text when focused. */
 @Composable
 internal fun AskChip(text: String, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
@@ -290,10 +282,8 @@ internal fun AskChip(text: String, onClick: () -> Unit) {
         Modifier
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { val s = if (focused) 1.03f else 1f; scaleX = s; scaleY = s }
-            .hudGlow(focused, HudShapeSmall, McdColors.Accent)
             .clip(HudShapeSmall)
             .background(if (focused) McdColors.Accent else McdColors.Card)
-            .border(1.dp, if (focused) Color.Transparent else McdColors.Line, HudShapeSmall)
             .clickable(onClick = onClick)
             .heightIn(min = 34.dp)
             .padding(horizontal = 14.dp, vertical = 7.dp),
@@ -302,7 +292,7 @@ internal fun AskChip(text: String, onClick: () -> Unit) {
         Text(
             "“$text”",
             color = if (focused) McdColors.Ink else McdColors.White,
-            fontFamily = HudText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            fontFamily = AppFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
         )
     }
 }

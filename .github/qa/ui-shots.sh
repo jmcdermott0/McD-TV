@@ -14,6 +14,8 @@ if [ "$PLAYLIST" = "true" ]; then
   curl -sf -m 15 --data "m3u=http%3A%2F%2F10.0.2.2%3A8765%2Ftest.m3u" http://127.0.0.1:8642/ -o /dev/null && echo "playlist saved" || echo "playlist NOT saved"
   sleep 3
 fi
+# A key press leaves touch mode, so the button that has focus shows it, as it does with a remote.
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
 for s in $SCREENS; do
   n="${s//:/-}"
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --es screen "$s" >/dev/null

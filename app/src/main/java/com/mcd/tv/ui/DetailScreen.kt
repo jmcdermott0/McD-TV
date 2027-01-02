@@ -1,7 +1,6 @@
 package com.mcd.tv.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -53,7 +53,7 @@ import com.mcd.tv.data.Tmdb
 fun DetailScreen(nav: Nav, type: String, id: Int, openSources: Boolean = false) {
     var retry by remember { mutableIntStateOf(0) }
     val load by rememberLoad(type, id, retry) { Tmdb.details(type, id) }
-    Box(Modifier.fillMaxSize().hudBackground()) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         when (val l = load) {
             is Load.Loading -> StatusText("Loading…", Modifier.padding(48.dp))
             is Load.Err -> Column(Modifier.padding(48.dp)) {
@@ -132,17 +132,15 @@ private fun DetailBody(nav: Nav, d: Details) {
             Box(Modifier.fillMaxWidth().heightIn(min = 400.dp)) {
                 AsyncImage(
                     Tmdb.img(t.backdrop, "w1280"), t.name, contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter, colorFilter = HudDuotone, modifier = Modifier.matchParentSize(),
+                    alignment = Alignment.TopCenter, modifier = Modifier.matchParentSize(),
                 )
-                // Duotone wash and scanlines.
-                Box(Modifier.matchParentSize().background(McdColors.Ink.copy(alpha = 0.25f)).background(McdColors.Accent.copy(alpha = 0.15f)).hudScanlines())
                 // Full-bleed backdrop melting into the page on the left and at the bottom (Max-style).
                 Box(
                     Modifier.matchParentSize().background(
                         Brush.horizontalGradient(
                             0f to McdColors.Navy,
-                            0.35f to McdColors.Navy.copy(alpha = 0.88f),
-                            0.65f to McdColors.Navy.copy(alpha = 0.35f),
+                            0.50f to McdColors.Navy.copy(alpha = 0.86f),
+                            0.82f to McdColors.Navy.copy(alpha = 0.45f),
                             1f to Color.Transparent,
                         ),
                     ),
@@ -162,24 +160,23 @@ private fun DetailBody(nav: Nav, d: Details) {
                     AsyncImage(
                         Tmdb.img(t.poster, "w342"), t.name, contentScale = ContentScale.Crop,
                         modifier = Modifier.width(160.dp).height(240.dp)
-                            .hudBrackets(true, McdColors.Accent, inset = (-5).dp, arm = 12.dp, stroke = 1.5.dp)
-                            .clip(HudShape).background(McdColors.Card).border(1.dp, McdColors.Line, HudShape),
+                            .clip(HudShape).background(McdColors.Card),
                     )
                     Spacer(Modifier.width(28.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(t.name.uppercase(), style = broadcastStyle(32.sp).copy(lineHeight = 32.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (d.tagline.isNotBlank()) Text(d.tagline, color = McdColors.Accent, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(t.name, style = titleStyle(32.sp).copy(lineHeight = 32.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (d.tagline.isNotBlank()) Text(d.tagline, color = McdColors.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(
                                 t.year.ifBlank { null },
                                 if (d.runtimeMin > 0) "${d.runtimeMin / 60}h ${d.runtimeMin % 60}m" else null,
                                 d.genres.take(3).joinToString(" / ").ifBlank { null },
-                            ).joinToString("  ▪  ").uppercase(),
-                            color = McdColors.Muted, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = 1.sp,
+                            ).joinToString("  ·  "),
+                            color = McdColors.Muted, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                             modifier = Modifier.padding(vertical = 6.dp),
                         )
                         RatingsRow(t.rating, d.imdbId)
-                        Text(t.overview, color = McdColors.White.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(t.overview, color = McdColors.White.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 560.dp))
                         Spacer(Modifier.height(10.dp))
                         // Main row: Play / Resume, Trailer, Watchlist, and "More" for everything else.
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -200,12 +197,12 @@ private fun DetailBody(nav: Nav, d: Details) {
                                 if (t.type == "movie") item { ActionButton("Choose Source", { play(0, 0, false) }, Modifier.focusRequester(moreFocus)) }
                                 item {
                                     ActionButton(
-                                        if (fav) "♥ Favorite" else "♡ Favorite", { fav = Library.toggleFavorite(t); com.mcd.tv.data.Recommender.invalidate() },
+                                        if (fav) "✓ Favorite" else "+ Favorite", { fav = Library.toggleFavorite(t); com.mcd.tv.data.Recommender.invalidate() },
                                         if (t.type == "movie") Modifier else Modifier.focusRequester(moreFocus),
                                     )
                                 }
                                 item {
-                                    ActionButton(if (liked) "✓ I like this" else "👍 I like this", {
+                                    ActionButton(if (liked) "✓ I like this" else "I like this", {
                                         liked = Library.toggleLike(t)
                                         com.mcd.tv.data.Recommender.invalidate()
                                         note = if (liked) "Got it. You'll see more like this." else ""
@@ -333,16 +330,16 @@ private fun openFirst(
     return false
 }
 
-/** Scores as small HUD arc gauges: TMDB, plus IMDb, Rotten Tomatoes critics / audience and Metacritic when MDBList is set up. */
+/** Scores as text: TMDB, plus IMDb, Rotten Tomatoes critics / audience and Metacritic when MDBList is set up. */
 @Composable
 private fun RatingsRow(tmdb: Double, imdbId: String?) {
     val r by rememberLoad(imdbId) { if (imdbId != null) com.mcd.tv.data.RatingsSource.forImdb(imdbId) else com.mcd.tv.data.Ratings() }
     val ratings = (r as? Load.Ok<com.mcd.tv.data.Ratings>)?.value ?: com.mcd.tv.data.Ratings()
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-        if (tmdb > 0) HudGauge((tmdb / 10.0).toFloat(), "%.1f".format(tmdb), "TMDB")
-        ratings.imdb?.let { HudGauge((it / 10.0).toFloat(), "%.1f".format(it), "IMDb", color = Color(0xFFF5C518)) }
-        ratings.rtCritics?.let { HudGauge(it / 100f, "$it%", "RT", color = McdColors.Coral) }
-        ratings.rtAudience?.let { HudGauge(it / 100f, "$it%", "AUDIENCE", color = McdColors.Amber) }
-        ratings.metacritic?.let { HudGauge(it / 100f, "$it", "META", color = McdColors.AccentBright) }
+        if (tmdb > 0) ScoreText("%.1f".format(tmdb), "TMDB")
+        ratings.imdb?.let { ScoreText("%.1f".format(it), "IMDb") }
+        ratings.rtCritics?.let { ScoreText("$it%", "Rotten Tomatoes") }
+        ratings.rtAudience?.let { ScoreText("$it%", "Audience") }
+        ratings.metacritic?.let { ScoreText("$it", "Metacritic") }
     }
 }

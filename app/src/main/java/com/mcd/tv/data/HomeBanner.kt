@@ -38,9 +38,9 @@ object HomeBanner {
 
     private fun short(t: TeamLine): String = t.nickname.ifBlank { t.short }.ifBlank { t.name }
 
-    /** "YOUR TEAM · NFL · FOX · <channel name>". */
+    /** "Your team · NFL · FOX · <channel name>". */
     fun meta(b: Pick, channelName: String): String =
-        listOf("YOUR TEAM", b.game.league.name, b.game.broadcasts.firstOrNull().orEmpty(), channelName.trim())
+        listOf("Your team", b.game.league.name, b.game.broadcasts.firstOrNull().orEmpty(), channelName.trim())
             .filter { it.isNotBlank() }.joinToString(" · ")
 
     /** Live: ESPN's short status ("Q3 5:12"). Before the start: "Starts in 12 min" or "Starting now". */

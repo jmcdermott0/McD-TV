@@ -75,7 +75,7 @@ class GamesParseTest {
     @Test
     fun parsesScoreboardEvents() {
         val (games, week) = Games.parse(nflWeek6, League.NFL)
-        assertEquals("WEEK 6", week)
+        assertEquals("Week 6", week)
         assertEquals(listOf("401772001", "401772002", "401772003"), games.map { it.id })
 
         val g = games[0]
@@ -126,9 +126,9 @@ class GamesParseTest {
     @Test
     fun weekLabels() {
         fun label(json: String, league: League) = Games.parse(json, league).second
-        assertEquals("PLAYOFFS", label("""{"season":{"type":3},"week":{"number":1}}""", League.NFL))
-        assertEquals("BOWLS", label("""{"season":{"type":3},"week":{"number":1}}""", League.NCAAF))
-        assertEquals("PRESEASON WEEK 2", label("""{"season":{"type":1},"week":{"number":2}}""", League.NFL))
+        assertEquals("Playoffs", label("""{"season":{"type":3},"week":{"number":1}}""", League.NFL))
+        assertEquals("Bowls", label("""{"season":{"type":3},"week":{"number":1}}""", League.NCAAF))
+        assertEquals("Preseason week 2", label("""{"season":{"type":1},"week":{"number":2}}""", League.NFL))
         assertNull(label("""{"season":{"type":2}}""", League.NFL))
         // Daily leagues have no week label.
         assertNull(label("""{"season":{"type":2},"week":{"number":6}}""", League.NBA))
@@ -138,7 +138,7 @@ class GamesParseTest {
     fun noEventsGivesAnEmptyList() {
         val (games, week) = Games.parse("""{"season":{"type":2},"week":{"number":7}}""", League.NFL)
         assertTrue(games.isEmpty())
-        assertEquals("WEEK 7", week)
+        assertEquals("Week 7", week)
     }
 
     @Test

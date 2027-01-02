@@ -41,10 +41,10 @@ object StreamSlots {
     /** Tiles beyond the account's limit: these may not play. */
     fun over(tiles: Int, max: Int): Int = (tiles.coerceAtLeast(0) - covered(tiles, max)).coerceAtLeast(0)
 
-    /** "4 TILES · 1 PROVIDER STREAM", or just the tiles when the limit is not known. */
+    /** "4 tiles · 1 provider stream", or just the tiles when the limit is not known. */
     fun label(tiles: Int, max: Int): String {
-        val t = "$tiles ${if (tiles == 1) "TILE" else "TILES"}"
-        return if (max <= 0) t else "$t · $max PROVIDER ${if (max == 1) "STREAM" else "STREAMS"}"
+        val t = "$tiles ${if (tiles == 1) "tile" else "tiles"}"
+        return if (max <= 0) t else "$t · $max provider ${if (max == 1) "stream" else "streams"}"
     }
 
     /**

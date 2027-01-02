@@ -42,7 +42,7 @@ fun PersonScreen(nav: Nav, id: Int) {
     var popular by remember { mutableStateOf(false) }
     val openTitle: (Title) -> Unit = { nav.push(Screen.Detail(it.type, it.id)) }
 
-    Column(Modifier.fillMaxSize().hudBackground()) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         when (val l = load) {
             is Load.Loading -> StatusText("Loading…", Modifier.padding(48.dp))
             is Load.Err -> Column(Modifier.padding(48.dp)) {
@@ -64,7 +64,7 @@ fun PersonScreen(nav: Nav, id: Int) {
                             )
                             Spacer(Modifier.width(28.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(p.name.uppercase(), style = broadcastStyle(38.sp))
+                                Text(p.name, style = titleStyle(38.sp))
                                 Text(
                                     listOfNotNull(
                                         p.department.ifBlank { null },

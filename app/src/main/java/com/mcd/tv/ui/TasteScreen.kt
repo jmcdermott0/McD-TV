@@ -92,14 +92,14 @@ fun TasteScreen(nav: Nav, profile: String) {
     }
 
     Column(
-        Modifier.fillMaxSize().hudBackground().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 32.dp),
+        Modifier.fillMaxSize().pageBackground().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         McdLogo()
-        Text("WHAT ${Prefs.profileName(profile).uppercase()} LIKES", style = broadcastStyle(32.sp))
+        Text("What ${Prefs.profileName(profile)} likes", style = titleStyle(32.sp))
         Text(
             "Press OK on a genre: once to like it, again to skip it, again to clear. Jarvis also learns from what you finish, " +
-                "what you stop early, ♡ Favorite, \"I like this\" and \"Not for me\".",
+                "what you stop early, Favorite, \"I like this\" and \"Not for me\".",
             color = McdColors.Muted, fontSize = 16.sp,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

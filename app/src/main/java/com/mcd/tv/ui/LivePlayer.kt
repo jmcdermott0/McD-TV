@@ -320,7 +320,7 @@ fun LivePlayerScreen(nav: Nav, index: Int) {
                     }
                     next != null
                 },
-                failedHint = "Press OK to try again, ▲ ▼ for another ${if (feedsOf != null) "feed" else "channel"}, or BACK",
+                failedHint = "Press OK to try again, ▲ ▼ for another ${if (feedsOf != null) "feed" else "channel"}, or Back",
                 qualityKey = qualityKey,
             )
         }
@@ -362,12 +362,12 @@ private fun ChannelOverlay(
             .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$number", style = broadcastStyle(30.sp, McdColors.Accent))
+            Text("$number", style = titleStyle(30.sp, McdColors.Accent))
             Spacer(Modifier.width(14.dp))
             AsyncImage(ch.logo, name, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 84.dp, height = 52.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, style = broadcastStyle(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = titleStyle(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (feedsOf != null) "$feedsOf  •  feed $number of $total" else "$group  •  $number of $total",
                     color = McdColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,

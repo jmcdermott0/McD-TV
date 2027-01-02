@@ -136,7 +136,7 @@ internal fun WhatsOnPane(
     val firstKey = rows.firstNotNullOfOrNull { r -> if (r.tiles.isNotEmpty()) "${r.id}:0" else null }
     var firstShown by remember { mutableStateOf(false) }
     LazyColumn(
-        contentPadding = PaddingValues(start = 6.dp, end = 24.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(end = 24.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier
             .fillMaxSize()
@@ -145,18 +145,18 @@ internal fun WhatsOnPane(
     ) {
         items(rows, key = { it.id }) { row ->
             Column {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(row.title.uppercase(), style = broadcastStyle(16.sp))
+                Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(row.title, style = titleStyle(16.sp))
                     if (row.tiles.isNotEmpty()) {
                         Spacer(Modifier.width(10.dp))
                         Text(countText(row.tiles.size), color = McdColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp))
                     }
                 }
                 if (row.tiles.isEmpty()) {
-                    Text(emptyText(row.id, hasTeams, hasGuide), color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
+                    Text(emptyText(row.id, hasTeams, hasGuide), color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp))
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 4.dp, end = 32.dp),
+                        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, bottom = 4.dp, end = 32.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(row.tiles.size, key = { n -> "${row.id}:$n" }) { n ->
@@ -188,7 +188,7 @@ internal fun WhatsOnPane(
             HudCard(
                 onClick = onOpenAz,
                 focusedScale = 1.02f,
-                modifier = Modifier.fillMaxWidth().height(64.dp),
+                modifier = Modifier.padding(start = 8.dp).fillMaxWidth().height(64.dp),
             ) { focused ->
                 Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("All Channels A–Z", color = if (focused) McdColors.AccentBright else McdColors.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -204,12 +204,11 @@ internal fun WhatsOnPane(
     }
 }
 
-/** A row tile: badge (LIVE, a start time in Central Time, "On now"), title, what's on, how many feeds. */
+/** A row tile: badge (Live, a start time in Central Time, "On now"), title, what's on, how many feeds. */
 @Composable
 private fun HomeTileCard(t: HomeTile, logoOf: (Int) -> String?, onClick: () -> Unit, onFocused: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val badgeColor = when {
-        t.mine -> McdColors.Amber
-        t.live -> McdColors.Accent
+        t.live && t.badge.startsWith("Live") -> McdColors.LiveText // a game; "On now" is a show
         else -> McdColors.Muted
     }
     HudCard(
@@ -219,7 +218,7 @@ private fun HomeTileCard(t: HomeTile, logoOf: (Int) -> String?, onClick: () -> U
     ) { focused ->
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.badge.uppercase(), style = hudLabelStyle(10.sp, badgeColor), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(t.badge, style = labelStyle(10.sp, badgeColor), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 val logo = t.feeds.firstOrNull()?.let(logoOf)
                 if (logo != null) AsyncImage(logo, null, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 52.dp, height = 22.dp))
             }
@@ -269,7 +268,7 @@ internal fun AzPane(
         out.toIntArray() to alt
     }
     Column(Modifier.fillMaxSize()) {
-        PaneHeader("ALL CHANNELS A–Z", "${countText(shown.size)} networks  ·  ${countText(shown.sumOf { it.feeds.size })} channels")
+        PaneHeader("All channels A–Z", "${countText(shown.size)} networks  ·  ${countText(shown.sumOf { it.feeds.size })} channels")
         LazyRow(
             contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

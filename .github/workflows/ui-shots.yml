@@ -50,7 +50,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           # A push takes every screen, for a pass over the whole look.
-          SCREENS: ${{ inputs.screens || 'gallery gallery:2 gallery:3 gallery:4 gallery:5 gallery:6 home live live:guide multiview games browse library history genres sports search services profiles settings' }}
+          SCREENS: ${{ inputs.screens || 'gallery gallery:2 gallery:3 gallery:4 gallery:5 gallery:6 home live live:guide multiview games browse library history genres sports search services profiles settings detail:movie:603 detail:tv:1396 person:6384 ask phone wall noise' }}
           # A push has no inputs, and an empty input counts as false in a comparison, so ask for the event too.
           PLAYLIST: ${{ (github.event_name == 'workflow_dispatch' && inputs.playlist == false) && 'false' || 'true' }}
         with:

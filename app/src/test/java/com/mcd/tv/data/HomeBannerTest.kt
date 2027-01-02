@@ -39,7 +39,7 @@ class HomeGameTest {
         assertEquals("Eagles vs Cowboys", HomeBanner.headline(b))
         assertEquals(42, b.channel)
         assertEquals("24", b.mine.score)
-        assertEquals("YOUR TEAM · NFL · FOX · WZDX 54", HomeBanner.meta(b, " WZDX 54 "))
+        assertEquals("Your team · NFL · FOX · WZDX 54", HomeBanner.meta(b, " WZDX 54 "))
         assertEquals("Q3 8:42", HomeBanner.status(b, now))
         val h = HomeBanner.pick(listOf(soon), mapOf(soon.key to hits(3)), teams)!!
         assertEquals("Flyers vs Rangers", HomeBanner.headline(h))

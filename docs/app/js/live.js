@@ -822,7 +822,7 @@ fanduel|FanDuel TV|sports||FANDUEL
     }
     const gameTile = (x, mine) => ({
       type: "game", league: x.league, group: x.feedList[0].net.id, title: x.title,
-      sub: LEAGUE_LABEL[x.league] + " · " + x.netLabel, badge: x.live ? (mine ? "LIVE · ★ MY TEAM" : "LIVE") + (x.detail ? " · " + x.detail : "") : whenCT(x.start, now),
+      sub: LEAGUE_LABEL[x.league] + " · " + x.netLabel, badge: x.live ? (mine ? "Live · ★ My team" : "Live") + (x.detail ? " · " + x.detail : "") : whenCT(x.start, now),
       live: x.live, mine, start: x.start, feeds: x.feedList.map((f) => f.i),
     });
 
@@ -1660,12 +1660,12 @@ const LV = (() => {
     const pct = cur && !cur.untimed ? Math.max(0, Math.min(100, ((now - cur.start) / (cur.end - cur.start)) * 100)) : 0;
     // Wrapping up (last 30 minutes): what starts next, right under it (phones hide the NEXT column).
     const left = cur ? Math.round((cur.end - now) / 60000) : 0;
-    const upNext = cur && nxt && left <= 30 ? `<small class="lv-up"><span class="lv-tag">UP NEXT</span>${clock(nxt.start)} ${esc(nxt.title)}${left > 0 ? ` <span class="muted">(in ${left} min)</span>` : ""}</small>` : "";
+    const upNext = cur && nxt && left <= 30 ? `<small class="lv-up"><span class="lv-tag">Up next</span>${clock(nxt.start)} ${esc(nxt.title)}${left > 0 ? ` <span class="muted">(in ${left} min)</span>` : ""}</small>` : "";
     const when = (p) => p.untimed ? "Live event" : `${clock(p.start)} to ${clock(p.end)}`;
     return [
-      cur ? `<span class="t"><span class="lv-tag">NOW</span>${esc(cur.title)}</span><small>${when(cur)}</small>${cur.untimed ? "" : `<div class="lv-bar"><i style="width:${pct.toFixed(0)}%"></i></div>`}${upNext}`
+      cur ? `<span class="t"><span class="lv-tag">Now</span>${esc(cur.title)}</span><small>${when(cur)}</small>${cur.untimed ? "" : `<div class="lv-bar"><i style="width:${pct.toFixed(0)}%"></i></div>`}${upNext}`
         : `<small>Starts ${clock(nxt.start)}</small>`,
-      nxt ? `<small><span class="lv-tag" style="color:var(--muted)">NEXT</span>${clock(nxt.start)}</small><span class="t">${esc(nxt.title)}</span>` : "",
+      nxt ? `<small><span class="lv-tag" style="color:var(--muted)">Next</span>${clock(nxt.start)}</small><span class="t">${esc(nxt.title)}</span>` : "",
     ];
   }
   function paintRow(row) {
@@ -1721,14 +1721,14 @@ const LV = (() => {
   // team names in the channel name, then by the networks carrying the game (your favorites first, so local
   // affiliates you starred win), then the league's own channels (RedZone, NFL Network...).
   const LEAGUES = [
-    { id: "NFL", label: "NFL Games", emoji: "\u{1F3C8}", path: "football/nfl", weekly: true, extra: "", months: [9, 10, 11, 12, 1, 2], sport: "football", league: ["nfl redzone", "redzone", "red zone", "nfl network", "sunday ticket", "nfl game pass"] },
-    { id: "NCAAF", label: "College Football", emoji: "\u{1F3C8}", path: "football/college-football", weekly: true, extra: "&groups=80", months: [8, 9, 10, 11, 12, 1], sport: "football", league: ["sec network", "acc network", "big ten network", "btn", "espnu", "cbs sports network", "longhorn network"] },
-    { id: "NBA", label: "NBA", emoji: "\u{1F3C0}", path: "basketball/nba", months: [10, 11, 12, 1, 2, 3, 4, 5, 6], sport: "basketball", league: ["nba tv", "nba league pass", "league pass"] },
-    { id: "MLB", label: "MLB", emoji: "⚾", path: "baseball/mlb", months: [3, 4, 5, 6, 7, 8, 9, 10], sport: "baseball", league: ["mlb network", "mlb tv", "big inning", "extra innings"] },
-    { id: "NHL", label: "NHL", emoji: "\u{1F3D2}", path: "hockey/nhl", months: [10, 11, 12, 1, 2, 3, 4, 5, 6], sport: "hockey", league: ["nhl network", "center ice"] },
-    { id: "WNBA", label: "WNBA", emoji: "\u{1F3C0}", path: "basketball/wnba", months: [5, 6, 7, 8, 9, 10], sport: "basketball", league: ["wnba"] },
-    { id: "MLS", label: "MLS", emoji: "⚽", path: "soccer/usa.1", months: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], sport: "soccer", league: ["mls season pass"] },
-    { id: "EPL", label: "Premier League", emoji: "⚽", path: "soccer/eng.1", months: [8, 9, 10, 11, 12, 1, 2, 3, 4, 5], sport: "soccer", league: ["premier league", "epl"] },
+    { id: "NFL", label: "NFL Games", path: "football/nfl", weekly: true, extra: "", months: [9, 10, 11, 12, 1, 2], sport: "football", league: ["nfl redzone", "redzone", "red zone", "nfl network", "sunday ticket", "nfl game pass"] },
+    { id: "NCAAF", label: "College Football", path: "football/college-football", weekly: true, extra: "&groups=80", months: [8, 9, 10, 11, 12, 1], sport: "football", league: ["sec network", "acc network", "big ten network", "btn", "espnu", "cbs sports network", "longhorn network"] },
+    { id: "NBA", label: "NBA", path: "basketball/nba", months: [10, 11, 12, 1, 2, 3, 4, 5, 6], sport: "basketball", league: ["nba tv", "nba league pass", "league pass"] },
+    { id: "MLB", label: "MLB", path: "baseball/mlb", months: [3, 4, 5, 6, 7, 8, 9, 10], sport: "baseball", league: ["mlb network", "mlb tv", "big inning", "extra innings"] },
+    { id: "NHL", label: "NHL", path: "hockey/nhl", months: [10, 11, 12, 1, 2, 3, 4, 5, 6], sport: "hockey", league: ["nhl network", "center ice"] },
+    { id: "WNBA", label: "WNBA", path: "basketball/wnba", months: [5, 6, 7, 8, 9, 10], sport: "basketball", league: ["wnba"] },
+    { id: "MLS", label: "MLS", path: "soccer/usa.1", months: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], sport: "soccer", league: ["mls season pass"] },
+    { id: "EPL", label: "Premier League", path: "soccer/eng.1", months: [8, 9, 10, 11, 12, 1, 2, 3, 4, 5], sport: "soccer", league: ["premier league", "epl"] },
   ];
   const ESPN = "https://site.api.espn.com/apis/site/v2/sports/";
   // Where a network's game feed can be: sports channels and local affiliates (not Fox News, ABC News Live...).
@@ -1895,7 +1895,7 @@ const LV = (() => {
     const ia = ODDS.implied(o.awayMl) || 0, ih = ODDS.implied(o.homeMl) || 0;
     const row = (tm, sp, spp, spk, tot, totp, totk, ml, mlk, best) => `<span class="gm-team">${tm.logo ? `<img src="${esc(tm.logo)}" alt="" loading="lazy">` : ""}<span>${tm.rank ? `<small>${tm.rank}</small> ` : ""}${esc(tm.short || tm.name)}</span>${live ? `<b>${esc(tm.score)}</b>` : ""}</span>${cell(sp, spp, spk)}${cell(tot, totp, totk)}${cell(ml, "", mlk, true, best)}`;
     const w = ODDS.win(o);
-    const when = live ? `<span class="gm-live">LIVE</span> ${esc(g.detail)}` : g.tbd ? "TBD" : esc(clock(g.start));
+    const when = live ? `<span class="gm-live">Live</span> ${esc(g.detail)}` : g.tbd ? "TBD" : esc(clock(g.start));
     return `<div class="gm-book"><span class="st">${when}<small>${esc(g.casts.slice(0, 2).join(" · "))}</small></span><span class="mh">Spread</span><span class="mh">Total</span><span class="mh">Money</span>
       ${row(g.away, o.awaySpread, o.awaySpreadPrice, "awaySpread", o.total ? "O " + o.total : "", o.overPrice, "over", o.awayMl, "awayMl", ia > ih)}
       ${row(g.home, o.homeSpread, o.homeSpreadPrice, "homeSpread", o.total ? "U " + o.total : "", o.underPrice, "under", o.homeMl, "homeMl", ih >= ia)}
@@ -1912,7 +1912,7 @@ const LV = (() => {
     }
     const live = g.state === "in", post = g.state === "post";
     const side = (t) => `<div class="gm-team">${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ""}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.short || t.name)}</span>${live || post ? `<b>${esc(t.score)}</b>` : ""}</div>`;
-    const when = live ? `<span class="gm-live">LIVE</span> ${esc(g.detail)}` : post ? esc(g.detail || "Final") : g.tbd ? "TBD" : esc(clock(g.start));
+    const when = live ? `<span class="gm-live">Live</span> ${esc(g.detail)}` : post ? esc(g.detail || "Final") : g.tbd ? "TBD" : esc(clock(g.start));
     const open = view.game === g.id;
     const chans = open ? channelsFor(g) : null;
     return `<div class="gm-card${live ? " live" : ""}${open ? " open" : ""}" data-gid="${esc(g.id)}"><button class="gm-main" type="button" data-act="livegame" data-id="${esc(g.id)}">
@@ -2024,7 +2024,7 @@ const LV = (() => {
   function tileHtml(t, r, n) {
     const ch = t.feeds.length ? st.list[t.feeds[0]] : null;
     const logo = ch && ch.logo && !mixedBlocked(ch.logo) ? `<img loading="lazy" decoding="async" src="${esc(ch.logo)}" alt="" referrerpolicy="no-referrer" style="max-height:22px;max-width:70px;object-fit:contain" onerror="this.remove()">` : "";
-    return `<button class="lh-tile${t.live ? " live" : ""}${t.mine ? " mine" : ""}" type="button" data-act="lvtile" data-row="${esc(r)}" data-n="${n}"${t.feeds.length ? "" : " disabled"}>
+    return `<button class="lh-tile${t.live && /^Live/.test(t.badge) ? " live" : ""}${t.mine ? " mine" : ""}" type="button" data-act="lvtile" data-row="${esc(r)}" data-n="${n}"${t.feeds.length ? "" : " disabled"}>
       <span class="lh-badge">${esc(t.badge || "")}&#8203;</span><b>${esc(t.title)}</b><small>${esc(t.sub)}</small>
       <span class="lh-feeds">${logo}${t.feeds.length > 1 ? ` ${t.feeds.length} feeds` : ""}</span></button>`;
   }
@@ -2032,7 +2032,7 @@ const LV = (() => {
   function recentHtml() {
     const ix = byKeys(recents()).slice(0, 10); if (!ix.length) return "";
     return `<section class="lh-row" data-row="recent"><h2>Recently watched</h2><div class="lh-strip">${ix.map((i) => { const p = nowOn(i), ch = st.list[i];
-      return `<button class="lh-tile" type="button" data-act="lvrecent" data-idx="${i}"><span class="lh-badge">${p ? "ON NOW" : ""}&#8203;</span><b>${esc(p ? p.title : ch.name)}</b><small>${esc(p ? ch.name : "")}</small></button>`; }).join("")}</div></section>`;
+      return `<button class="lh-tile" type="button" data-act="lvrecent" data-idx="${i}"><span class="lh-badge">${p ? "On now" : ""}&#8203;</span><b>${esc(p ? p.title : ch.name)}</b><small>${esc(p ? ch.name : "")}</small></button>`; }).join("")}</div></section>`;
   }
   function azRow(g) {
     const open = view.open === g.id, f = favs();
@@ -2121,7 +2121,7 @@ const LV = (() => {
     v.innerHTML = `<div class="page"><h1>Live TV</h1><p class="muted${st.note ? "" : " hidden"}" id="lvNote" role="status">${esc(st.note || "")}</p>
       ${stale ? `<div class="panel" id="lvStale" style="margin-bottom:12px"><h2>Connect this phone to your house</h2><p class="muted">So favorites and lists come from every TV, not just one: on any TV go to Settings &gt; Network &gt; Connect a phone, then type its code in this app's Settings &gt; House and devices.</p></div>` : ""}
       <div class="lv-wrap">
-      <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].map((s) => `<button class="chip${s === "Favorites" || c[s] ? "" : " hidden"}" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${L.emoji} ${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
+      <div class="chips" id="lvChips"><button class="chip" type="button" data-act="livesec" data-sec=""><span>What's on</span><span></span></button>${["Favorites", "Recent"].map((s) => `<button class="chip${s === "Favorites" || c[s] ? "" : " hidden"}" type="button" data-act="livesec" data-sec="${esc(s)}"><span>${s === "Favorites" ? "&#9733; " : ""}${esc(s)}</span><span>${(c[s] || 0).toLocaleString()}</span></button>`).join("")}${(() => { const ls = LEAGUES.filter((L) => inSeason(L) && HOME_LEAGUES.has(L.id)); return ls.length ? `<span class="lv-hd">Schedules</span>${ls.map((L) => `<button class="chip lv-game" type="button" data-act="livesec" data-sec="game:${L.id}"><span>${esc(L.label)}</span><span>${SCHED[L.id] ? SCHED[L.id].games.filter((x) => x.state !== "post").length : ""}</span></button>`).join("")}` : ""; })()}</div>
       <div><div class="lv-tools"><input id="lvQ" type="search" placeholder="Search channels" autocomplete="off" enterkeyhint="search" aria-label="Search channels" value="${esc(view.q)}"></div>
       <div id="lvGrid"></div><div class="more"><button class="btn hidden" id="lvMore" data-act="livemore">Show more</button></div></div></div></div>`;
     let t = 0;

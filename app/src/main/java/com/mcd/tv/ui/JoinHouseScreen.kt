@@ -44,14 +44,14 @@ fun JoinHouseScreen(nav: Nav) {
         }
     }
     Column(
-        Modifier.fillMaxSize().hudBackground().padding(horizontal = 64.dp, vertical = 40.dp),
+        Modifier.fillMaxSize().pageBackground().padding(horizontal = 64.dp, vertical = 40.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         McdLogo()
-        Text("JOIN YOUR OTHER TVS", style = broadcastStyle(32.sp))
+        Text("Join your other TVs", style = titleStyle(32.sp))
         when (state) {
             1 -> {
-                Text("Joined.", style = broadcastStyle(28.sp, McdColors.Accent))
+                Text("Joined.", style = titleStyle(28.sp, McdColors.Accent))
                 Text(
                     "Your settings, Real-Debrid and profiles (Continue Watching, My List, favorites, taste) are arriving now. " +
                         "Give it a minute.",
@@ -67,7 +67,7 @@ fun JoinHouseScreen(nav: Nav) {
                 Text("2.  Type this code:", color = McdColors.White, fontSize = 20.sp)
                 Text(
                     if (state == 2) "Code expired" else code.chunked(4).joinToString("  "),
-                    style = broadcastStyle(64.sp, if (state == 2) McdColors.Muted else McdColors.Accent),
+                    style = titleStyle(64.sp, if (state == 2) McdColors.Muted else McdColors.Accent),
                 )
                 Text(
                     if (state == 2) "Go back and open this screen again (Settings > Network > Join my other TVs) for a new code."

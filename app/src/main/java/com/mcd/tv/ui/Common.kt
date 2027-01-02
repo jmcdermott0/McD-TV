@@ -36,7 +36,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -90,7 +89,7 @@ fun <T> rememberLoad(vararg keys: Any?, block: suspend () -> T): State<Load<T>> 
         }
     }
 
-/** Status line. Text that ends in "…" (Loading…, Searching…) is a busy state and gets the HUD spinner. */
+/** Status line. Text that ends in "…" (Loading…, Searching…) is a busy state and gets the spinner. */
 @Composable
 fun StatusText(text: String, modifier: Modifier = Modifier) {
     val busy = text.endsWith("…")
@@ -100,16 +99,13 @@ fun StatusText(text: String, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(10.dp))
         }
         Text(
-            text = if (busy) text.uppercase() else text,
-            color = if (busy) McdColors.Accent else McdColors.Muted,
+            text = text,
+            color = McdColors.Muted,
             fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = if (busy) 1.5.sp else 0.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }
-
-private val ImdbYellow = Color(0xFFF5C518)
 
 /** True if [date] ("yyyy-MM-dd") is between [days] days ago and today. */
 private fun releasedWithinDays(date: String, days: Int): Boolean {
@@ -120,9 +116,9 @@ private fun releasedWithinDays(date: String, days: Int): Boolean {
 }
 
 /**
- * Portrait poster on a chamfered HUD card. Scores sit in a small dark tag along the bottom (TMDB always;
- * IMDb and Rotten Tomatoes when an MDBList key is set, loaded lazily per visible card). "IN CINEMA" on
- * movies released in the last 45 days, a check mark on watched movies. The title shows only while focused.
+ * Portrait poster. At rest it is only the picture, with "In theaters" on movies released in the last 45 days and a
+ * check mark on watched movies. While focused it shows the title and the scores (TMDB always; IMDb and Rotten
+ * Tomatoes when an MDBList key is set, loaded lazily per visible card).
  * [badges] = false hides all of that (e.g. collection tiles).
  */
 @Composable
@@ -140,12 +136,12 @@ fun PosterCard(t: Title, onClick: () -> Unit, modifier: Modifier = Modifier, wid
             modifier = Modifier.fillMaxSize(),
         )
         if (t.poster == null) {
-            Text(t.name, style = broadcastStyle(14.sp), modifier = Modifier.align(Alignment.Center).padding(8.dp))
+            Text(t.name, style = titleStyle(14.sp), modifier = Modifier.align(Alignment.Center).padding(8.dp))
         }
         if (inCinema) {
             Text(
-                "IN CINEMA",
-                style = hudLabelStyle(7.sp, McdColors.Ink),
+                "In theaters",
+                style = labelStyle(8.sp, McdColors.Ink),
                 modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
                     .background(McdColors.Accent, HudShapeTiny)
                     .padding(horizontal = 5.dp, vertical = 2.dp),
@@ -166,40 +162,40 @@ fun PosterCard(t: Title, onClick: () -> Unit, modifier: Modifier = Modifier, wid
         val scores = buildAnnotatedString {
             var first = true
             fun sep() {
-                if (!first) withStyle(SpanStyle(color = McdColors.Line)) { append("  ▪  ") }
+                if (!first) withStyle(SpanStyle(color = McdColors.Line)) { append("   ") }
                 first = false
             }
             if (imdb != null) {
                 sep()
-                withStyle(SpanStyle(color = ImdbYellow, fontWeight = FontWeight.Bold)) { append("IMDb") }
+                withStyle(SpanStyle(color = McdColors.Muted, fontWeight = FontWeight.Bold)) { append("IMDb") }
                 append(" %.1f".format(imdb))
             }
             if (rt != null) {
                 sep()
-                withStyle(SpanStyle(color = McdColors.Coral, fontWeight = FontWeight.Bold)) { append("RT") }
+                withStyle(SpanStyle(color = McdColors.Muted, fontWeight = FontWeight.Bold)) { append("RT") }
                 append(" $rt%")
             }
             if (badges && imdb == null && t.rating > 0) {
                 sep()
-                withStyle(SpanStyle(color = McdColors.Accent, fontWeight = FontWeight.Bold)) { append("TMDB") }
+                withStyle(SpanStyle(color = McdColors.Muted, fontWeight = FontWeight.Bold)) { append("TMDB") }
                 append(" %.1f".format(t.rating))
             }
         }
         Column(
             Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .then(
-                    if (focused) Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, McdColors.Ink.copy(alpha = 0.9f))))
+                    if (focused) Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.92f))))
                     else Modifier,
                 )
-                .padding(start = 6.dp, end = 6.dp, bottom = 6.dp, top = if (focused) 18.dp else 0.dp),
+                .padding(start = 9.dp, end = 9.dp, bottom = 9.dp, top = if (focused) 28.dp else 0.dp),
         ) {
             if (focused) {
                 Text(
-                    t.name.uppercase(), color = McdColors.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp,
-                    letterSpacing = 0.6.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp),
+                    t.name, color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 15.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            if (scores.isNotEmpty()) {
+            if (focused && scores.isNotEmpty()) {
                 Text(
                     scores,
                     color = McdColors.White,
@@ -207,10 +203,6 @@ fun PosterCard(t: Title, onClick: () -> Unit, modifier: Modifier = Modifier, wid
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
-                    modifier = Modifier
-                        .background(McdColors.Ink.copy(alpha = 0.78f), HudShapeTiny)
-                        .border(1.dp, McdColors.Line, HudShapeTiny)
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
                 )
             }
         }
@@ -222,8 +214,7 @@ fun PosterCard(t: Title, onClick: () -> Unit, modifier: Modifier = Modifier, wid
 fun SeeAllCard(onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 210.dp) {
     HudCard(onClick = onClick, modifier = modifier.width(100.dp).height(height)) { focused ->
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("SEE ALL", style = hudLabelStyle(10.sp, if (focused) McdColors.AccentBright else McdColors.White))
-            Text("›", color = McdColors.Accent, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text("See all", style = labelStyle(13.sp, if (focused) McdColors.AccentBright else McdColors.Muted))
         }
     }
 }
@@ -386,48 +377,41 @@ fun FocusMemory?.tileModifier(key: String, index: Int, restoreAt: Int): Modifier
 }
 
 /**
- * Chamfered HUD button (about 40dp tall), uppercase Rajdhani SemiBold.
- * Primary: cyan fill with near-black text; focused turns bright cyan with a glow and corner brackets.
- * Secondary: transparent with a cyan hairline and cyan text; focused fills cyan with dark text.
- * Focus also scales it up slightly.
+ * Button (about 40dp tall). At rest: translucent gray with white text, a little lighter when [primary]. Focused:
+ * white with dark text, so the button the remote is on is always the only white one.
  */
 @Composable
 fun ActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
-    val shape = HudShapeSmall
-    val solid = primary || focused
-    val fill = when {
-        primary && focused -> McdColors.AccentBright
-        solid -> McdColors.Accent
-        else -> Color.Transparent
-    }
     Box(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
-            .graphicsLayer { val s = if (focused) 1.05f else 1f; scaleX = s; scaleY = s }
-            .hudGlow(focused, shape, McdColors.Accent)
-            .hudBrackets(focused, McdColors.AccentBright, inset = (-4).dp, arm = 7.dp, stroke = 1.5.dp)
-            .clip(shape)
-            .background(fill)
-            .border(1.dp, if (solid) Color.Transparent else McdColors.Accent.copy(alpha = 0.75f), shape)
+            .graphicsLayer { val s = if (focused) 1.04f else 1f; scaleX = s; scaleY = s }
+            .clip(HudShapeSmall)
+            .background(
+                when {
+                    focused -> McdColors.Accent
+                    primary -> Color(0xFF55555A)
+                    else -> Color(0xFF333337)
+                },
+            )
             .clickable(onClick = onClick)
             .heightIn(min = 40.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text.uppercase(),
-            color = if (solid) McdColors.Ink else McdColors.Accent,
-            fontFamily = HudText,
+            text,
+            color = if (focused) McdColors.Ink else McdColors.White,
+            fontFamily = AppFont,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.sp,
             maxLines = 1,
         )
     }
 }
 
-/** Round cast photo in a thin cyan ring. Focusable and clickable when [onClick] is given (opens the person's page). */
+/** Round cast photo. Focusable and clickable when [onClick] is given (opens the person's page). */
 @Composable
 fun CastBubble(name: String, role: String, photo: String?, onClick: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
@@ -441,7 +425,7 @@ fun CastBubble(name: String, role: String, photo: String?, onClick: (() -> Unit)
             .padding(4.dp),
     ) {
         Box(
-            Modifier.size(90.dp).hudGlow(focused, CircleShape, McdColors.Accent, layers = 3),
+            Modifier.size(90.dp),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
@@ -449,7 +433,7 @@ fun CastBubble(name: String, role: String, photo: String?, onClick: (() -> Unit)
                 contentDescription = name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(84.dp).clip(CircleShape).background(McdColors.Card)
-                    .border(if (focused) 2.dp else 1.dp, if (focused) McdColors.Accent else McdColors.Line, CircleShape),
+                    .border(if (focused) 2.5.dp else 0.dp, if (focused) McdColors.Accent else Color.Transparent, CircleShape),
             )
         }
         Spacer(Modifier.height(2.dp))
@@ -461,8 +445,8 @@ fun CastBubble(name: String, role: String, photo: String?, onClick: (() -> Unit)
     }
 }
 
-/** Top navigation: wordmark, uppercase Orbitron tabs (current one cyan with an underline and dot), clock, profile ring. */
-enum class NavTab(val label: String) { Home("Home"), Search("Jarvis"), Browse("Browse"), Library("My List"), Genres("Genres"), Sports("Websites"), Live("Live TV"), Services("Services"), Noise("Background Noise"), Settings("Settings") }
+/** Top navigation: wordmark, text tabs, clock, profile. */
+enum class NavTab(val label: String) { Home("Home"), Search("Search"), Browse("Browse"), Library("My List"), Genres("Genres"), Sports("Websites"), Live("Live TV"), Services("Services"), Noise("Background Noise"), Settings("Settings") }
 
 /** Tabs shown in the bar, in order. Genres, Websites (NavTab.Sports), Services and Background Noise live under Browse. */
 private val BarTabs = listOf(NavTab.Home, NavTab.Search, NavTab.Browse, NavTab.Live, NavTab.Library)
@@ -473,49 +457,31 @@ private fun NavTab.barTab(): NavTab = when (this) {
     else -> this
 }
 
+/** One tab: gray text, white and bold for the page you are on, a white pill with dark text while focused. */
 @Composable
 private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Text(
+        label,
+        color = when {
+            focused -> McdColors.Ink
+            selected -> McdColors.White
+            else -> McdColors.Muted
+        },
+        fontFamily = AppFont,
+        fontSize = 15.sp,
+        fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium,
+        maxLines = 1,
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
-            .hudBrackets(focused, McdColors.AccentBright, inset = 0.dp, arm = 6.dp, stroke = 1.5.dp)
-            .clip(HudShapeSmall)
-            .background(if (focused) McdColors.Accent.copy(alpha = 0.14f) else Color.Transparent)
+            .clip(CircleShape)
+            .background(if (focused) McdColors.Accent else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(
-            label.uppercase(),
-            style = hudLabelStyle(
-                11.sp,
-                when {
-                    focused -> McdColors.AccentBright
-                    selected -> McdColors.Accent
-                    else -> McdColors.Muted
-                },
-            ),
-            fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1,
-        )
-        Row(Modifier.padding(top = 4.dp).height(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selected) {
-                Box(Modifier.width(14.dp).height(1.5.dp).background(McdColors.Accent))
-                Spacer(Modifier.width(3.dp))
-                Box(
-                    Modifier.size(4.dp)
-                        .drawBehind { drawCircle(McdColors.Accent.copy(alpha = 0.35f), radius = size.minDimension * 1.1f) }
-                        .clip(CircleShape).background(McdColors.AccentBright),
-                )
-                Spacer(Modifier.width(3.dp))
-                Box(Modifier.width(14.dp).height(1.5.dp).background(McdColors.Accent))
-            }
-        }
-    }
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    )
 }
 
-/** Profile / settings button: a thin cyan ring with a person glyph. [badge]: an amber dot (an update is ready). */
+/** Profile / settings button: the profile photo or a person glyph, ringed in white while focused. [badge]: a white dot (an update is ready). */
 @Composable
 private fun ProfileCircle(
     selected: Boolean,
@@ -531,27 +497,27 @@ private fun ProfileCircle(
             modifier = modifier
                 .onFocusChanged { focused = it.isFocused }
                 .graphicsLayer { val sc = if (focused) 1.08f else 1f; scaleX = sc; scaleY = sc }
-                .size(36.dp)
-                .hudGlow(focused || selected, CircleShape, McdColors.Accent, layers = 3)
+                .size(34.dp)
                 .clip(CircleShape)
-                .background(if (focused) McdColors.Accent.copy(alpha = 0.18f) else McdColors.Ink.copy(alpha = 0.4f))
+                .background(Color(0xFF333337))
                 .clickable(onClick = onClick),
         ) {
-            // The active profile's photo (set from the phone) fills the circle; the ring draws over it.
+            // The active profile's photo (set from the phone) fills the circle; the focus ring draws over it.
             if (photo != null) {
                 Image(photo, contentDescription = photoLabel, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
             }
             Canvas(Modifier.fillMaxSize()) {
-                val ring = if (focused) McdColors.AccentBright else McdColors.Accent
-                val sw = (if (focused) 2.dp else 1.5.dp).toPx()
-                drawCircle(ring, radius = size.minDimension / 2f - sw / 2f, style = Stroke(sw))
-                if (photo == null) drawPersonIcon(ring.copy(alpha = 0.95f))
+                if (focused || selected) {
+                    val sw = 2.5.dp.toPx()
+                    drawCircle(McdColors.Accent, radius = size.minDimension / 2f - sw / 2f, style = Stroke(sw))
+                }
+                if (photo == null) drawPersonIcon(McdColors.White)
             }
         }
         if (badge) {
             Box(
                 Modifier.align(Alignment.TopEnd).size(11.dp).clip(CircleShape)
-                    .background(McdColors.Navy).padding(1.5.dp).clip(CircleShape).background(McdColors.Amber),
+                    .background(McdColors.Navy).padding(1.5.dp).clip(CircleShape).background(McdColors.Accent),
             )
         }
     }
@@ -568,7 +534,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPersonIcon(c: C
 }
 
 /**
- * Transparent top bar (it floats over hero backdrops): wordmark, text tabs, clock, who is watching, profile ring.
+ * Transparent top bar (it floats over hero backdrops): wordmark, text tabs, clock, who is watching, profile photo.
  * [profileName] + [onProfile]: shows the active profile; selecting it opens "Who's watching?" to switch.
  */
 @Composable
@@ -593,17 +559,17 @@ fun TopNav(
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        McdLogo(scale = 0.7f)
-        Spacer(Modifier.width(22.dp))
+        McdLogo(scale = 0.8f)
+        Spacer(Modifier.width(18.dp))
         BarTabs.forEach { tab ->
             NavItem(tab.label, tab == shown, { onSelect(tab) }, if (tab == shown) Modifier.focusRequester(currentFocus) else Modifier)
         }
         Spacer(Modifier.weight(1f))
         HudClock()
         Spacer(Modifier.width(14.dp))
-        NavItem("◉ $profileName", false, onProfile)
+        NavItem(profileName, false, onProfile)
         Spacer(Modifier.width(6.dp))
         ProfileCircle(
             current == NavTab.Settings, { onSelect(NavTab.Settings) },

@@ -26,7 +26,6 @@ enum class League(
     val label: String,
     /** Short name for headers ("NFL", "CFB"). */
     val short: String,
-    val emoji: String,
     val path: String,
     val sport: Sport,
     /** Football: ESPN lists games by week; everything else by day. */
@@ -39,49 +38,49 @@ enum class League(
     val leagueChannels: List<String>,
 ) {
     NFL(
-        "NFL", "NFL", "🏈", "football/nfl", Sport.FOOTBALL, true, "",
+        "NFL", "NFL", "football/nfl", Sport.FOOTBALL, true, "",
         setOf(9, 10, 11, 12, 1, 2),
         listOf("nfl redzone", "redzone", "red zone", "nfl network", "nfl net", "nfl channel", "sunday ticket", "nfl game pass", "nfl plus", "sky sports nfl"),
     ),
     NCAAF(
-        "College Football", "COLLEGE FOOTBALL", "🏈", "football/college-football", Sport.FOOTBALL, true, "&groups=80",
+        "College Football", "College Football", "football/college-football", Sport.FOOTBALL, true, "&groups=80",
         setOf(8, 9, 10, 11, 12, 1),
         listOf("sec network", "acc network", "big ten network", "btn", "espnu", "cbs sports network", "cbssn", "longhorn network", "college football", "ncaaf"),
     ),
     NBA(
-        "NBA", "NBA", "🏀", "basketball/nba", Sport.BASKETBALL, false, "",
+        "NBA", "NBA", "basketball/nba", Sport.BASKETBALL, false, "",
         setOf(10, 11, 12, 1, 2, 3, 4, 5, 6),
         listOf("nba tv", "nba league pass", "league pass"),
     ),
     MLB(
-        "MLB", "MLB", "⚾", "baseball/mlb", Sport.BASEBALL, false, "",
+        "MLB", "MLB", "baseball/mlb", Sport.BASEBALL, false, "",
         setOf(3, 4, 5, 6, 7, 8, 9, 10),
         listOf("mlb network", "mlb tv", "mlb big inning", "big inning", "extra innings"),
     ),
     NHL(
-        "NHL", "NHL", "🏒", "hockey/nhl", Sport.HOCKEY, false, "",
+        "NHL", "NHL", "hockey/nhl", Sport.HOCKEY, false, "",
         setOf(10, 11, 12, 1, 2, 3, 4, 5, 6),
         listOf("nhl network", "nhl center ice", "center ice"),
     ),
     WNBA(
-        "WNBA", "WNBA", "🏀", "basketball/wnba", Sport.BASKETBALL, false, "",
+        "WNBA", "WNBA", "basketball/wnba", Sport.BASKETBALL, false, "",
         setOf(5, 6, 7, 8, 9, 10),
         listOf("wnba"),
     ),
     MLS(
-        "MLS", "MLS", "⚽", "soccer/usa.1", Sport.SOCCER, false, "",
+        "MLS", "MLS", "soccer/usa.1", Sport.SOCCER, false, "",
         setOf(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
         listOf("mls season pass", "mls"),
     ),
     EPL(
-        "Premier League", "PREMIER LEAGUE", "⚽", "soccer/eng.1", Sport.SOCCER, false, "",
+        "Premier League", "Premier League", "soccer/eng.1", Sport.SOCCER, false, "",
         setOf(8, 9, 10, 11, 12, 1, 2, 3, 4, 5),
         listOf("premier league", "epl", "sky sports premier league"),
     ),
     ;
 
-    /** Rail label: "🏈 NFL Games". */
-    val railLabel: String get() = if (this == NFL) "$emoji NFL Games" else "$emoji $label"
+    /** Chip label: "NFL Games". */
+    val railLabel: String get() = if (this == NFL) "NFL Games" else label
 
     fun inSeason(month: Int): Boolean = month in months
 
@@ -192,7 +191,7 @@ object MyTeams {
     }
 }
 
-/** A league's games for this week. [weekLabel] is "WEEK 6" for football when ESPN says, else null. */
+/** A league's games for this week. [weekLabel] is "Week 6" for football when ESPN says, else null. */
 class Schedule(val league: League, val games: List<Game>, val weekLabel: String?, val fetchedAt: Long) {
     val liveCount: Int get() = games.count { it.live }
 }
@@ -308,16 +307,16 @@ object Games {
 
     private fun JSONObject.str(key: String): String = if (isNull(key)) "" else optString(key).trim()
 
-    /** Parses a scoreboard reply into games plus the week label ("WEEK 6", "PLAYOFFS"). */
+    /** Parses a scoreboard reply into games plus the week label ("Week 6", "Playoffs"). */
     internal fun parse(body: String, league: League): Pair<List<Game>, String?> {
         val root = JSONObject(body)
         val week = root.optJSONObject("week")?.optInt("number", 0) ?: 0
         val seasonType = root.optJSONObject("season")?.optInt("type", 0) ?: 0
         val weekLabel = when {
             !league.weekly -> null
-            seasonType == 3 -> if (league == League.NCAAF) "BOWLS" else "PLAYOFFS"
-            seasonType == 1 && week > 0 -> "PRESEASON WEEK $week"
-            week > 0 -> "WEEK $week"
+            seasonType == 3 -> if (league == League.NCAAF) "Bowls" else "Playoffs"
+            seasonType == 1 && week > 0 -> "Preseason week $week"
+            week > 0 -> "Week $week"
             else -> null
         }
         val events = root.optJSONArray("events") ?: return emptyList<Game>() to weekLabel

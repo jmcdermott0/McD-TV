@@ -204,7 +204,7 @@ fun WallScreen() {
     Box(
         Modifier
             .fillMaxSize()
-            .hudBackground()
+            .pageBackground()
             .focusRequester(focus)
             .focusable()
             .onPreviewKeyEvent { e ->
@@ -251,7 +251,7 @@ private fun VoiceCaption(line: String, modifier: Modifier) {
             .border(1.dp, McdColors.Accent.copy(alpha = 0.7f), HudShapeSmall)
             .padding(horizontal = 22.dp, vertical = 14.dp),
     ) {
-        Text("JARVIS", color = McdColors.Accent, fontSize = 13.sp, letterSpacing = 2.sp)
+        Text("Jarvis", color = McdColors.Accent, fontSize = 13.sp)
         Text(line, color = McdColors.White, fontSize = 22.sp, lineHeight = 30.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -296,9 +296,7 @@ private fun EmptyPhotos() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HudRing(56.dp)
-        Spacer(Modifier.height(14.dp))
-        Text("No photos yet", style = broadcastStyle(22.sp))
+        Text("No photos yet", style = titleStyle(22.sp))
         Spacer(Modifier.height(6.dp))
         Text("Scan to add photos from your phone.", color = McdColors.Muted, fontSize = 17.sp)
         Spacer(Modifier.height(16.dp))
@@ -314,7 +312,7 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
     feed?.weather?.let { w ->
         val today = w.days.firstOrNull()
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-            Text("${w.now}°", style = hudDisplayStyle(20.sp, McdColors.White, 0.5.sp))
+            Text("${w.now}°", style = numberStyle(20.sp, McdColors.White, 0.5.sp))
             Spacer(Modifier.width(10.dp))
             Text(Wall.weatherLabel(w.code), color = McdColors.White, fontSize = 17.sp)
             if (today != null) {
@@ -360,7 +358,7 @@ private fun ColumnScope.AgendaPanel(feed: Wall.Feed?, now: Long, error: String?,
                 .background(McdColors.Amber.copy(alpha = 0.08f), HudShapeSmall).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Text("DUE SOON", style = hudLabelStyle(10.sp, McdColors.Amber))
+            Text("Due soon", style = labelStyle(10.sp, McdColors.Amber))
             due.forEach { e ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(dueLabel(e, today), color = McdColors.Amber, fontSize = 15.sp, modifier = Modifier.width(74.dp), maxLines = 1)
@@ -386,8 +384,8 @@ private fun HeadsUpCard(feed: Wall.Feed, spot: WallSpotlight.Spot) {
     ) {
         Box(Modifier.width(5.dp).fillMaxHeight().background(color))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("HEADS-UP", style = hudLabelStyle(11.sp, McdColors.Accent))
-            Text(spot.countdown, style = hudDisplayStyle(30.sp, McdColors.White, 0.5.sp), maxLines = 1)
+            Text("Coming up", style = labelStyle(11.sp, McdColors.Accent))
+            Text(spot.countdown, style = numberStyle(30.sp, McdColors.White, 0.5.sp), maxLines = 1)
             Text(spot.title, color = McdColors.White, fontSize = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(spot.days, color = McdColors.Muted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             spot.location?.let { Text(it, color = McdColors.Muted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -415,8 +413,8 @@ private fun BabyCard(feed: Wall.Feed?, now: Long) {
             .background(BabyBlue.copy(alpha = 0.08f), HudShapeSmall).padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         val name = Prefs.wallBaby.trim()
-        Text(name.ifEmpty { "Baby" }.uppercase(), style = hudLabelStyle(10.sp, BabyBlue))
-        Text(s.headlineFor(name), style = hudDisplayStyle(22.sp, McdColors.White, 0.5.sp), maxLines = 1)
+        Text(name.ifEmpty { "Baby" }, style = labelStyle(10.sp, BabyBlue))
+        Text(s.headlineFor(name), style = numberStyle(22.sp, McdColors.White, 0.5.sp), maxLines = 1)
         Text(s.detail, color = McdColors.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).background(McdColors.Line.copy(alpha = 0.5f))) {
             Box(Modifier.fillMaxWidth(s.progress).height(4.dp).background(BabyBlue))
@@ -435,7 +433,7 @@ private fun AgendaList(feed: Wall.Feed, rows: List<AgendaRow>, modifier: Modifie
             rows.forEach { row ->
                 when (row) {
                     is AgendaRow.Header -> Text(
-                        row.text, style = hudLabelStyle(11.sp, if (row.today) McdColors.Accent else McdColors.Muted),
+                        row.text, style = labelStyle(11.sp, if (row.today) McdColors.Accent else McdColors.Muted),
                         modifier = Modifier.padding(top = if (row.first) 0.dp else 6.dp),
                     )
                     is AgendaRow.Item -> EventRow(feed, row.event, row.day)
@@ -521,14 +519,14 @@ private fun WallClock() {
     }
     val d = Date(now)
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(SimpleDateFormat("h:mm", Locale.US).format(d), style = hudDisplayStyle(46.sp, McdColors.White, 1.sp))
+        Text(SimpleDateFormat("h:mm", Locale.US).format(d), style = numberStyle(46.sp, McdColors.White, 1.sp))
         Spacer(Modifier.width(6.dp))
         Text(
-            SimpleDateFormat("a", Locale.US).format(d), style = hudLabelStyle(14.sp, McdColors.Accent),
+            SimpleDateFormat("a", Locale.US).format(d), style = labelStyle(14.sp, McdColors.Accent),
             modifier = Modifier.padding(bottom = 9.dp),
         )
     }
-    Text(SimpleDateFormat("EEEE  ·  MMMM d", Locale.US).format(d).uppercase(), style = hudLabelStyle(12.sp, McdColors.Muted))
+    Text(SimpleDateFormat("EEEE  ·  MMMM d", Locale.US).format(d), style = labelStyle(12.sp, McdColors.Muted))
 }
 
 @Composable
@@ -593,7 +591,7 @@ internal fun WallMainSample() {
         ).sortedBy { it.start ?: at(0, 0) },
         Wall.Weather(48, 2, listOf(Wall.WeatherDay(today, 55, 38, 2, 40))),
     )
-    Box(Modifier.fillMaxSize().hudBackground()) { WallMain(feed, now, null, null, null) }
+    Box(Modifier.fillMaxSize().pageBackground()) { WallMain(feed, now, null, null, null) }
 }
 
 // ---------------- Work week ----------------
@@ -611,7 +609,7 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
             Column(Modifier.width(118.dp)) {
                 // The bar holds two lines here: the name takes both, or one when "Read 12 hours ago" needs the other.
                 val aged = week.note?.takeIf { week.cells.isNotEmpty() }
-                Text(week.name.uppercase(), style = hudLabelStyle(11.sp, color), maxLines = if (aged == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                Text(week.name, style = labelStyle(11.sp, color), maxLines = if (aged == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                 aged?.let { Text(it, color = McdColors.Coral, fontSize = 11.sp, maxLines = 1) }
             }
             if (week.cells.isEmpty()) week.note?.let { Text(it, color = McdColors.Muted, fontSize = 17.sp) }
@@ -621,18 +619,18 @@ internal fun WorkWeekBar(week: WorkWeek.Week, today: Int) {
                     Modifier.weight(1f).fillMaxHeight()
                         .background(if (c.off) Color.Transparent else color.copy(alpha = 0.16f), HudShapeTiny)
                         .border(if (isToday) 2.dp else 1.dp, if (isToday) McdColors.Accent else McdColors.Line.copy(alpha = 0.5f), HudShapeTiny)
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 7.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (isToday) "TODAY" else SimpleDateFormat("EEE d", Locale.US).format(Day.calendar(c.day).time).uppercase(),
-                            style = hudLabelStyle(10.sp, if (isToday) McdColors.Accent else McdColors.Muted), maxLines = 1,
+                            if (isToday) "Today" else SimpleDateFormat("EEE d", Locale.US).format(Day.calendar(c.day).time),
+                            style = labelStyle(10.sp, if (isToday) McdColors.Accent else McdColors.Muted), maxLines = 1,
                         )
                         Spacer(Modifier.weight(1f))
-                        c.extra?.let { Text(it, color = color, fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                        c.extra?.let { Text(it, color = color, fontSize = 10.sp, maxLines = 1, softWrap = false) }
                     }
-                    Text(c.main, style = hudDisplayStyle(19.sp, if (c.off) McdColors.Muted else McdColors.White, 0.3.sp), maxLines = 1, softWrap = false)
+                    Text(c.main, style = numberStyle(if (c.main.length > 9) 13.sp else 17.sp, if (c.off) McdColors.Muted else McdColors.White), maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -668,8 +666,8 @@ private fun MonthView(feed: Wall.Feed?, now: Long) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                SimpleDateFormat("MMMM yyyy", Locale.US).format(Day.calendar(today).time).uppercase(),
-                style = broadcastStyle(26.sp),
+                SimpleDateFormat("MMMM yyyy", Locale.US).format(Day.calendar(today).time),
+                style = titleStyle(26.sp),
             )
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) { WallClock() }
@@ -677,7 +675,7 @@ private fun MonthView(feed: Wall.Feed?, now: Long) {
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth()) {
             listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT").forEach {
-                Text(it, style = hudLabelStyle(11.sp, McdColors.Muted), modifier = Modifier.weight(1f).padding(start = 6.dp))
+                Text(it, style = labelStyle(11.sp, McdColors.Muted), modifier = Modifier.weight(1f).padding(start = 6.dp))
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -708,7 +706,7 @@ private fun MonthCell(feed: Wall.Feed?, day: Int, today: Int, inMonth: Boolean, 
     ) {
         Text(
             Day.dom(day).toString(),
-            style = hudDisplayStyle(12.sp, if (isToday) McdColors.Accent else if (inMonth) McdColors.White else McdColors.Muted.copy(alpha = 0.4f), 0.5.sp),
+            style = numberStyle(12.sp, if (isToday) McdColors.Accent else if (inMonth) McdColors.White else McdColors.Muted.copy(alpha = 0.4f), 0.5.sp),
         )
         val max = 3
         events.take(max).forEach { e ->
@@ -736,9 +734,7 @@ private fun NotSetUp() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HudRing(64.dp)
-        Spacer(Modifier.height(16.dp))
-        Text("JARVIS WALL", style = broadcastStyle(26.sp))
+        Text("Jarvis Wall", style = titleStyle(26.sp))
         Spacer(Modifier.height(10.dp))
         Text(
             "Not set up yet. On your phone, open the Control page and paste the wall key in the Wall section.",
@@ -750,9 +746,9 @@ private fun NotSetUp() {
 // ---------------- Labels ----------------
 
 private fun dayHeader(day: Int, today: Int): String = when (day) {
-    today -> "TODAY"
-    Day.plus(today, 1) -> "TOMORROW"
-    else -> SimpleDateFormat("EEEE  ·  MMM d", Locale.US).format(Day.calendar(day).time).uppercase()
+    today -> "Today"
+    Day.plus(today, 1) -> "Tomorrow"
+    else -> SimpleDateFormat("EEEE  ·  MMM d", Locale.US).format(Day.calendar(day).time)
 }
 
 private fun timeLabel(e: Wall.Event, day: Int): String {

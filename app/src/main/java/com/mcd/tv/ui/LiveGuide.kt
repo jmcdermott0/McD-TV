@@ -141,7 +141,7 @@ internal fun MyGuidePane(
             item { ActionButton("★ Shows for me  $mine", { onlyMine = true; group = "" }, primary = onlyMine) }
         }
         if (soon.isNotEmpty()) {
-            Text("STARTING SOON", style = hudLabelStyle(11.sp, McdColors.Accent), modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+            Text("Starting soon", style = labelStyle(11.sp, McdColors.Accent), modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                 items(count = soon.size) { k ->
                     val x = soon[k]
@@ -234,7 +234,7 @@ private fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
         while (t < end) {
             Text(
                 guideTime(t),
-                style = hudDisplayStyle(13.sp, McdColors.Muted, 0.5.sp), maxLines = 1,
+                style = numberStyle(13.sp, McdColors.Muted, 0.5.sp), maxLines = 1,
                 modifier = Modifier.width(perMin * 30f).padding(start = 4.dp),
             )
             t += SLOT_MS
@@ -263,12 +263,12 @@ private fun GuideRow(
                 .background(McdColors.Card).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("$number", style = hudDisplayStyle(12.sp, McdColors.Muted, 0.sp), maxLines = 1, modifier = Modifier.width(24.dp))
+            Text("$number", style = numberStyle(12.sp, McdColors.Muted, 0.sp), maxLines = 1, modifier = Modifier.width(24.dp))
             Text(
-                name, style = hudDisplayStyle(15.sp, McdColors.White, 0.3.sp), lineHeight = 16.sp,
+                name, style = numberStyle(15.sp, McdColors.White, 0.3.sp), lineHeight = 16.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            if (favorite) Text("★", color = McdColors.Amber, fontSize = 13.sp)
+            if (favorite) Text("★", color = McdColors.White, fontSize = 13.sp)
         }
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize()) {
@@ -392,7 +392,7 @@ internal fun GuidePreviewSamples() {
 @Composable
 private fun LiveTag() {
     Text(
-        "LIVE", style = hudDisplayStyle(10.sp, Color(0xFF050607), 1.sp),
+        "Live", style = numberStyle(10.sp, Color.White),
         modifier = Modifier.background(McdColors.LiveRed, HudShapeTiny).padding(horizontal = 5.dp),
     )
 }
@@ -410,9 +410,9 @@ private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifi
             .border(1.dp, McdColors.Line.copy(alpha = 0.6f), HudShapeSmall).padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         if (f == null) {
-            Text("MY GUIDE", style = broadcastStyle(22.sp))
+            Text("My Guide", style = titleStyle(22.sp))
             Text(
-                "Your channels and what's on for the next three hours. ★ marks shows that fit your taste; gold is a topic you asked for.",
+                "Your channels and what's on for the next three hours. ★ marks shows that fit your taste.",
                 color = McdColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         } else {
@@ -428,15 +428,15 @@ private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifi
                     onNow -> "${f.name}  ·  on now, until ${guideTime(p.end)}"
                     else -> "${f.name}  ·  ${guideTime(p.start)} to ${guideTime(p.end)}"
                 }
-                Text(whenText, style = hudLabelStyle(10.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(whenText, style = labelStyle(10.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (f.match >= 0.5) {
                     Spacer(Modifier.width(10.dp))
-                    Text(if (f.match >= 0.95) "★ YOUR TOPIC" else "★ FOR YOU", style = hudLabelStyle(10.sp, StarGold))
+                    Text(if (f.match >= 0.95) "★ Your topic" else "★ For you", style = labelStyle(10.sp, StarGold))
                 }
             }
             Text(
                 p?.title ?: "No guide info",
-                style = broadcastStyle(22.sp, if (f.match >= 0.95) StarGold else McdColors.White),
+                style = titleStyle(22.sp, if (f.match >= 0.95) StarGold else McdColors.White),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             val nx = f.next
@@ -445,7 +445,7 @@ private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifi
                 // Wrapping up: what comes on next.
                 val left = ((p!!.end - now + 59_999) / 60_000).coerceAtLeast(1)
                 Text(
-                    "Ends in $left min.  UP NEXT at ${guideTime(nx!!.start)}: ${nx.title}",
+                    "Ends in $left min.  Up next at ${guideTime(nx!!.start)}: ${nx.title}",
                     color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             } else {
@@ -457,12 +457,12 @@ private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifi
             if (onNow && p != null && !p.untimed && p.end > p.start) {
                 // How far along it is: start time, a bar, end time, then what follows.
                 Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(guideTime(p.start), style = hudDisplayStyle(11.sp, McdColors.Muted, 0.5.sp))
+                    Text(guideTime(p.start), style = numberStyle(11.sp, McdColors.Muted, 0.5.sp))
                     ProgrammeBar(p, now, McdColors.Line, Modifier.padding(horizontal = 8.dp).width(260.dp))
-                    Text(guideTime(p.end), style = hudDisplayStyle(11.sp, McdColors.Muted, 0.5.sp))
+                    Text(guideTime(p.end), style = numberStyle(11.sp, McdColors.Muted, 0.5.sp))
                     if (nx != null && !endsSoon) {
                         Spacer(Modifier.width(14.dp))
-                        Text("NEXT · ${nx.title}", style = hudLabelStyle(10.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Next · ${nx.title}", style = labelStyle(10.sp, McdColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

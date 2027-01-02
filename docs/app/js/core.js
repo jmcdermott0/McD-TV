@@ -1001,7 +1001,7 @@ function tvRowsHTML(list, compact) {
     const me = S.link && S.link.id === t.id, on = tvOn(t);
     // When it was last seen comes first, so it shows in the narrow picker too.
     const sub = [tvSeenText(t), me ? "Play on TV goes here" : "", t.version ? "v" + t.version : ""].filter(Boolean).join(" · ");
-    return `<li><span class="pill ${on ? "ok" : "no"}">${on ? "ON" : "OFF"}</span><span style="flex:1;min-width:0"><b>${esc(names.get(t.id) || tvName(t))}</b><span class="muted">${esc(sub)}</span><br><span class="muted" data-now="${esc(t.id)}">${esc(nowText(t.id))}</span></span>${me ? "" : `<button class="btn small" data-act="usetv" data-id="${esc(t.id)}">Use this TV</button>`}</li>`;
+    return `<li><span class="pill ${on ? "ok" : "no"}">${on ? "On" : "Off"}</span><span style="flex:1;min-width:0"><b>${esc(names.get(t.id) || tvName(t))}</b><span class="muted">${esc(sub)}</span><br><span class="muted" data-now="${esc(t.id)}">${esc(nowText(t.id))}</span></span>${me ? "" : `<button class="btn small" data-act="usetv" data-id="${esc(t.id)}">Use this TV</button>`}</li>`;
   }).join("");
 }
 // ---------- TV picker (the pill in the header, when more than one TV is known) ----------

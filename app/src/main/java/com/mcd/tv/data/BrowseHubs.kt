@@ -11,7 +11,7 @@ package com.mcd.tv.data
  * The first row (4 tiles) keeps the most used ones, True Crime and Collections among them, so they are on screen
  * as soon as Browse opens (the emulator QA reads both there).
  */
-enum class HubKind { TRENDING, TRUE_CRIME, COLLECTIONS, NEW, TOP, HISTORY, HOLIDAY, GENRES, YEAR, LANGUAGE, NOISE, WEBSITES }
+enum class HubKind { TRENDING, TRUE_CRIME, COLLECTIONS, NEW, TOP, HISTORY, GENRES, YEAR, LANGUAGE, NOISE, WEBSITES }
 
 data class Hub(val kind: HubKind, val label: String, val subtitle: String)
 
@@ -19,12 +19,11 @@ object BrowseHubs {
     /** Tiles per row of the Explore grid. */
     const val PER_ROW = 4
 
-    fun hubs(kids: Boolean, holiday: Boolean, trueCrime: Boolean): List<Hub> = buildList {
+    fun hubs(kids: Boolean, trueCrime: Boolean): List<Hub> = buildList {
         add(Hub(HubKind.TRENDING, "Trending", "This week's most watched"))
         if (trueCrime && !kids) add(Hub(HubKind.TRUE_CRIME, TrueCrime.LABEL, TrueCrime.SUBTITLE))
         if (!kids) add(Hub(HubKind.COLLECTIONS, "Collections", "Movie franchises"))
         add(Hub(HubKind.NEW, "New Releases", "In theaters now"))
-        if (holiday) add(Hub(HubKind.HOLIDAY, Holiday.LABEL, Holiday.SUBTITLE))
         add(Hub(HubKind.TOP, "Top Rated", "Best reviewed of all time"))
         if (!kids) add(Hub(HubKind.HISTORY, "History", "Ken Burns and every era"))
         add(Hub(HubKind.GENRES, "Genres", if (kids) "Animation, Family, Adventure" else "Action, Comedy, Drama, Horror"))
