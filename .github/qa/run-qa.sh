@@ -486,8 +486,8 @@ adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
 adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
 describe live-c-page
 shot live-c-page
-# The hint bar names the channel in focus. (A row below the edge has no text in the dump, so the row must show too.)
-name_at() { python3 .github/qa/focused.py "$1" | sed 's/ *@.*//'; }
+# The channel in focus is the last text before the hint bar's "OK"; the show itself can end between the two looks.
+name_at() { grep -oE 'text="[^"]+"' "$1" | sed 's/^text="//; s/"$//' | grep -B1 -x OK | head -1; }
 DEEP=$(name_at qa-out/ui-live-c-page.xml)
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
 adb shell input keyevent KEYCODE_BACK; sleep 5

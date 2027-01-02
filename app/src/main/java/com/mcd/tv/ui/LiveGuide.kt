@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -292,6 +294,10 @@ internal fun GuideRow(
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize()) {
                 var restoreUsed = false
+                // Cells are counted from what is on now, so when better listings replace a row's shows the focus stays
+                // on what is on now and does not slide to a later show.
+                val gone = blocks.count { it.playable && it.end <= now }
+                var nth = -gone
                 blocks.forEach { b ->
                     val w = perMin * ((b.end - b.start) / 60_000f)
                     if (!b.playable) {
@@ -299,7 +305,10 @@ internal fun GuideRow(
                     } else {
                         val takeRestore = restoreFocus != null && !restoreUsed && (b.p == null || (b.start <= now && b.end > now))
                         if (takeRestore) restoreUsed = true
-                        GuideCell(b, w, now, if (takeRestore) restoreFocus else null, onPlay, onMenu, onFocus, reading, if (b === blocks.firstOrNull { it.playable }) first else null)
+                        val firstCell = nth == -gone
+                        key(nth++) {
+                            GuideCell(b, w, now, if (takeRestore) restoreFocus else null, onPlay, onMenu, onFocus, reading, if (firstCell) first else null)
+                        }
                     }
                 }
             }
@@ -322,6 +331,8 @@ private fun GuideCell(
     first: FocusRequester?,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    // The show under the focus was replaced by newer listings: the panel on top follows.
+    LaunchedEffect(b.p?.title, b.p?.start) { if (isFocused) onFocus(b) }
     val mine = b.match >= 0.5
     val topic = b.match >= 0.95
     val skip = b.match < 0
