@@ -166,6 +166,7 @@ internal fun MyGuidePane(
                 if (shown.isEmpty()) {
                     StatusText("Nothing for you in the next three hours. Pick \"All my channels\".")
                 } else {
+                    KeepInView(listState, shown.size) { index.channels[shown[it].first].url == lastPlayed }
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -303,7 +304,7 @@ internal fun GuideRow(
                     if (!b.playable) {
                         Spacer(Modifier.width(w))
                     } else {
-                        val takeRestore = restoreFocus != null && !restoreUsed && (b.p == null || (b.start <= now && b.end > now))
+                        val takeRestore = restoreFocus != null && !restoreUsed && (b.p == null || b.end > now)
                         if (takeRestore) restoreUsed = true
                         val firstCell = nth == -gone
                         key(nth++) {
