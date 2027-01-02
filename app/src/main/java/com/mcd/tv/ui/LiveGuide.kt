@@ -131,6 +131,7 @@ internal fun MyGuidePane(
     val preview = remember { GuideVideo.enabled() }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val at = remember { RowSpot() }
     Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
         GuidePreview(focused, now, if (preview) ({ m -> GuidePreviewVideo(watching, m) }) else null)
         val mine = rows.count { (_, b) -> b.any { it.match >= 0.5 } }
@@ -167,7 +168,7 @@ internal fun MyGuidePane(
                         contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                         state = listState,
-                        modifier = Modifier.fillMaxSize().pageKeys(listState),
+                        modifier = Modifier.fillMaxSize().pageKeys(listState, at),
                     ) {
                         items(count = shown.size, key = { pos -> index.channels[shown[pos].first].url }) { pos ->
                             val (i, blocks) = shown[pos]
@@ -185,6 +186,7 @@ internal fun MyGuidePane(
                                 onPlay = { onPlay(shownItems, pos) },
                                 onMenu = { onMenu(ch) },
                                 onFocus = { b ->
+                                    at.move(pos, b != null)
                                     if (b != null) {
                                         val next = b.p?.let { cur -> listings[i].orEmpty().firstOrNull { it.start >= cur.end - 60_000L && it.start > cur.start } }
                                         focused = FocusedShow(ch, name, b.p, b.match, next)

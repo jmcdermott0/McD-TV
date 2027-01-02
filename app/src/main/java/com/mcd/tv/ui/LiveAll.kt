@@ -246,6 +246,8 @@ internal fun GuideList(
     var watching by remember { mutableStateOf<Channel?>(null) }
     val preview = remember { GuideVideo.enabled() }
     val state = rememberLazyListState()
+    KeepInView(state, lines.size) { n -> lines[n].play.any { index.channels[it].url == lastPlayed } }
+    val at = remember { RowSpot() }
     val ownFirst = remember { FocusRequester() }
     val first = firstFocus ?: ownFirst
     Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
@@ -260,7 +262,7 @@ internal fun GuideList(
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                     // Coming in from the menu or the categories lands on the first channel, not on whichever row is level with it.
-                    modifier = Modifier.fillMaxSize().pageKeys(state)
+                    modifier = Modifier.fillMaxSize().pageKeys(state, at)
                         .enterAt { if (state.firstVisibleItemIndex == 0) first else FocusRequester.Default }.focusGroup(),
                 ) {
                     items(count = lines.size, key = { lines[it].key }) { n ->
@@ -280,6 +282,7 @@ internal fun GuideList(
                             onPlay = { onPlay(n) },
                             onMenu = { onMenu(ch) },
                             onFocus = { b ->
+                                at.move(n, b != null)
                                 if (b != null) {
                                     val next = b.p?.let { cur -> shows.firstOrNull { it.start >= cur.end - 60_000L && it.start > cur.start } }
                                     focused = FocusedShow(ch, line.name, b.p, 0.0, next)
@@ -407,8 +410,29 @@ private fun EntryTile(
     }
 }
 
+/** The guide row that has the focus, -1 for none (a tile, or the focus is elsewhere). */
+internal class RowSpot {
+    var row = -1
+        private set
+    fun move(n: Int, focused: Boolean) { if (focused) row = n else if (row == n) row = -1 }
+}
+
+/** True when row [n] is on screen from top to bottom. */
+private fun LazyListState.shows(n: Int): Boolean = layoutInfo.visibleItemsInfo.firstOrNull { it.index == n }
+    ?.let { it.offset >= layoutInfo.viewportStartOffset && it.offset + it.size <= layoutInfo.viewportEndOffset } == true
+
+/** Back from the player: the row that played must be on screen, or there is nothing to give the focus to. */
+@Composable
+internal fun KeepInView(state: LazyListState, count: Int, played: (Int) -> Boolean) {
+    remember(state) {
+        val n = (0 until count).firstOrNull(played) ?: -1
+        if (n >= 0 && n !in state.firstVisibleItemIndex..state.firstVisibleItemIndex + 2) state.requestScrollToItem((n - 2).coerceAtLeast(0))
+        n
+    }
+}
+
 /** Fast forward and channel down go a page down a long list; rewind and channel up go a page up. */
-internal fun Modifier.pageKeys(state: LazyListState): Modifier = composed {
+internal fun Modifier.pageKeys(state: LazyListState, at: RowSpot? = null): Modifier = composed {
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var moving by remember { mutableStateOf(false) }
@@ -428,6 +452,10 @@ internal fun Modifier.pageKeys(state: LazyListState): Modifier = composed {
                         if (!focus.moveFocus(dir)) break
                         withFrameNanos { }
                     }
+                    // Five quick moves can outrun the list's own scrolling and leave the focused row below the edge.
+                    withFrameNanos { }
+                    val n = at?.row ?: -1
+                    if (n >= 0 && !state.shows(n)) state.scrollToItem((n - 2).coerceAtLeast(0))
                 } finally { moving = false }
             }
         }
