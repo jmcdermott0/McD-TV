@@ -75,7 +75,7 @@ object LiveSession {
     /** AT&T's filter (HomeBlock) stands between this house and the provider: said on the rows that have no listings. */
     var homeBlocked by mutableStateOf(false)
 
-    /** When [channels] are the feeds of one network or game (What's On, All Channels A-Z): its name, else null. */
+    /** When [channels] are the feeds of one network or game (What's On, All Channels): its name, else null. */
     var feedsOf: String? = null
 
     /** A section for Live TV to open on, once ("foryou" = My Guide). Set by the "live:guide" deep link (screenshots). */

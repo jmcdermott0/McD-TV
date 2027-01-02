@@ -67,6 +67,12 @@ for k, show in enumerate(["Classic Sitcoms", "Reality Mix", "Game Show Central",
     if k % 2 == 0:
         add(show + " HD", "ENTERTAINMENT")
 
+# Folders behind All Channels > More: loops and another country. None of them may show in the networks' guide.
+for name in ["24/7 The Honeymooners", "24/7 Gunsmoke", "24/7 Night Court"]:
+    add(name, "24/7 SHOWS")
+for name in ["UK| Channel One HD", "UK| Channel Two HD", "UK| Channel Three HD"]:
+    add(name, "UK| GENERAL")
+
 open(out, "w").write("\n".join(lines) + "\n")
 
 # The guide: every guide id has a programme on now, some have the ones the checks look for.

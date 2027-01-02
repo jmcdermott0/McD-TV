@@ -491,7 +491,7 @@ nav.tabbar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-in
   .lv-row .lv-logo{grid-row:span 2;height:46px}
   .lv-next{display:none}
 }
-/* Live TV default view (LH): rows of network and game tiles, All Channels A-Z at the bottom */
+/* Live TV default view (LH): rows of network and game tiles, All Channels at the bottom */
 .lh-row{margin:4px 0 18px}
 .lh-row h2{font-size:17px;font-weight:600;color:var(--accent);margin:0 0 8px}
 .lh-strip{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;scroll-snap-type:x proximity}

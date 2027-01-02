@@ -136,26 +136,36 @@ private const val KEY_RECENT = "recent"
 private const val KEY_FORYOU = "foryou"
 /** What's On: the default view (data/LiveHome.kt). */
 private const val KEY_HOME = "home"
-/** All Channels A-Z: the whole playlist, one entry per network, at the bottom of the rail. */
+/** All Channels: the whole playlist by category, as a guide (ui/LiveAll.kt). */
 private const val KEY_AZ = "az"
 /** Live Games: one rail entry, the leagues are chips inside it. */
 private const val KEY_GAMES = "games"
 /** Live Games' My Teams chip (favorite-team games across leagues), stored in place of a league name. */
 private const val MY_TEAMS = "\u0001myteams"
-/** Non-focusable rail headings ("Channels"). */
-private const val HDR = "hdr:"
-
 private class RailEntry(val key: String, val label: String, val count: Int?)
 
 /** The channel card that has focus, for the hint bar (only the hint bar reads it, so focus moves stay cheap). */
 internal class FocusedChannel {
     var channel by mutableStateOf<Channel?>(null)
     var name by mutableStateOf("")
-    /** Other feeds of the focused network (All Channels A-Z), and whether they are open under it. */
+    /** Other feeds of the focused network: the player switches between them. */
     var feeds by mutableIntStateOf(0)
-    var feedsOpen by mutableStateOf(false)
+    /** A folder of All Channels has focus. */
+    var folder by mutableStateOf("")
     /** A What's On tile has focus. */
     var home by mutableStateOf(false)
+
+    fun show(ch: Channel, name: String, otherFeeds: Int) {
+        channel = ch
+        this.name = name
+        feeds = otherFeeds
+        folder = ""
+    }
+
+    fun folder(label: String) {
+        channel = null
+        folder = label
+    }
 }
 
 internal val StarGold = McdColors.White
@@ -178,7 +188,7 @@ private fun PlaylistBrowser(nav: Nav) {
 }
 
 /**
- * The Live TV browser: Games, Favorites, My Guide, Recent, sections and All. With [onPick] it is a channel
+ * The Live TV browser: What's On, Sports, My Guide, All Channels, Favorites, Recent and Search. With [onPick] it is a channel
  * picker (Multiview's "choose a channel"): the same screen, but OK hands the channel back instead of playing it.
  */
 @Composable
@@ -213,7 +223,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
     }
     val forYouCount = forYou?.count ?: 0
     val forYouReady = forYou != null
-    // What's On and All Channels A-Z: one entry per network (built once per playlist, off the main thread).
+    // What's On and All Channels: one entry per network (built once per playlist, off the main thread).
     val profile = Prefs.activeProfile
     var groups by remember(index) { mutableStateOf<com.mcd.tv.data.LiveGroups?>(null) }
     LaunchedEffect(index) { groups = runCatching { LiveHomeData.groups(index) }.getOrNull() }
@@ -221,21 +231,19 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
     val myTeams = GameBoard.myTeams()
     val entries = remember(index, favItems.size, recentItems.size, leagues.isNotEmpty(), gamesTotal, forYouCount, forYouReady) {
         buildList {
-            // What's On first: rows of games and networks picked from the guide. The whole playlist waits behind
-            // All Channels A-Z at the bottom (before, every section showed its full channel count here).
+            // What's On: rows of games and networks picked from the guide.
             add(RailEntry(KEY_HOME, "What's On", null))
             // Each league's week; the leagues are chips inside it, so they never crowd the rail.
-            if (leagues.isNotEmpty()) add(RailEntry(KEY_GAMES, "Schedules", gamesTotal))
-            add(RailEntry(HDR + "channels", "Channels", null))
-            add(RailEntry(KEY_SEARCH, "Search", null))
-            add(RailEntry(KEY_FAV, "Favorites", favItems.size))
+            if (leagues.isNotEmpty()) add(RailEntry(KEY_GAMES, "Sports", gamesTotal))
             // Always listed (count appears once the picks are ready), so it's there from the first moment.
             add(RailEntry(KEY_FORYOU, "My Guide", if (forYou != null) forYouCount else null))
+            add(RailEntry(KEY_AZ, "All Channels", null))
+            add(RailEntry(KEY_FAV, "Favorites", favItems.size))
             if (recentItems.isNotEmpty()) add(RailEntry(KEY_RECENT, "Recent", recentItems.size))
-            add(RailEntry(KEY_AZ, "All Channels A–Z", null))
+            add(RailEntry(KEY_SEARCH, "Search", null))
         }
     }
-    // A fresh open lands on What's On; the Kids profile opens All Channels A-Z on Kids.
+    // A fresh open lands on What's On; the Kids profile opens All Channels on Kids.
     val sel = when {
         selected.isNotEmpty() && entries.any { it.key == selected } -> selected
         Prefs.isKidsProfile -> KEY_AZ
@@ -259,6 +267,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
     var lastTile by rememberSaveable { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
     val hint = remember { FocusedChannel() }
+    val paneBack = remember { PaneBack() }
 
     // Ticks every minute so now/next and progress bars stay current.
     val now by produceState(System.currentTimeMillis()) {
@@ -331,11 +340,25 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
             delay(2 * 3600_000L)
         }
     }
-    // Start on the card last played (Back from the player). Otherwise on What's On's first tile, or in Schedules on
+    // Listings read row by row (GuideWeb.forChannel) join the guide every few seconds, so the player has them too.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4_000)
+            val fresh = com.mcd.tv.data.GuideWeb.takeFresh()
+            if (fresh.isNotEmpty()) LiveSession.guide = com.mcd.tv.data.GuideWeb.over(LiveSession.guide, fresh)
+        }
+    }
+    // Start on the card last played (Back from the player). Otherwise on What's On's first tile, or in Sports on
     // the open league's chip, else on the selected rail entry.
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        val restored = lastPlayed != null && runCatching { restoreFocus.requestFocus() }.isSuccess
+        var restored = lastPlayed != null && runCatching { restoreFocus.requestFocus() }.isSuccess
+        // My Guide and the other guides sort their rows first: the row that played can be a few frames late.
+        var tries = if (lastPlayed == null || sel == KEY_HOME || sel == KEY_GAMES) 0 else 40
+        while (!restored && tries-- > 0) {
+            withFrameNanos { }
+            restored = runCatching { restoreFocus.requestFocus() }.isSuccess
+        }
         val onHome = !restored && sel == KEY_HOME && runCatching { homeFocus.requestFocus() }.isSuccess
         val onLeague = !restored && !onHome && sel == KEY_GAMES && runCatching { leagueFocus.requestFocus() }.isSuccess
         if (!restored && !onHome && !onLeague) runCatching { requesterFor(sel).requestFocus() }
@@ -407,7 +430,8 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                         if (e.type == KeyEventType.KeyUp) gamesUi.picker = null
                         true
                     } else if (e.key == Key.Back) {
-                        if (e.type == KeyEventType.KeyUp) runCatching { requesterFor(sel).requestFocus() }
+                        // All Channels first goes up to its categories; then the rail.
+                        if (e.type == KeyEventType.KeyUp && !(sel == KEY_AZ && paneBack.handle?.invoke() == true)) runCatching { requesterFor(sel).requestFocus() }
                         true
                     } else {
                         false
@@ -438,9 +462,9 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                 } else if (sel == KEY_AZ) {
                     val g = groups
                     if (g == null) {
-                        StatusText("Sorting ${countText(index.size)} channels by network…")
+                        StatusText("Sorting ${countText(index.size)} channels…")
                     } else {
-                        AzPane(
+                        AllChannelsPane(
                             groups = g,
                             index = index,
                             favSet = favSet,
@@ -449,11 +473,9 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                             hint = hint,
                             lastPlayed = lastPlayed,
                             restoreFocus = restoreFocus,
-                            initialKind = if (Prefs.isKidsProfile) "kids" else "all",
-                            onPlayGroup = { grp, i ->
-                                val feeds = grp.feeds.toIntArray()
-                                playList(feeds, feeds.indexOf(i).coerceAtLeast(0), if (!grp.family && feeds.size > 1) grp.label else null)
-                            },
+                            initialCategory = if (Prefs.isKidsProfile) "kids" else com.mcd.tv.data.LiveDirectory.ALL,
+                            back = paneBack,
+                            onPlay = { feeds, feedsOf -> playList(feeds, 0, feedsOf) },
                             onMenu = toggleFavorite,
                         )
                     }
@@ -480,7 +502,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                     )
                 } else if (sel == KEY_FORYOU && forYou == null) {
                     StatusText("Building your guide… picking channels for ${Prefs.activeProfileName}.")
-                } else if (sel == KEY_FORYOU && guide.isNotEmpty() && forYou != null) {
+                } else if (sel == KEY_FORYOU && forYou != null) {
                     // Old-school TV guide of this profile's channels, its kind of shows lit up.
                     MyGuidePane(
                         index = index,
@@ -495,13 +517,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                         onPlay = play,
                         onMenu = toggleFavorite,
                         onFocusChannel = { ch, name ->
-                            if (ch != null) {
-                                hint.channel = ch
-                                hint.name = name
-                                hint.feeds = 0
-                            } else {
-                                hint.channel = null
-                            }
+                            if (ch != null) hint.show(ch, name, 0) else hint.channel = null
                         },
                     )
                 } else if (sel == KEY_SEARCH) {
@@ -514,28 +530,23 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
                         },
                     )
                 } else {
-                    val (title, base) = when (sel) {
-                        KEY_FAV -> "Favorites" to favView
-                        KEY_RECENT -> "Recent" to recentItems
-                        KEY_FORYOU -> "My Guide" to (forYou?.items ?: IntArray(0))
-                        else -> "Channels" to IntArray(0)
+                    // Favorites or Recent: the same guide grid.
+                    val fav = sel == KEY_FAV
+                    val base = if (fav) favView else recentItems
+                    if (base.isEmpty()) {
+                        StatusText("No favorites yet. Focus a channel and press ☰ (Menu) to add it.")
+                    } else {
+                        androidx.compose.runtime.key(sel) {
+                            val lines = remember(base) { base.map { i -> GuideLine(index.channels[i].url, index.names[i], intArrayOf(i), i) } }
+                            GuideList(
+                                title = if (fav) "Favorites" else "Recent",
+                                about = if (fav) "The channels you starred. ☰ (Menu) on any channel adds it or takes it out." else "The channels you watched last.",
+                                lines = lines, tiles = emptyList(), index = index, favSet = favSet, guide = guide, now = now, hint = hint,
+                                lastPlayed = lastPlayed, restoreFocus = restoreFocus,
+                                onPlay = { n -> play(base, n) }, onPlayTile = { _, _ -> }, onMenu = toggleFavorite, onOpen = {},
+                            )
+                        }
                     }
-                    SectionPane(
-                        paneKey = sel,
-                        title = title,
-                        base = base,
-                        subgroups = if (sel == KEY_FORYOU) forYou?.subgroups.orEmpty() else emptyList(),
-                        emptyText = if (sel == KEY_FAV) "No favorites yet. Focus a channel and press ☰ (Menu) to add it." else "No channels here.",
-                        index = index,
-                        favSet = favSet,
-                        guide = guide,
-                        now = now,
-                        hint = hint,
-                        lastPlayed = lastPlayed,
-                        restoreFocus = restoreFocus,
-                        onPlay = play,
-                        onMenu = toggleFavorite,
-                    )
                 }
             }
         }
@@ -566,15 +577,7 @@ private fun LiveRail(
         entries.forEach { e ->
             // Keyed, so entries appearing above (Games load in the background) never move focus or state.
             androidx.compose.runtime.key(e.key) {
-                if (e.key.startsWith(HDR)) {
-                    Text(
-                        e.label,
-                        style = labelStyle(10.sp, McdColors.Muted),
-                        modifier = Modifier.padding(start = 11.dp, top = 6.dp, bottom = 2.dp),
-                    )
-                } else {
-                    RailItem(e.label, e.count, e.key == selected, requesterFor(e.key), onFocus = { onSelect(e.key) }, onClick = onOpen)
-                }
+                RailItem(e.label, e.count, e.key == selected, requesterFor(e.key), onFocus = { onSelect(e.key) }, onClick = onOpen)
             }
         }
     }
@@ -715,7 +718,7 @@ private fun MyTeamsPane(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .focusProperties { enter = { if (firstShown) first else FocusRequester.Default } }
+                .enterAt { if (firstShown) first else FocusRequester.Default }
                 .focusGroup(),
         ) {
             items(count = games.size, key = { games[it].key }) { i ->
@@ -755,53 +758,6 @@ internal fun PaneHeader(title: String, sub: String, modifier: Modifier = Modifie
         Text(title, style = titleStyle(18.sp))
         Spacer(Modifier.width(10.dp))
         Text(sub, color = if (live) McdColors.LiveText else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
-    }
-}
-
-/** Favorites, Recent or My Guide: optional sub-group chips above the channel grid. */
-@Composable
-private fun SectionPane(
-    paneKey: String,
-    title: String,
-    base: IntArray,
-    subgroups: List<com.mcd.tv.data.LiveSubgroup>,
-    emptyText: String,
-    index: LiveIndex,
-    favSet: Set<String>,
-    guide: Map<String, List<Programme>>,
-    now: Long,
-    hint: FocusedChannel,
-    lastPlayed: String?,
-    restoreFocus: FocusRequester,
-    onPlay: (IntArray, Int) -> Unit,
-    onMenu: (Channel) -> Unit,
-) {
-    // null = All. Resets when the section changes.
-    var chip by rememberSaveable(paneKey) { mutableStateOf<String?>(null) }
-    val current = subgroups.firstOrNull { it.label == chip }
-    val shown = current?.items ?: base
-    Column(Modifier.fillMaxSize()) {
-        PaneHeader(title, "${countText(shown.size)} channels")
-        if (subgroups.isNotEmpty()) {
-            LazyRow(
-                contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item(key = "\u0001all") { ActionButton("All  ${countText(base.size)}", { chip = null }, primary = current == null) }
-                items(subgroups.size) { k ->
-                    val g = subgroups[k]
-                    ActionButton("${g.label}  ${countText(g.items.size)}", { chip = g.label }, primary = current === g)
-                }
-            }
-        }
-        if (shown.isEmpty()) {
-            StatusText(emptyText)
-        } else {
-            // Keyed by section + chip: each list starts at the top, and Back restores its scroll position.
-            androidx.compose.runtime.key(paneKey, current?.label) {
-                ChannelGrid(shown, index, favSet, guide, now, hint, lastPlayed, restoreFocus, onPlay, onMenu)
-            }
-        }
     }
 }
 
@@ -918,13 +874,6 @@ internal fun ChannelGrid(
     onPlay: (IntArray, Int) -> Unit,
     onMenu: (Channel) -> Unit,
     firstFocus: FocusRequester? = null,
-    // All Channels A-Z: other feeds of a row's network, whether they are open, rows that are such a feed.
-    feeds: (Int) -> Int = { 0 },
-    feedsOpen: (Int) -> Boolean = { false },
-    nested: (Int) -> Boolean = { false },
-    onFeeds: ((Int) -> Unit)? = null,
-    // A row's own label (All Channels A-Z: the network's name), else its clean channel name.
-    nameOf: (Int) -> String? = { null },
 ) {
     val gridState = rememberLazyGridState()
     val ownFirst = remember { FocusRequester() }
@@ -940,39 +889,30 @@ internal fun ChannelGrid(
         // the top, not on whichever row happens to line up with the rail entry.
         modifier = Modifier
             .fillMaxSize()
-            .focusProperties { enter = { if (firstShown && gridState.firstVisibleItemIndex == 0) first else FocusRequester.Default } }
+            .enterAt { if (firstShown && gridState.firstVisibleItemIndex == 0) first else FocusRequester.Default }
             .focusGroup(),
     ) {
         items(count = list.size, key = { pos -> index.channels[list[pos]].url }) { pos ->
             val i = list[pos]
             val ch = index.channels[i]
-            val name = nameOf(i) ?: index.names[i]
+            val name = index.names[i]
             if (pos == 0) {
                 androidx.compose.runtime.DisposableEffect(Unit) {
                     firstShown = true
                     onDispose { firstShown = false }
                 }
             }
-            val inner = nested(i)
-            val more = feeds(i)
             LiveChannelListRow(
                 ch = ch,
-                name = if (inner) LiveOrganizer.feedLabel(ch.name) else name,
+                name = name,
                 favorite = ch.url in favSet,
                 guide = guide,
                 now = now,
                 onClick = { onPlay(list, pos) },
                 onMenu = { onMenu(ch) },
-                feeds = more,
-                feedsOpen = more > 0 && feedsOpen(i),
-                nested = inner,
-                onFeeds = if (more > 0 && onFeeds != null) ({ onFeeds(i) }) else null,
                 onFocused = { focused ->
                     if (focused) {
-                        hint.channel = ch
-                        hint.name = name
-                        hint.feeds = more
-                        hint.feedsOpen = more > 0 && feedsOpen(i)
+                        hint.show(ch, name, 0)
                     } else if (hint.channel === ch) {
                         hint.channel = null
                     }
@@ -999,29 +939,20 @@ private fun LiveChannelListRow(
     onMenu: () -> Unit,
     onFocused: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    feeds: Int = 0,
-    feedsOpen: Boolean = false,
-    nested: Boolean = false,
-    onFeeds: (() -> Unit)? = null,
 ) {
-    val (cur, next) = remember(guide, ch.url, now / 60_000L) { LiveFill.nowNext(ch, guide, now) }
+    val (shows, reading) = rememberShows(ch, guide, now / 300_000L, now)
+    val (cur, next) = remember(shows, now / 60_000L) { shows.firstOrNull { it.untimed || (it.start <= now && it.end > now) } to shows.firstOrNull { !it.untimed && it.start > now } }
     HudCard(
         onClick = onClick,
         onLongClick = onMenu,
         focusedScale = 1.02f,
         modifier = modifier
-            .then(if (nested) Modifier.padding(start = 36.dp) else Modifier)
             .fillMaxWidth()
-            .height(if (nested) 64.dp else 76.dp)
+            .height(64.dp)
             .onFocusChanged { onFocused(it.isFocused) }
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.Menu) {
                     if (e.type == KeyEventType.KeyUp) onMenu()
-                    true
-                } else if (e.key == Key.DirectionRight && onFeeds != null) {
-                    // RIGHT opens (or closes) this network's other feeds under it. On key down: the RIGHT that moved
-                    // focus here from the rail ends its key up on this row, and must not open them.
-                    if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) onFeeds()
                     true
                 } else {
                     false
@@ -1052,24 +983,12 @@ private fun LiveChannelListRow(
                     )
                     if (favorite) Text("  ★", color = StarGold, fontSize = 13.sp)
                 }
-                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (cur != null) LiveBadge()
-                    if (feeds > 0) {
-                        if (cur != null) Spacer(Modifier.width(8.dp))
-                        Text(
-                            (if (feedsOpen) "▾ " else "▸ ") + if (feeds == 1) "1 more feed" else "$feeds more feeds",
-                            color = if (focused) McdColors.Accent else McdColors.Muted, fontSize = 11.sp, maxLines = 1,
-                        )
-                    }
-                }
             }
             Spacer(Modifier.width(12.dp))
             // On now: title, start to end, progress.
             Column(Modifier.weight(1f)) {
                 if (cur != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("NOW", color = McdColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(6.dp))
                         Text(cur.title, color = McdColors.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(if (cur.untimed) "Live event" else "${guideTime(cur.start)} to ${guideTime(cur.end)}", color = McdColors.Muted, fontSize = 12.sp, maxLines = 1)
@@ -1077,12 +996,7 @@ private fun LiveChannelListRow(
                         ProgrammeBar(cur, now, McdColors.Line.copy(alpha = 0.5f), Modifier.padding(top = 4.dp).fillMaxWidth(0.9f))
                     }
                 } else {
-                    val msg = when {
-                        next != null -> "Starts ${guideTime(next.start)}"
-                        guide.isEmpty() && LiveSession.guideLoad != LiveSession.GuideLoad.DONE -> "Guide loading…"
-                        guide.isEmpty() -> if (LiveSession.homeBlocked) "Guide blocked by AT&T internet security" else "Your provider sent no guide"
-                        else -> "No guide info for this channel"
-                    }
+                    val msg = if (next != null) "Starts ${guideTime(next.start)}" else if (reading) "Loading…" else noGuideText()
                     Text(msg, color = McdColors.Muted, fontSize = 13.sp, maxLines = 1)
                 }
             }
@@ -1110,25 +1024,26 @@ private fun HintBar(hint: FocusedChannel, favSet: Set<String>, gamesMode: Boolea
             KeyHint("OK", if (picking) "Put in this tile" else "Play")
             Spacer(Modifier.width(18.dp))
             KeyHint("▲▼", "In the player: the network's other feeds")
-            Spacer(Modifier.width(18.dp))
-            KeyHint("↓", "All Channels A–Z at the bottom")
         } else if (ch != null) {
             val fav = ch.url in favSet
             Text(hint.name, color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             KeyHint("OK", if (picking) "Put in this tile" else "Play")
-            if (hint.feeds > 0) {
+            if (hint.feeds > 0 && !picking) {
                 Spacer(Modifier.width(18.dp))
-                KeyHint("►", if (hint.feedsOpen) "Hide the other feeds" else "${hint.feeds} other feeds")
+                KeyHint("▲▼", "In the player: ${hint.feeds} other ${if (hint.feeds == 1) "feed" else "feeds"}")
             }
             Spacer(Modifier.width(18.dp))
             KeyHint("☰", if (fav) "★ Favorite (press to remove)" else "☆ Add to favorites")
+        } else if (hint.folder.isNotEmpty()) {
+            Text(hint.folder, color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            KeyHint("OK", "Open")
         } else if (gamesMode) {
             KeyHint("OK", if (picking) "Put the game's best channel in this tile" else "Watch the game on its best channel")
             Spacer(Modifier.width(18.dp))
             KeyHint("☰", "Every channel showing it")
         } else {
             Text(
-                "Pick a section on the left, then press ► to browse its channels.  ☰ on a channel adds it to Favorites.",
+                "Right opens the list. Rewind and Fast Forward move a page at a time. ☰ on a channel adds it to Favorites.",
                 color = McdColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

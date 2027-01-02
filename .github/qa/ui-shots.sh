@@ -1,6 +1,7 @@
 #!/bin/bash
 # Screenshots of the screens named in $SCREENS (see .github/workflows/ui-shots.yml). Pictures and the on-screen
-# text of each screen go to shots-out/.
+# text of each screen go to shots-out/. A screen may be followed by remote keys, pressed before the picture:
+# live:all+RIGHT+DOWN+FF+OK+BACK
 mkdir -p shots-out qa-m3u
 adb install -r app/build/outputs/apk/release/app-release.apk || exit 1
 # First launch: skip the intro and the profile picker, start the home-network setup page (port 8642).
@@ -17,9 +18,18 @@ fi
 # A key press leaves touch mode, so the button that has focus shows it, as it does with a remote.
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
 for s in $SCREENS; do
-  n="${s//:/-}"
+  n="${s//:/-}"; n="${n//+/_}"; keys="${s#*+}"; [ "$keys" = "$s" ] && keys=""; s="${s%%+*}"
   adb shell am start -S -n com.mcd.tv/.MainActivity --ez qa true --es screen "$s" >/dev/null
-  case "$s" in live:guide) sleep 40 ;; live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac # My Guide is built after the playlist loads
+  case "$s" in live:*) sleep 40 ;; live|multiview|home|games) sleep 22 ;; *) sleep 10 ;; esac # My Guide is built after the playlist loads
+  for k in ${keys//+/ }; do
+    case "$k" in
+      OK) adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 5 ;;
+      BACK) adb shell input keyevent KEYCODE_BACK; sleep 4 ;;
+      FF) adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2 ;;
+      REW) adb shell input keyevent KEYCODE_MEDIA_REWIND; sleep 2 ;;
+      *) adb shell input keyevent "KEYCODE_DPAD_$k"; sleep 1 ;;
+    esac
+  done
   adb exec-out screencap -p > "shots-out/$n.png"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "shots-out/$n.xml" >/dev/null 2>&1
   echo "shot $n"

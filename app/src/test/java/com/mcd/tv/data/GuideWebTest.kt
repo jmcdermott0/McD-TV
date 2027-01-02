@@ -76,4 +76,41 @@ class GuideWebTest {
         assertTrue(GuideWeb.load(l, emptyMap(), {}, { asked.incrementAndGet(); null }, seven + 400 * 24 * 3600_000L).isEmpty())
         assertTrue("asked ${asked.get()}", asked.get() <= 12)
     }
+
+    private fun withDirectory() { GuideWeb.source = { repoFile("app/src/main/res/raw/tv_stations.txt").readText() } }
+    private fun chIn(name: String, group: String) = Channel(name, null, group, "http://h/live/u/p/${++n}.m3u8", null)
+
+    @Test fun everyOtherStationIsKnownByNameOrCallSign() {
+        withDirectory()
+        fun page(name: String, group: String = "US| ENTERTAINMENT") = GuideWeb.stationOf(chIn(name, group))?.path?.substringAfter('/')
+        assertEquals("5643", page("US: SYFY HD"))
+        assertEquals("6659", page("US: E! ENTERTAINMENT HD"))
+        assertEquals("6659", page("US| E! HD"))
+        assertEquals("6220", page("US: WE TV HD"))
+        assertEquals("4724", page("TV: CNN ᴿᴬᵂ"))
+        assertEquals("6313", page("US: HBO 2 HD", "US| MOVIES"))
+        assertEquals("4553", page("US: ABC 7 NEW YORK (WABC) HD", "US| ABC"))
+        assertEquals("6738", page("US| FOX 29 WTXF Philadelphia", "US| LOCALS"))
+        assertEquals("My Guide's stations stay", "espn-hd/3036", GuideWeb.stationOf(chIn("US: ESPN HD", "US| SPORT"))?.path)
+    }
+
+    @Test fun namesakesHaveNoStation() {
+        withDirectory()
+        for ((name, group) in listOf("UK: SYFY" to "UK| GENERAL", "US: SYFY WEST HD" to "US| ENTERTAINMENT", "TUBI: FOX 5 NY (WNYW)" to "US| TUBI", "24/7: SYFY" to "24/7 CHANNELS",
+            "ESPN+ 012: Duke vs UNC" to "US| ESPN+ PPV", "RK: REELZ FAMOUS AND INFAMOUS" to "US| ROKU", "CA: CNN" to "CA| CANADA"))
+            assertEquals(name, null, GuideWeb.stationOf(chIn(name, group)))
+    }
+
+    @Test fun aRowIsReadOnceAndHandedOver() = runBlocking {
+        withDirectory()
+        val c = chIn("US: BRAVO HD", "US| ENTERTAINMENT")
+        assertEquals(null, GuideWeb.known(c, seven))
+        var asked = 0
+        val day = page(item(1, "2026-12-25 19:00:00", 600, "Top Chef"))
+        repeat(2) { assertEquals("Top Chef", GuideWeb.forChannel(c, { asked++; day }, seven).single().title) }
+        assertEquals(1, asked)
+        assertEquals("Top Chef", GuideWeb.known(c, seven)?.single()?.title)
+        assertEquals(setOf(c.url), GuideWeb.takeFresh().keys)
+        assertTrue(GuideWeb.takeFresh().isEmpty())
+    }
 }

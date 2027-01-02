@@ -432,8 +432,8 @@ echo "      focused: $FOC" | tee -a "$R"
 echo "$FOC" | grep -qi "LIVE" && echo "$FOC" | grep -qi "MY TEAM" && to_eagles live-a-eagles "$L" \
   && pass "Live TV: opens on the live Eagles game, pinned first in My Teams" || fail "Live TV: opens on the live Eagles game, pinned first in My Teams"
 grep -q "Inter Miami" "$L" && fail "Live TV: an MLS game shows in Live Games" || pass "Live TV: no MLS or WNBA game in Live Games"
-grep -q 'All Channels A–Z' "$L" && pass "Live TV: All Channels A–Z is one entry" || fail "Live TV: All Channels A–Z is one entry"
-grep -qE 'text="(Sports|Entertainment)"' "$L" && fail "Live TV: the old Sports or Entertainment section is still in the rail" || pass "Live TV: no Sports or Entertainment section in the rail"
+grep -q 'text="All Channels"' "$L" && pass "Live TV: All Channels is one entry" || fail "Live TV: All Channels is one entry"
+grep -q 'text="Entertainment"' "$L" && fail "Live TV: the old Entertainment section is still in the rail" || pass "Live TV: no Entertainment section in the rail"
 grep -qE 'text="[^"]*Favorites[^"]*7[^"]*"|text="7"' "$L" \
   && pass "Live TV: 7 favorites saved through the relay" || fail "Live TV: 7 favorites saved through the relay"
 
@@ -452,8 +452,8 @@ adb shell input keyevent KEYCODE_BACK; sleep 3
 describe live-b-back
 python3 .github/qa/focused.py qa-out/ui-live-b-back.xml | grep -q "Eagles" && pass "Live TV: Back from the player returns to the tile" || fail "Live TV: Back from the player returns to the tile"
 
-# (c) The six rows (walked with DOWN), then All Channels A-Z: the last rail entry. One row per network; RIGHT on a
-# row opens its other feeds.
+# (c) The six rows (walked with DOWN), then All Channels: fourth in the rail (What's On, Sports, My Guide, All
+# Channels). Its categories are chips, its networks one guide row each; a network plays with its other feeds behind it.
 adb shell am start -S -n com.mcd.tv/.MainActivity --es screen live >/dev/null
 sleep 20
 rows_seen live-rows
@@ -461,39 +461,83 @@ F=qa-out/ui-live-rows-all.xml; MISSING=$(rows_missing)
 [ -z "$MISSING" ] && pass "Live TV: What's On shows its six rows" || fail "Live TV: What's On rows missing:$MISSING"
 grep -oE 'text="[^"]+"' "$F" | sed 's/text=//' | awk '!seen[$0]++' | tr '\n' ' ' | cut -c1-1500 | sed 's/^/      rows: /' | tee -a "$R"; echo | tee -a "$R"
 adb shell input keyevent KEYCODE_BACK; sleep 1
-for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; done
-shot live-c-az
-describe live-c-az
-grep -qE 'text="[0-9,]+ networks  ·  [0-9,]+ channels"' qa-out/ui-live-c-az.xml \
-  && pass "Live TV: All Channels A–Z lists networks ($(grep -oE '[0-9,]+ networks  ·  [0-9,]+ channels' qa-out/ui-live-c-az.xml | head -1))" \
-  || fail "Live TV: All Channels A–Z lists networks"
-# RIGHT enters the list on A&E (one feed); DOWN is AMC (five feeds); RIGHT opens them.
+for i in 1 2 3; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; done
+sleep 6; shot live-c-all
+describe live-c-all
+A=qa-out/ui-live-c-all.xml
+grep -q 'text="All networks"' "$A" && grep -qE 'text="[0-9,]+ networks and what' "$A" && grep -q 'text="Entertainment"' "$A" \
+  && pass "Live TV: All Channels is a guide with categories ($(grep -oE '[0-9,]+ networks' "$A" | head -1))" || fail "Live TV: All Channels is a guide with categories"
+echo "      rows without listings on the first screen: $(grep -o 'No guide info' "$A" | wc -l)" | tee -a "$R"
+# RIGHT lands on the open category, DOWN on the first network (A&E), DOWN again on AMC (five feeds). OK plays it.
 adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
 adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
-adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 2
-shot live-c-feeds
-describe live-c-feeds
-grep -q 'Hide the other feeds' qa-out/ui-live-c-feeds.xml && pass "Live TV: RIGHT opens a network's other feeds" || fail "Live TV: RIGHT opens a network's other feeds"
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 2
+shot live-c-row
+describe live-c-row
+grep -q 'In the player: 4 other feeds' qa-out/ui-live-c-row.xml && pass "Live TV: AMC is one row with its other feeds behind it" || fail "Live TV: AMC is one row with its other feeds behind it"
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 2
+describe live-c-play
+grep -q 'feed 1 of 5' qa-out/ui-live-c-play.xml && pass "Live TV: a row plays its network, feed 1 of 5" || fail "Live TV: a row plays its network, feed 1 of 5"
+adb shell input keyevent KEYCODE_BACK; sleep 5
+describe live-c-back
+grep -q 'In the player: 4 other feeds' qa-out/ui-live-c-back.xml && pass "Live TV: Back from the player returns to the row" || fail "Live TV: Back from the player returns to the row"
+# Fast Forward moves a page down the guide; Back from the player returns there too, not to the top.
+adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
+adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
+describe live-c-page
+shot live-c-page
+# The channel in focus is the last text before the hint bar's "OK"; the show itself can end between the two looks.
+name_at() { grep -oE 'text="[^"]+"' "$1" | sed 's/^text="//; s/"$//' | grep -B1 -x OK | head -1; }
+DEEP=$(name_at qa-out/ui-live-c-page.xml)
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
+adb shell input keyevent KEYCODE_BACK; sleep 5
+describe live-c-page-back
+BACKTO=$(name_at qa-out/ui-live-c-page-back.xml)
+echo "      a page down: $DEEP / after the player: $BACKTO" | tee -a "$R"
+! grep -q 'text="AMC"' qa-out/ui-live-c-page.xml && [ -n "$DEEP" ] && [ "$DEEP" = "$BACKTO" ] && pass "Live TV: Fast Forward pages down, and Back from the player keeps the place" || fail "Live TV: Fast Forward pages down, and Back from the player keeps the place"
+# Back goes up to the categories (All); RIGHT twice is Sports.
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 4
+shot live-c-sports
+describe live-c-sports
+grep -q 'text="ESPN"' qa-out/ui-live-c-sports.xml && ! grep -q 'text="AMC"' qa-out/ui-live-c-sports.xml && pass "Live TV: a category shows only its networks" || fail "Live TV: a category shows only its networks"
+# More is the last category (extra RIGHTs stay on it): folders for 24/7 channels and other countries. OK opens one,
+# BACK closes it.
+for i in 1 2 3 4 5; do adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1; done
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
+shot live-c-more
+describe live-c-more
+grep -q 'text="Other countries"' qa-out/ui-live-c-more.xml && grep -q 'text="24/7 channels"' qa-out/ui-live-c-more.xml && pass "Live TV: More holds the 24/7 and foreign folders" || fail "Live TV: More holds the 24/7 and foreign folders"
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
+shot live-c-folder
+describe live-c-folder
+grep -qE 'Gunsmoke|Channel Two' qa-out/ui-live-c-folder.xml && pass "Live TV: OK opens a folder" || fail "Live TV: OK opens a folder"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+describe live-c-folder-back
+grep -q 'text="Other countries"' qa-out/ui-live-c-folder-back.xml && ! grep -qE 'Gunsmoke|Channel Two' qa-out/ui-live-c-folder-back.xml && pass "Live TV: Back closes the folder" || fail "Live TV: Back closes the folder"
 
-# (d) Schedules: the leagues' weeks, second in the rail. No WNBA or soccer chips by default.
+# (d) Sports: the leagues' weeks, second in the rail. No WNBA or soccer chips by default.
 adb shell am start -S -n com.mcd.tv/.MainActivity --es screen live >/dev/null
 sleep 15
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 3
 shot live-d-schedules
 describe live-d-schedules
-if grep -q 'Schedules' qa-out/ui-live-d-schedules.xml && ! grep -qiE 'text="[^"]*(WNBA|MLS|PREMIER LEAGUE)' qa-out/ui-live-d-schedules.xml; then
-  pass "Live TV: Schedules holds the leagues, no WNBA or soccer"
+if grep -q 'text="Sports"' qa-out/ui-live-d-schedules.xml && ! grep -qiE 'text="[^"]*(WNBA|MLS|PREMIER LEAGUE)' qa-out/ui-live-d-schedules.xml; then
+  pass "Live TV: Sports holds the leagues, no WNBA or soccer"
 else
-  fail "Live TV: Schedules holds the leagues, no WNBA or soccer"
+  fail "Live TV: Sports holds the leagues, no WNBA or soccer"
 fi
 
-# Play the first favorite with the remote: BACK to the rail (What's On), DOWN x3 to Favorites (Schedules, Search,
-# Favorites), RIGHT to the first card (QA Test Channel), CENTER plays.
+# Play the first favorite with the remote: BACK to the rail (What's On), DOWN x4 to Favorites (Sports, My Guide, All
+# Channels, Favorites), RIGHT to the first card (QA Test Channel), CENTER plays.
 adb shell am start -S -n com.mcd.tv/.MainActivity --es screen live >/dev/null
 sleep 15
 adb shell input keyevent KEYCODE_BACK; sleep 1
-for i in 1 2 3; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; done
+for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1; done
 adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
 describe live-play-target
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 10

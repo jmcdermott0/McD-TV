@@ -20,13 +20,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
@@ -36,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import com.mcd.tv.data.Channel
 import com.mcd.tv.data.FavoriteTeam
 import com.mcd.tv.data.Game
 import com.mcd.tv.data.HomeGame
@@ -45,7 +42,6 @@ import com.mcd.tv.data.HomeSide
 import com.mcd.tv.data.HomeTeam
 import com.mcd.tv.data.HomeTile
 import com.mcd.tv.data.LiveFill
-import com.mcd.tv.data.LiveGroup
 import com.mcd.tv.data.LiveGroups
 import com.mcd.tv.data.LiveHome
 import com.mcd.tv.data.LiveIndex
@@ -55,7 +51,7 @@ import com.mcd.tv.data.Programme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// ======================= Live TV: What's On (the default view) and All Channels A-Z =======================
+// ======================= Live TV: What's On (the default view) and All Channels =======================
 //
 // The rows come from data/LiveHome.kt (the web app builds the same ones). A tile plays its first feed and puts the
 // network's other feeds in the player: channel UP / DOWN switches between them.
@@ -112,7 +108,7 @@ private fun emptyText(id: String, teams: Boolean, guide: Boolean): String = when
 
 /**
  * What's On: My Teams, Live Games, History & Docs, Military, Cyber/AI/Tech, Primetime Entertainment. One tile per
- * network or game. The last card opens All Channels A-Z. [firstFocus] goes on the first tile.
+ * network or game. The last card opens All Channels. [firstFocus] goes on the first tile.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -140,7 +136,7 @@ internal fun WhatsOnPane(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier
             .fillMaxSize()
-            .focusProperties { enter = { if (firstShown) firstFocus else FocusRequester.Default } }
+            .enterAt { if (firstShown) firstFocus else FocusRequester.Default }
             .focusGroup(),
     ) {
         items(rows, key = { it.id }) { row ->
@@ -191,10 +187,10 @@ internal fun WhatsOnPane(
                 modifier = Modifier.padding(start = 8.dp).fillMaxWidth().height(64.dp),
             ) { focused ->
                 Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("All Channels A–Z", color = if (focused) McdColors.AccentBright else McdColors.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("All Channels", color = if (focused) McdColors.AccentBright else McdColors.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(14.dp))
                     Text(
-                        if (groups != null) "${countText(groups.list.size)} networks  ·  ${countText(index.size)} channels" else "${countText(index.size)} channels",
+                        if (groups != null) "Everything in your playlist, by category  ·  ${countText(index.size)} channels" else "${countText(index.size)} channels",
                         color = McdColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f),
                     )
                     Text("›", color = McdColors.Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -229,72 +225,6 @@ private fun HomeTileCard(t: HomeTile, logoOf: (Int) -> String?, onClick: () -> U
             Text(t.sub, color = McdColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             Spacer(Modifier.weight(1f))
             if (t.feeds.size > 1) Text("${countText(t.feeds.size)} feeds  ·  ▲ ▼ in the player", color = McdColors.Muted, fontSize = 11.sp, maxLines = 1)
-        }
-    }
-}
-
-/**
- * All Channels A-Z: one row per network (its best feed), RIGHT opens the other feeds under it; folders (event
- * channels, free channels, a country) open the same way. Kind chips filter. OK plays, with the network's feeds
- * behind channel UP / DOWN.
- */
-@Composable
-internal fun AzPane(
-    groups: LiveGroups,
-    index: LiveIndex,
-    favSet: Set<String>,
-    guide: Map<String, List<Programme>>,
-    now: Long,
-    hint: FocusedChannel,
-    lastPlayed: String?,
-    restoreFocus: FocusRequester,
-    initialKind: String,
-    onPlayGroup: (LiveGroup, Int) -> Unit,
-    onMenu: (Channel) -> Unit,
-) {
-    var kind by rememberSaveable { mutableStateOf(initialKind) }
-    val counts = remember(groups) { groups.list.groupingBy { it.kind }.eachCount() }
-    val shown = remember(groups, kind) { if (kind == "all") groups.list else groups.list.filter { it.kind == kind } }
-    // The entry whose other feeds (or channels) are open under it.
-    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val byPrimary = remember(shown) { HashMap<Int, LiveGroup>().also { m -> shown.forEach { m[it.feeds[0]] = it } } }
-    val (list, nested) = remember(shown, openKey) {
-        val out = ArrayList<Int>(shown.size + 8)
-        val alt = HashSet<Int>()
-        for (g in shown) {
-            out.add(g.feeds[0])
-            if (g.id == openKey) for (k in 1 until minOf(g.feeds.size, 400)) { out.add(g.feeds[k]); alt.add(g.feeds[k]) }
-        }
-        out.toIntArray() to alt
-    }
-    Column(Modifier.fillMaxSize()) {
-        PaneHeader("All channels A–Z", "${countText(shown.size)} networks  ·  ${countText(shown.sumOf { it.feeds.size })} channels")
-        LazyRow(
-            contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(LiveHome.KINDS.filter { it.first == "all" || (counts[it.first] ?: 0) > 0 }, key = { it.first }) { (id, label) ->
-                val n = if (id == "all") groups.list.size else counts[id] ?: 0
-                ActionButton("$label  ${countText(n)}", { kind = id; openKey = null }, primary = kind == id)
-            }
-        }
-        androidx.compose.runtime.key(kind) {
-            ChannelGrid(
-                list, index, favSet, guide, now, hint, lastPlayed, restoreFocus,
-                onPlay = { l, pos -> val i = l[pos]; onPlayGroup(groups.list[groups.groupOf[i]], i) },
-                onMenu = onMenu,
-                feeds = { i -> byPrimary[i]?.let { it.feeds.size - 1 } ?: 0 },
-                feedsOpen = { i -> byPrimary[i]?.id == openKey },
-                nested = { i -> i in nested },
-                onFeeds = { i ->
-                    val k = byPrimary[i]?.id
-                    if (k != null) {
-                        openKey = if (openKey == k) null else k
-                        hint.feedsOpen = openKey == k
-                    }
-                },
-                nameOf = { i -> byPrimary[i]?.label },
-            )
         }
     }
 }

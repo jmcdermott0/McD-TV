@@ -16,11 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +40,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -44,6 +48,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import coil.compose.AsyncImage
 import com.mcd.tv.data.Channel
 import com.mcd.tv.data.LiveFill
 import com.mcd.tv.data.LiveForYou
@@ -59,15 +64,17 @@ import com.mcd.tv.data.Taste
 // profile lit up (a topic it asked for, like poker or stand-up, glows brightest). The panel on top
 // describes the focused show. OK plays the channel; Menu (☰) adds it to Favorites.
 
-private const val SLOT_MS = 30 * 60_000L
-private val ChannelCol = 170.dp
+internal const val SLOT_MS = 30 * 60_000L
+internal val ChannelCol = 176.dp
 private val RowHeight = 54.dp
+/** Keeps a cell's number (negative for shows that ended) above [RowSpot]'s "none". */
+private const val SPOT = 1000
 
 /** One block in a channel's row. [p] null = no guide info (or a gap). */
-private class GuideBlock(val p: Programme?, val start: Long, val end: Long, val match: Double, val playable: Boolean)
+internal class GuideBlock(val p: Programme?, val start: Long, val end: Long, val match: Double, val playable: Boolean)
 
 /** [next]: what follows [p] on that channel (shown when [p] is wrapping up). */
-private class FocusedShow(val ch: Channel, val name: String, val p: Programme?, val match: Double, val next: Programme? = null)
+internal class FocusedShow(val ch: Channel, val name: String, val p: Programme?, val match: Double, val next: Programme? = null)
 
 /** A show starting soon on one of the guide's channels: [pos] is its row in the shown list. */
 private class SoonShow(val pos: Int, val name: String, val p: Programme, val match: Double)
@@ -123,12 +130,12 @@ internal fun MyGuidePane(
         }.sortedWith(compareByDescending<SoonShow> { if (it.match >= 0.5) 1 else 0 }.thenBy { it.p.start }).take(16)
     }
 
-    // Channel numbers: a channel's place in this profile's guide. A filter does not change them.
-    val numbers = remember(items) { items.withIndex().associate { (n, i) -> i to n + 1 } }
     // The channel under the focus, for the muted preview; none while focus is on the buttons or the menu.
     var watching by remember { mutableStateOf<Channel?>(null) }
     val preview = remember { GuideVideo.enabled() }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val at = remember { RowSpot() }
     Column(Modifier.fillMaxSize().padding(end = 24.dp)) {
         GuidePreview(focused, now, if (preview) ({ m -> GuidePreviewVideo(watching, m) }) else null)
         val mine = rows.count { (_, b) -> b.any { it.match >= 0.5 } }
@@ -161,17 +168,19 @@ internal fun MyGuidePane(
                 if (shown.isEmpty()) {
                     StatusText("Nothing for you in the next three hours. Pick \"All my channels\".")
                 } else {
+                    KeepInView(listState, shown.size) { index.channels[shown[it].first].url == lastPlayed }
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().pageKeys(listState, at),
                     ) {
                         items(count = shown.size, key = { pos -> index.channels[shown[pos].first].url }) { pos ->
                             val (i, blocks) = shown[pos]
                             val ch = index.channels[i]
                             val name = index.names[i]
                             GuideRow(
-                                number = numbers[i] ?: (pos + 1),
+                                logo = ch.logo,
                                 name = name,
                                 favorite = ch.url in favSet,
                                 blocks = blocks,
@@ -182,6 +191,7 @@ internal fun MyGuidePane(
                                 onPlay = { onPlay(shownItems, pos) },
                                 onMenu = { onMenu(ch) },
                                 onFocus = { b ->
+                                    at.move(pos, b != null)
                                     if (b != null) {
                                         val next = b.p?.let { cur -> listings[i].orEmpty().firstOrNull { it.start >= cur.end - 60_000L && it.start > cur.start } }
                                         focused = FocusedShow(ch, name, b.p, b.match, next)
@@ -201,7 +211,15 @@ internal fun MyGuidePane(
     }
 }
 
-private fun blocksFor(programmes: List<Programme>, start: Long, end: Long, matcher: Taste.ProgrammeMatcher?): List<GuideBlock> {
+/** A row without a show: why. */
+internal fun noGuideText(): String = when {
+    LiveSession.guide.isNotEmpty() -> "No guide info"
+    LiveSession.guideLoad != LiveSession.GuideLoad.DONE -> "Guide loading…"
+    LiveSession.homeBlocked -> "Guide blocked by AT&T internet security"
+    else -> "Your provider sent no guide"
+}
+
+internal fun blocksFor(programmes: List<Programme>, start: Long, end: Long, matcher: Taste.ProgrammeMatcher?): List<GuideBlock> {
     val list = programmes.filter { it.end > start && it.start < end }
     if (list.isEmpty()) return listOf(GuideBlock(null, start, end, 0.0, playable = true))
     val out = ArrayList<GuideBlock>()
@@ -221,7 +239,7 @@ private fun blocksFor(programmes: List<Programme>, start: Long, end: Long, match
 
 /** "8:00 PM   8:30 PM   9:00 PM ..." over the grid. */
 @Composable
-private fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
+internal fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
     Box(Modifier.fillMaxWidth().height(22.dp)) {
         // The current time: a bright mark here, a faint line down the rows (a bright line cut through the words).
         Box(
@@ -244,8 +262,8 @@ private fun TimeHeader(start: Long, end: Long, perMin: Dp, now: Long) {
 }
 
 @Composable
-private fun GuideRow(
-    number: Int,
+internal fun GuideRow(
+    logo: String?,
     name: String,
     favorite: Boolean,
     blocks: List<GuideBlock>,
@@ -256,16 +274,22 @@ private fun GuideRow(
     onPlay: () -> Unit,
     onMenu: () -> Unit,
     onFocus: (GuideBlock?) -> Unit,
+    reading: Boolean = false,
+    first: FocusRequester? = null,
+    height: Dp = RowHeight,
 ) {
-    Row(Modifier.fillMaxWidth().height(RowHeight), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.width(ChannelCol).fillMaxHeight().padding(end = 4.dp).clip(HudShapeSmall)
                 .background(McdColors.Card).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("$number", style = numberStyle(12.sp, McdColors.Muted, 0.sp), maxLines = 1, modifier = Modifier.width(24.dp))
+            if (logo != null) {
+                AsyncImage(logo, null, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 38.dp, height = 30.dp))
+                Spacer(Modifier.width(8.dp))
+            }
             Text(
-                name, style = numberStyle(15.sp, McdColors.White, 0.3.sp), lineHeight = 16.sp,
+                name, style = labelStyle(12.sp, McdColors.White), lineHeight = 15.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             if (favorite) Text("★", color = McdColors.White, fontSize = 13.sp)
@@ -273,14 +297,32 @@ private fun GuideRow(
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize()) {
                 var restoreUsed = false
-                blocks.forEach { b ->
+                // Cells are counted from what is on now, so when better listings replace a row's shows the focus stays
+                // on what is on now and does not slide to a later show. When the cell in focus is gone altogether (fewer
+                // shows than before), the focus goes to what is on now, not out of the guide.
+                val shown = blocks.count { it.playable }
+                val gone = blocks.count { it.playable && it.end <= now }
+                val spot = remember { RowSpot() }
+                val onNow = remember { FocusRequester() }
+                val home = if (gone < shown) 0 else -gone
+                val lost = spot.row != -1 && spot.row - SPOT !in -gone until shown - gone
+                LaunchedEffect(blocks) { if (lost) runCatching { onNow.requestFocus() } }
+                var nth = -gone
+                blocks.forEachIndexed { i, b ->
                     val w = perMin * ((b.end - b.start) / 60_000f)
-                    if (!b.playable) {
-                        Spacer(Modifier.width(w))
-                    } else {
-                        val takeRestore = restoreFocus != null && !restoreUsed && (b.p == null || (b.start <= now && b.end > now))
-                        if (takeRestore) restoreUsed = true
-                        GuideCell(b, w, now, if (takeRestore) restoreFocus else null, onPlay, onMenu, onFocus)
+                    val cell = if (b.playable) nth++ else null
+                    key(cell ?: "gap$i") {
+                        if (cell == null) {
+                            Spacer(Modifier.width(w))
+                        } else {
+                            val takeRestore = restoreFocus != null && !restoreUsed && (b.p == null || b.end > now)
+                            if (takeRestore) restoreUsed = true
+                            GuideCell(
+                                b, w, now, if (takeRestore) restoreFocus else null, onPlay, onMenu,
+                                onFocus = { spot.move(cell + SPOT, it != null); onFocus(it) },
+                                reading = reading, first = if (cell == -gone) first else null, onNow = if (cell == home) onNow else null,
+                            )
+                        }
                     }
                 }
             }
@@ -299,8 +341,13 @@ private fun GuideCell(
     onPlay: () -> Unit,
     onMenu: () -> Unit,
     onFocus: (GuideBlock?) -> Unit,
+    reading: Boolean,
+    first: FocusRequester?,
+    onNow: FocusRequester?,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    // The show under the focus was replaced by newer listings: the panel on top follows.
+    LaunchedEffect(b.p?.title, b.p?.start) { if (isFocused) onFocus(b) }
     val mine = b.match >= 0.5
     val topic = b.match >= 0.95
     val skip = b.match < 0
@@ -326,6 +373,8 @@ private fun GuideCell(
             .fillMaxHeight()
             .padding(end = 3.dp)
             .then(if (restoreFocus != null) Modifier.focusRequester(restoreFocus) else Modifier)
+            .then(if (first != null) Modifier.focusRequester(first) else Modifier)
+            .then(if (onNow != null) Modifier.focusRequester(onNow) else Modifier)
             .onFocusChanged {
                 val was = isFocused
                 isFocused = it.isFocused
@@ -346,7 +395,7 @@ private fun GuideCell(
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(
-                        (if (mine) "★ " else "") + (b.p?.title ?: "No guide info"),
+                        (if (mine) "★ " else "") + (b.p?.title ?: if (reading) "Loading…" else noGuideText()),
                         color = when {
                             skip -> McdColors.Muted.copy(alpha = 0.6f)
                             topic -> StarGold
@@ -403,16 +452,22 @@ private fun LiveTag() {
  * with what comes next.
  */
 @Composable
-private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifier) -> Unit)? = null) {
+internal fun GuidePreview(
+    f: FocusedShow?,
+    now: Long,
+    video: (@Composable (Modifier) -> Unit)? = null,
+    title: String = "My Guide",
+    about: String = "Your channels and what's on for the next three hours. ★ marks shows that fit your taste.",
+) {
     Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(
         Modifier.weight(1f).fillMaxHeight().clip(HudShapeSmall).background(McdColors.Card)
             .border(1.dp, McdColors.Line.copy(alpha = 0.6f), HudShapeSmall).padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         if (f == null) {
-            Text("My Guide", style = titleStyle(22.sp))
+            Text(title, style = titleStyle(22.sp))
             Text(
-                "Your channels and what's on for the next three hours. ★ marks shows that fit your taste.",
+                about,
                 color = McdColors.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         } else {
@@ -435,7 +490,7 @@ private fun GuidePreview(f: FocusedShow?, now: Long, video: (@Composable (Modifi
                 }
             }
             Text(
-                p?.title ?: "No guide info",
+                p?.title ?: noGuideText(),
                 style = titleStyle(22.sp, if (f.match >= 0.95) StarGold else McdColors.White),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
