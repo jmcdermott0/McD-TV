@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
@@ -137,7 +136,7 @@ internal fun WhatsOnPane(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier
             .fillMaxSize()
-            .focusProperties { enter = { if (firstShown) firstFocus else FocusRequester.Default } }
+            .enterAt { if (firstShown) firstFocus else FocusRequester.Default }
             .focusGroup(),
     ) {
         items(rows, key = { it.id }) { row ->

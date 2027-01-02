@@ -712,7 +712,7 @@ private fun MyTeamsPane(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .focusProperties { enter = { if (firstShown) first else FocusRequester.Default } }
+                .enterAt { if (firstShown) first else FocusRequester.Default }
                 .focusGroup(),
         ) {
             items(count = games.size, key = { games[it].key }) { i ->
@@ -883,7 +883,7 @@ internal fun ChannelGrid(
         // the top, not on whichever row happens to line up with the rail entry.
         modifier = Modifier
             .fillMaxSize()
-            .focusProperties { enter = { if (firstShown && gridState.firstVisibleItemIndex == 0) first else FocusRequester.Default } }
+            .enterAt { if (firstShown && gridState.firstVisibleItemIndex == 0) first else FocusRequester.Default }
             .focusGroup(),
     ) {
         items(count = list.size, key = { pos -> index.channels[list[pos]].url }) { pos ->

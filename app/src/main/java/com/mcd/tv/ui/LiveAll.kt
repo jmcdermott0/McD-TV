@@ -92,6 +92,14 @@ private object DirCache {
     }
 }
 
+/**
+ * Where the remote lands when it moves into a list ([at]). Only for the arrow keys: a direct request, such as Back from
+ * the player asking for the row it left, goes to the row it names and not to [at].
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun Modifier.enterAt(at: () -> FocusRequester): Modifier =
+    focusProperties { enter = { if (it == FocusDirection.Enter) FocusRequester.Default else at() } }
+
 /** What Back does inside a pane before it returns to the rail: true when it did something. */
 internal class PaneBack { var handle: (() -> Boolean)? = null }
 
@@ -172,7 +180,7 @@ internal fun AllChannelsPane(
     }
 
     // Coming in from the rail lands on the open category: pick one with left and right, then go down.
-    Column(Modifier.fillMaxSize().focusProperties { enter = { chipFocus } }.focusGroup()) {
+    Column(Modifier.fillMaxSize().enterAt { chipFocus }.focusGroup()) {
         Row(
             Modifier.fillMaxWidth().onFocusChanged { inChips = it.hasFocus }.horizontalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 8.dp, end = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -180,7 +188,10 @@ internal fun AllChannelsPane(
             categories.forEach { c ->
                 ActionButton(
                     LiveDirectory.labelOf(c), { picked = c; folderId = null },
-                    if (c == category) Modifier.focusRequester(chipFocus) else Modifier, primary = c == category,
+                    (if (c == category) Modifier.focusRequester(chipFocus) else Modifier)
+                        // RIGHT on the last one stays there; it used to jump to the profile picture at the top.
+                        .then(if (c == categories.last()) Modifier.focusProperties { right = FocusRequester.Cancel } else Modifier),
+                    primary = c == category,
                 )
             }
         }
@@ -197,12 +208,12 @@ internal fun AllChannelsPane(
                         val played = all.any { e -> e.feeds.any { index.channels[it].url == lastPlayed } } && runCatching { restoreFocus.requestFocus() }.isSuccess
                         if (!played) runCatching { firstTile.requestFocus() }
                     }
-                    key(folder.id) { page(inner, folder.label, "${countText(all.size)} channels.", firstTile) }
+                    key(folder.id) { page(inner, folder.label, "${countText(all.size)} channel${if (all.size == 1) "" else "s"}.", firstTile) }
                 }
             }
             p == null -> StatusText("Sorting ${countText(index.size)} channels…")
             p.count == 0 -> StatusText("No channels here.")
-            else -> key(category) { page(p, if (category == LiveDirectory.ALL) "All networks" else LiveDirectory.labelOf(category), "${countText(p.rows.size)} networks and what's on for the next three hours.", null) }
+            else -> key(category) { page(p, if (category == LiveDirectory.ALL) "All networks" else LiveDirectory.labelOf(category), "${countText(p.rows.size)} network${if (p.rows.size == 1) "" else "s"} and what's on for the next three hours.", null) }
         }
     }
 }
@@ -250,7 +261,7 @@ internal fun GuideList(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                     // Coming in from the menu or the categories lands on the first channel, not on whichever row is level with it.
                     modifier = Modifier.fillMaxSize().pageKeys(state)
-                        .focusProperties { enter = { if (state.firstVisibleItemIndex == 0) first else FocusRequester.Default } }.focusGroup(),
+                        .enterAt { if (state.firstVisibleItemIndex == 0) first else FocusRequester.Default }.focusGroup(),
                 ) {
                     items(count = lines.size, key = { lines[it].key }) { n ->
                         val line = lines[n]

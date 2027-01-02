@@ -475,13 +475,25 @@ adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 2
 shot live-c-row
 describe live-c-row
 grep -q 'In the player: 4 other feeds' qa-out/ui-live-c-row.xml && pass "Live TV: AMC is one row with its other feeds behind it" || fail "Live TV: AMC is one row with its other feeds behind it"
-adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 6
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 2
 describe live-c-play
 grep -q 'feed 1 of 5' qa-out/ui-live-c-play.xml && pass "Live TV: a row plays its network, feed 1 of 5" || fail "Live TV: a row plays its network, feed 1 of 5"
 adb shell input keyevent KEYCODE_BACK; sleep 5
 describe live-c-back
 grep -q 'In the player: 4 other feeds' qa-out/ui-live-c-back.xml && pass "Live TV: Back from the player returns to the row" || fail "Live TV: Back from the player returns to the row"
-# Back goes up to the categories; RIGHT picks the next one with OK.
+# Fast Forward moves a page down the guide; Back from the player returns there too, not to the top.
+adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
+adb shell input keyevent KEYCODE_MEDIA_FAST_FORWARD; sleep 2
+describe live-c-page
+shot live-c-page
+DEEP=$(python3 .github/qa/focused.py qa-out/ui-live-c-page.xml | sed 's/ *@.*//')
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
+adb shell input keyevent KEYCODE_BACK; sleep 5
+describe live-c-page-back
+BACKTO=$(python3 .github/qa/focused.py qa-out/ui-live-c-page-back.xml | sed 's/ *@.*//')
+echo "      a page down: $DEEP / after the player: $BACKTO" | tee -a "$R"
+! grep -q 'text="AMC"' qa-out/ui-live-c-page.xml && [ -n "$DEEP" ] && [ "$DEEP" = "$BACKTO" ] && pass "Live TV: Fast Forward pages down, and Back from the player keeps the place" || fail "Live TV: Fast Forward pages down, and Back from the player keeps the place"
+# Back goes up to the categories (All); RIGHT twice is Sports.
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
 adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
@@ -489,20 +501,21 @@ adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 4
 shot live-c-sports
 describe live-c-sports
 grep -q 'text="ESPN"' qa-out/ui-live-c-sports.xml && ! grep -q 'text="AMC"' qa-out/ui-live-c-sports.xml && pass "Live TV: a category shows only its networks" || fail "Live TV: a category shows only its networks"
-# More is the last category: folders for events, free, 24/7 and other countries. OK opens one, BACK closes it.
-for i in 1 2 3 4 5 6 7 8 9; do adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1; done
+# More is the last category (extra RIGHTs stay on it): folders for 24/7 channels and other countries. OK opens one,
+# BACK closes it.
+for i in 1 2 3 4 5; do adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1; done
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
 shot live-c-more
 describe live-c-more
-grep -q 'Events and pay-per-view' qa-out/ui-live-c-more.xml && pass "Live TV: More holds events and the other folders" || fail "Live TV: More holds events and the other folders"
+grep -q 'text="Other countries"' qa-out/ui-live-c-more.xml && grep -q 'text="24/7 channels"' qa-out/ui-live-c-more.xml && pass "Live TV: More holds the 24/7 and foreign folders" || fail "Live TV: More holds the 24/7 and foreign folders"
 adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 3
 shot live-c-folder
 describe live-c-folder
-! grep -q 'Events and pay-per-view' qa-out/ui-live-c-folder.xml && pass "Live TV: OK opens a folder" || fail "Live TV: OK opens a folder"
+grep -qE 'Gunsmoke|Channel Two' qa-out/ui-live-c-folder.xml && pass "Live TV: OK opens a folder" || fail "Live TV: OK opens a folder"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 describe live-c-folder-back
-grep -q 'Events and pay-per-view' qa-out/ui-live-c-folder-back.xml && pass "Live TV: Back closes the folder" || fail "Live TV: Back closes the folder"
+grep -q 'text="Other countries"' qa-out/ui-live-c-folder-back.xml && ! grep -qE 'Gunsmoke|Channel Two' qa-out/ui-live-c-folder-back.xml && pass "Live TV: Back closes the folder" || fail "Live TV: Back closes the folder"
 
 # (d) Sports: the leagues' weeks, second in the rail. No WNBA or soccer chips by default.
 adb shell am start -S -n com.mcd.tv/.MainActivity --es screen live >/dev/null
