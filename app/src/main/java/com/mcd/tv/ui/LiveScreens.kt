@@ -352,7 +352,13 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
     // the open league's chip, else on the selected rail entry.
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        val restored = lastPlayed != null && runCatching { restoreFocus.requestFocus() }.isSuccess
+        var restored = lastPlayed != null && runCatching { restoreFocus.requestFocus() }.isSuccess
+        // My Guide and the other guides sort their rows first: the row that played can be a few frames late.
+        var tries = if (lastPlayed == null || sel == KEY_HOME || sel == KEY_GAMES) 0 else 40
+        while (!restored && tries-- > 0) {
+            withFrameNanos { }
+            restored = runCatching { restoreFocus.requestFocus() }.isSuccess
+        }
         val onHome = !restored && sel == KEY_HOME && runCatching { homeFocus.requestFocus() }.isSuccess
         val onLeague = !restored && !onHome && sel == KEY_GAMES && runCatching { leagueFocus.requestFocus() }.isSuccess
         if (!restored && !onHome && !onLeague) runCatching { requesterFor(sel).requestFocus() }
