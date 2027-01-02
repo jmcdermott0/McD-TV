@@ -1,6 +1,6 @@
 // Live TV default view in a real browser: the stand-in playlist (tools/livehome/fixture) served as an Xtream
 // account by srv.py (username lh), the page clock set to a guide snapshot, ESPN mocked or empty.
-// Checks the rows, the pinned Philadelphia games, the feed list in the player, All Channels A-Z (closed by
+// Checks the rows, the pinned Philadelphia games, the feed list in the player, All Channels (closed by
 // default) and search, then saves screenshots to tools/livehome/qa/ (SHOTS=0 skips them).
 // Run: python3 tools/webtest/srv.py & node tools/webtest/livehome-qa.mjs
 import { chromium } from 'playwright';
@@ -75,7 +75,7 @@ const ORDER = 'myteams,games,docs,military,tech,comedy,prime';
   const lg = r.rows.find((x) => x.id === 'games');
   if (lg.tiles.some((t) => /WNBA|MLS|Soccer|Arsenal|Inter Miami|Alabama/i.test(t))) fails.push('A: Live Games lists an excluded game: ' + lg.tiles.join(' | '));
   if (lg.tiles.filter((t) => /^LIVE/i.test(t)).length !== 4) fails.push('A: expected 4 live games, got ' + lg.tiles.join(' | '));
-  if (!r.az || r.az.open) fails.push('A: All Channels A-Z should be closed by default ' + JSON.stringify(r.az));
+  if (!r.az || r.az.open) fails.push('A: All Channels should be closed by default ' + JSON.stringify(r.az));
   // The Eagles tile plays Philadelphia's FOX station and lists the other feeds.
   // Read at the tap: the stand-in has no streams, so a moment later the player moves on to the next feed.
   const feeds = await r.p.evaluate(() => { document.querySelector('.lh-row[data-row="myteams"] .lh-tile').click(); return [...document.querySelectorAll('#lvFeed option')].map((x) => x.textContent + (x.selected ? ' (playing)' : '')); });
@@ -83,7 +83,7 @@ const ORDER = 'myteams,games,docs,military,tech,comedy,prime';
   if (!/WTXF Philadelphia.*\(playing\)/.test(feeds[0] || '')) fails.push('A: the Eagles tile did not open the Philadelphia station first: ' + feeds.join(' | '));
   if (SHOTS) await r.p.screenshot({ path: new URL('web-a-eagles-player-390.png', OUT).pathname });
   await r.p.click('#lvBack');
-  // All Channels A-Z opens on tap, lists networks, and search finds a channel deep in a folder.
+  // All Channels opens on tap, lists networks, and search finds a channel deep in a folder.
   await r.p.click('#lvAZ summary'); await r.p.waitForTimeout(800);
   const azRows = await r.p.$$eval('#lvAZ .lh-net', (x) => x.length);
   const chips = await r.p.$$eval('#lvAZ .chip', (x) => x.map((c) => c.innerText.replace(/\s+/g, ' ')));

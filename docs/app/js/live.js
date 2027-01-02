@@ -176,7 +176,7 @@ const LO = (() => {
 // Live TV's default view, "what's on for J": one tile per network (every HD, SD, 4K, East, West, backup, mirror
 // and local-affiliate feed sits behind its network and is picked at play time), and rows built from the guide:
 // My Teams, Live Games (NFL, college football, MLB, NHL, NBA only), History & Docs, Military, Cyber/AI/Tech and
-// Primetime Entertainment (curated networks). Everything else waits behind "All Channels A-Z". Classification
+// Primetime Entertainment (curated networks). Everything else waits behind "All Channels". Classification
 // comes from who the channel is (the network catalog below) and what the guide says is on, not from the
 // provider's group names.
 const LH = (() => {
@@ -893,7 +893,7 @@ fanduel|FanDuel TV|sports||FANDUEL
     ];
     return { rows };
   }
-  /** A-Z kinds for the chips in All Channels. */
+  /** Kinds for the chips in All Channels. */
   const KINDS = [["all", "All"], ["sports", "Sports"], ["news", "News"], ["ent", "Entertainment"], ["docs", "Docs"], ["movies", "Movies"], ["local", "Local"],
     ["kids", "Kids"], ["music", "Music"], ["events", "Events"], ["247", "24/7"], ["free", "Free channels"], ["intl", "International"], ["other", "Other"]];
   return { CATALOG, netKey, identify, groups, gameOf, topics, gameKey, home, isMine, whenCT, timeCT, KINDS, feedScore, cmpLabel };
@@ -1242,7 +1242,7 @@ const LV = (() => {
     }
     if (!viaRelay && list.every((c) => mixedBlocked(c.url))) throw new Error(LIVE_NO);
     st = { status: "ok", list, msg: "", key: url, ext: viaRelay, ua: ua || "", xt, epgGet: viaRelay ? getViaRelay : getText, at: Date.now() };
-    // One entry per network (LH): the default view's tiles and All Channels A-Z.
+    // One entry per network (LH): the default view's tiles and All Channels.
     st.chs = list.map((c) => ({ name: c.raw, group: c.group, url: c.url }));
     st.idx = LH.groups(st.chs, (i) => LO.country(list[i].group, list[i].raw), (i) => LO.sectionTV(list[i].group, list[i].raw));
     st.gix = new Map(st.idx.list.map((g) => [g.id, g]));
@@ -1983,7 +1983,7 @@ const LV = (() => {
   }
   // ---------- What's on: the default view (LH, the same rows as the TV) ----------
   // My Teams, Live Games, History & Docs, Military, Cyber/AI/Tech and Primetime Entertainment, one tile per network
-  // or game; then All Channels A-Z, closed until tapped. A tile plays its first feed; the player lists the others.
+  // or game; then All Channels, closed until tapped. A tile plays its first feed; the player lists the others.
   const HOME_LEAGUES = new Set(["NFL", "NCAAF", "NBA", "MLB", "NHL"]);
   // Until the TV sends this profile's teams (web_init fav_teams): Dad (p1) follows Philadelphia, like the TV.
   const TEAM_DEFAULTS = { p1: ["NFL:Eagles", "MLB:Phillies", "NHL:Flyers", "NBA:76ers"] };
@@ -2040,14 +2040,23 @@ const LV = (() => {
     return `<div class="lh-net">${row(g.feeds[0], f, g.label, g.family ? "" : g.id)}${more ? `<button class="lh-more" type="button" data-act="lvfeeds" data-g="${esc(g.id)}">${more}</button>` : ""}
       ${open ? `<div class="lv-list lh-sub">${g.feeds.slice(0, 300).map((j) => row(j, f, "", g.family ? "" : g.id)).join("")}</div>` : ""}</div>`;
   }
+  const MORE_KINDS = ["events", "free", "247", "intl", "other"];
   function azHtml() {
     const L = st.idx.list, k = view.kind || "all", counts = {};
     for (const g of L) counts[g.kind] = (counts[g.kind] || 0) + 1;
-    const items = k === "all" ? L : L.filter((g) => g.kind === k);
+    // All = the networks. Folders stay in their own category; events, free, 24/7 and other countries sit behind More.
+    const nets = L.filter((g) => !g.family && !MORE_KINDS.includes(g.kind));
+    const inMore = MORE_KINDS.includes(k), all = k === "all" && nets.length ? nets : L;
+    const items = k === "all" ? all : L.filter((g) => g.kind === k);
+    const chip = (id, label, n, on) => `<button class="chip${on ? " on" : ""}" type="button" data-act="lvkind" data-kind="${id}"><span>${esc(label)}</span>${n ? ` <span>${n.toLocaleString()}</span>` : ""}</button>`;
+    const has = LH.KINDS.filter(([id]) => counts[id]), rest = has.filter(([id]) => MORE_KINDS.includes(id));
+    const top = chip("all", "All", all.length, k === "all") + has.filter(([id]) => !MORE_KINDS.includes(id)).map(([id, label]) => chip(id, label, counts[id], id === k)).join("")
+      + (rest.length ? chip(rest[0][0], "More", 0, inMore) : "");
+    const sub = inMore ? `<div class="chips">${rest.map(([id, label]) => chip(id, label, counts[id], id === k)).join("")}</div>` : "";
     const end = Math.min(items.length, view.azShown || PAGE);
     view.azShown = end;
-    return `<details class="lh-az" id="lvAZ"${view.azOpen ? " open" : ""}><summary><b>All Channels A&#8211;Z</b><span class="muted">${L.length.toLocaleString()} networks &#183; ${st.list.length.toLocaleString()} channels</span></summary>
-      ${view.azOpen ? `<div class="chips">${LH.KINDS.filter(([id]) => id === "all" || counts[id]).map(([id, label]) => `<button class="chip${id === k ? " on" : ""}" type="button" data-act="lvkind" data-kind="${id}"><span>${esc(label)}</span> <span>${(id === "all" ? L.length : counts[id]).toLocaleString()}</span></button>`).join("")}</div>
+    return `<details class="lh-az" id="lvAZ"${view.azOpen ? " open" : ""}><summary><b>All Channels</b><span class="muted">${nets.length.toLocaleString()} networks &#183; ${st.list.length.toLocaleString()} channels</span></summary>
+      ${view.azOpen ? `<div class="chips">${top}</div>${sub}
       <div class="lv-list">${items.slice(0, end).map(azRow).join("")}</div>${end < items.length ? `<div class="more"><button class="btn" type="button" data-act="lvazmore">Show more</button></div>` : ""}` : ""}</details>`;
   }
   function drawHome(keepScroll) {

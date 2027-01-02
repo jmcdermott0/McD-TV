@@ -46,7 +46,7 @@ for (const w of [390,1280]) {
   await p.goto(B+'#/live'); await p.reload(); await p.waitForTimeout(3500);
   const chips=await p.$$eval('#lvChips .chip',r=>r.map(x=>x.dataset.sec+':'+x.innerText.replace(/\s+/g,' ')));
   log(w,'chips',chips.join(' | '));
-  // The default view: six rows, then All Channels A-Z (closed). The old section chips are gone.
+  // The default view: six rows, then All Channels (closed). The old section chips are gone.
   const lhRows=await p.$$eval('.lh-row',r=>r.map(x=>x.dataset.row).join(','));
   log(w,'live rows',lhRows,'A-Z closed',await p.$eval('#lvAZ',d=>!d.open).catch(()=>'missing'));
   if(lhRows!=='myteams,games,docs,military,tech,comedy,prime') fails.push(`${w} live rows: "${lhRows}"`);
@@ -64,7 +64,7 @@ for (const w of [390,1280]) {
     const h=await hsc(p); if(w===390&&h.sw>h.iw) fails.push(`${w} games overflow ${h.sw} ${h.wide}`);
   }
   for (const L of ['WNBA','MLS','EPL']) if(await p.$(`#lvChips .chip[data-sec="game:${L}"]`)) fails.push(`${w} ${L} schedule chip shown`);
-  // Favorites star toggle, on a channel in All Channels A-Z
+  // Favorites star toggle, on a channel in All Channels
   await p.click('#lvChips .chip[data-sec=""]'); await p.waitForTimeout(300);
   await p.click('#lvAZ summary'); await p.waitForTimeout(500);
   const fv=()=>p.evaluate(()=>{try{return JSON.parse(localStorage.mcdtv_web_plists).p1.live_favorites.length}catch{return 0}});
