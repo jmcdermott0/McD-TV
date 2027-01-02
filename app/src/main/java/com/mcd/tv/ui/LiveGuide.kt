@@ -67,6 +67,8 @@ import com.mcd.tv.data.Taste
 internal const val SLOT_MS = 30 * 60_000L
 internal val ChannelCol = 176.dp
 private val RowHeight = 54.dp
+/** Keeps a cell's number (negative for shows that ended) above [RowSpot]'s "none". */
+private const val SPOT = 1000
 
 /** One block in a channel's row. [p] null = no guide info (or a gap). */
 internal class GuideBlock(val p: Programme?, val start: Long, val end: Long, val match: Double, val playable: Boolean)
@@ -296,19 +298,30 @@ internal fun GuideRow(
             Row(Modifier.fillMaxSize()) {
                 var restoreUsed = false
                 // Cells are counted from what is on now, so when better listings replace a row's shows the focus stays
-                // on what is on now and does not slide to a later show.
+                // on what is on now and does not slide to a later show. When the cell in focus is gone altogether (fewer
+                // shows than before), the focus goes to what is on now, not out of the guide.
+                val shown = blocks.count { it.playable }
                 val gone = blocks.count { it.playable && it.end <= now }
+                val spot = remember { RowSpot() }
+                val onNow = remember { FocusRequester() }
+                val home = if (gone < shown) 0 else -gone
+                val lost = spot.row != -1 && spot.row - SPOT !in -gone until shown - gone
+                LaunchedEffect(blocks) { if (lost) runCatching { onNow.requestFocus() } }
                 var nth = -gone
-                blocks.forEach { b ->
+                blocks.forEachIndexed { i, b ->
                     val w = perMin * ((b.end - b.start) / 60_000f)
-                    if (!b.playable) {
-                        Spacer(Modifier.width(w))
-                    } else {
-                        val takeRestore = restoreFocus != null && !restoreUsed && (b.p == null || b.end > now)
-                        if (takeRestore) restoreUsed = true
-                        val firstCell = nth == -gone
-                        key(nth++) {
-                            GuideCell(b, w, now, if (takeRestore) restoreFocus else null, onPlay, onMenu, onFocus, reading, if (firstCell) first else null)
+                    val cell = if (b.playable) nth++ else null
+                    key(cell ?: "gap$i") {
+                        if (cell == null) {
+                            Spacer(Modifier.width(w))
+                        } else {
+                            val takeRestore = restoreFocus != null && !restoreUsed && (b.p == null || b.end > now)
+                            if (takeRestore) restoreUsed = true
+                            GuideCell(
+                                b, w, now, if (takeRestore) restoreFocus else null, onPlay, onMenu,
+                                onFocus = { spot.move(cell + SPOT, it != null); onFocus(it) },
+                                reading = reading, first = if (cell == -gone) first else null, onNow = if (cell == home) onNow else null,
+                            )
                         }
                     }
                 }
@@ -330,6 +343,7 @@ private fun GuideCell(
     onFocus: (GuideBlock?) -> Unit,
     reading: Boolean,
     first: FocusRequester?,
+    onNow: FocusRequester?,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     // The show under the focus was replaced by newer listings: the panel on top follows.
@@ -360,6 +374,7 @@ private fun GuideCell(
             .padding(end = 3.dp)
             .then(if (restoreFocus != null) Modifier.focusRequester(restoreFocus) else Modifier)
             .then(if (first != null) Modifier.focusRequester(first) else Modifier)
+            .then(if (onNow != null) Modifier.focusRequester(onNow) else Modifier)
             .onFocusChanged {
                 val was = isFocused
                 isFocused = it.isFocused
