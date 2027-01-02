@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +33,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -138,8 +141,6 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
     val trueCrimeRow by rememberLoad(Prefs.activeProfile) {
         if (kids || !com.mcd.tv.data.TrueCrimeHub.showFor()) null else com.mcd.tv.data.TrueCrimeHub.homeRow()
     }
-    // Holiday Movies (Holiday mode, Nov 1 to Jan 6): the first 20 titles of Browse > Holiday Movies. Every profile, Kids too.
-    val holidayRow by rememberLoad(Prefs.activeProfile) { com.mcd.tv.data.HolidayHub.homeRow() }
     LaunchedEffect(Unit) {
         if (continueWatching.isNotEmpty() && !restoring) { withFrameNanos { }; runCatching { firstFocus.requestFocus() } }
     }
@@ -166,10 +167,9 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
             else -> null
         }
     }
-    // Home stays at 8 rows or fewer: when Continue Watching and the live row both show, or Because You Watched, My List or
-    // Holiday Movies shows, Top Rated gives up its place.
-    val dropTopRated = (liveRow != null && continueWatching.isNotEmpty()) || (because as? Load.Ok)?.value != null || myList.isNotEmpty() ||
-        (holidayRow as? Load.Ok)?.value != null
+    // Home stays at 8 rows or fewer: when Continue Watching and the live row both show, or Because You Watched, or My List
+    // shows, Top Rated gives up its place.
+    val dropTopRated = (liveRow != null && continueWatching.isNotEmpty()) || (because as? Load.Ok)?.value != null || myList.isNotEmpty()
     // Game banner: a favorite team's game that is live or starts within half an hour, with its channel
     // (com.mcd.tv.data.HomeBanner). One schedule request per league in season with a favorite team; the schedules
     // are cached (a minute while a game is on, else ten), and the playlist is read only when there is a game.
@@ -254,7 +254,7 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().hudBackground(),
+        modifier = Modifier.fillMaxSize().pageBackground(),
         contentPadding = PaddingValues(bottom = 48.dp),
     ) {
         item(key = "top") {
@@ -286,15 +286,6 @@ private fun HomeContent(nav: Nav, kids: Boolean) {
         item(key = "suggested") {
             val sg = suggestions
             if (sg is Load.Ok && sg.value.isNotEmpty()) TitleRail("Picked for ${Prefs.activeProfileName}", sg.value.visible().filterNot { "${it.type}-${it.id}" in listed }, null, openTitle, focus, "suggested")
-        }
-        // Holiday Movies sits after Picked for <name>, so the first screen of Home is the same as without Holiday mode.
-        item(key = com.mcd.tv.data.Holiday.ID) {
-            val hd = (holidayRow as? Load.Ok)?.value
-            if (hd != null) TitleRail(
-                hd.first, hd.second.visible(),
-                { nav.push(Screen.BrowseGrid(com.mcd.tv.data.Holiday.ID, "", com.mcd.tv.data.Holiday.LABEL)) },
-                openTitle, focus, com.mcd.tv.data.Holiday.ID,
-            )
         }
         item(key = "because") {
             val b = (because as? Load.Ok)?.value
@@ -410,18 +401,15 @@ private fun Hero(items: List<Title>, nav: Nav, playFocus: FocusRequester, takeFo
             contentDescription = t.name,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
-            colorFilter = HudDuotone,
             modifier = Modifier.fillMaxSize(),
         )
-        // Duotone: darken, then a faint cyan wash and scanlines over the backdrop.
-        Box(Modifier.fillMaxSize().background(McdColors.Ink.copy(alpha = 0.25f)).background(McdColors.Accent.copy(alpha = 0.15f)).hudScanlines())
         // Left: solid page color fading to clear, so the text always reads.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
-                    0f to McdColors.Navy,
-                    0.30f to McdColors.Navy.copy(alpha = 0.85f),
-                    0.60f to McdColors.Navy.copy(alpha = 0.25f),
+                    0f to McdColors.Navy.copy(alpha = 0.95f),
+                    0.30f to McdColors.Navy.copy(alpha = 0.78f),
+                    0.62f to McdColors.Navy.copy(alpha = 0.12f),
                     1f to Color.Transparent,
                 ),
             ),
@@ -439,41 +427,29 @@ private fun Hero(items: List<Title>, nav: Nav, playFocus: FocusRequester, takeFo
             ),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(start = 48.dp, bottom = 22.dp).width(580.dp)) {
-            Text(
-                if (t.type == "tv") "▸ FEATURED SERIES" else "▸ FEATURED MOVIE",
-                style = hudLabelStyle(10.sp, McdColors.Accent),
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    t.name.uppercase(),
-                    style = broadcastStyle(34.sp).copy(lineHeight = 34.sp),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (t.rating > 0) {
-                    Spacer(Modifier.width(14.dp))
-                    HudGauge((t.rating / 10.0).toFloat(), "%.1f".format(t.rating), "TMDB")
-                }
-            }
+            Text(t.name, style = titleStyle(38.sp).copy(lineHeight = 37.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
             Text(
-                listOfNotNull(t.year.ifBlank { null }, if (t.type == "tv") "Series" else "Movie").joinToString("  ▪  ").uppercase(),
-                color = McdColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+                listOfNotNull(
+                    t.year.ifBlank { null },
+                    if (t.type == "tv") "Series" else "Movie",
+                    if (t.rating > 0) "%.1f TMDB".format(t.rating) else null,
+                ).joinToString("  ·  "),
+                color = McdColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Medium,
             )
             Spacer(Modifier.height(6.dp))
             Text(t.overview, color = McdColors.White.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionButton("▶  Play", { nav.push(Screen.Detail(t.type, t.id)) }, Modifier.focusRequester(playFocus), primary = true)
-                ActionButton("More Info", { nav.push(Screen.Detail(t.type, t.id)) })
+                ActionButton("More info", { nav.push(Screen.Detail(t.type, t.id)) })
             }
         }
         Row(Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 30.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items.indices.forEach { i ->
                 Box(
-                    Modifier.width(if (i == index) 22.dp else 8.dp).height(3.dp)
-                        .background(if (i == index) McdColors.Accent else McdColors.Line),
+                    Modifier.size(6.dp).clip(CircleShape)
+                        .background(if (i == index) McdColors.Accent else Color(0xFF5A5A5F)),
                 )
             }
         }

@@ -161,8 +161,8 @@ fun SourcesScreen(nav: Nav, meta: PlayMeta, imdbId: String, autoPlay: Boolean) {
         }
     }
 
-    Column(Modifier.fillMaxSize().hudBackground().padding(horizontal = 48.dp, vertical = 27.dp)) {
-        Text("SELECT SOURCE", style = broadcastStyle(30.sp))
+    Column(Modifier.fillMaxSize().pageBackground().padding(horizontal = 48.dp, vertical = 27.dp)) {
+        Text("Select source", style = titleStyle(30.sp))
         Text(meta.label, color = McdColors.Muted, fontSize = 16.sp)
         if (Prefs.slowConnection) Text("Slow connection mode: smaller files listed first", color = McdColors.Muted, fontSize = 13.sp)
         if (pick.note.isNotBlank()) Text(pick.note, color = McdColors.Amber, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
@@ -228,12 +228,12 @@ private fun Badge(text: String, color: Color) {
     )
 }
 
-/** Tier colors from the design board: S amber, A violet, B blue, C grey. The letter is dark on all four. */
+/** The better the source, the brighter its letter: S white down to C gray. The letter is dark on all four. */
 private fun tierColor(t: SourceTier): Color = when (t) {
-    SourceTier.S -> Color(0xFFFFB020)
-    SourceTier.A -> Color(0xFFB98CFF)
-    SourceTier.B -> Color(0xFF3FA9FF)
-    SourceTier.C -> Color(0xFF8B95A5)
+    SourceTier.S -> McdColors.Accent
+    SourceTier.A -> Color(0xFFC4C4C9)
+    SourceTier.B -> Color(0xFF96969C)
+    SourceTier.C -> Color(0xFF77777D)
 }
 
 /** The quality letter (S, A, B, C) in its color. */
@@ -241,7 +241,7 @@ private fun tierColor(t: SourceTier): Color = when (t) {
 private fun TierBadge(t: SourceTier, small: Boolean = false) {
     Text(
         t.letter,
-        style = hudDisplayStyle(if (small) 11.sp else 15.sp, Color(0xFF050607), 0.sp),
+        style = numberStyle(if (small) 11.sp else 15.sp, McdColors.Ink, 0.sp),
         modifier = Modifier.background(tierColor(t), HudShapeTiny).padding(horizontal = if (small) 5.dp else 8.dp, vertical = if (small) 0.dp else 1.dp),
     )
 }
@@ -286,10 +286,10 @@ internal fun SourceRow(r: RankedStream, onClick: () -> Unit, modifier: Modifier 
             TierBadge(SourceTier.of(info))
             // Stopped far short of the title on a device in this house (BadSources).
             if (incomplete) Badge("Incomplete", McdColors.Accent)
-            if (info.resolution.isNotBlank()) Badge(info.resolution, if (info.resolution == "4K" || info.resolution == "1080p") McdColors.RedDark else McdColors.Raised)
+            if (info.resolution.isNotBlank()) Badge(info.resolution, if (info.resolution == "4K" || info.resolution == "1080p") McdColors.Deep else McdColors.Raised)
             info.hdr.forEach { Badge(it, McdColors.Raised) }
             if (info.audio.isNotBlank()) Badge(info.audio, McdColors.Raised)
-            if (XtreamVod.isIptv(r.source)) Badge(r.source.name, McdColors.RedDark)
+            if (XtreamVod.isIptv(r.source)) Badge(r.source.name, McdColors.Deep)
             if (info.source.isNotBlank()) Text(info.source, color = McdColors.Muted, fontSize = 12.sp, maxLines = 1)
             if (info.sizeLabel.isNotBlank()) Text(info.sizeLabel, color = McdColors.White, fontSize = 13.sp, maxLines = 1)
             when {

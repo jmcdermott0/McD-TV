@@ -40,7 +40,7 @@ private fun HistoryContent(nav: Nav, profile: String) {
         LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 48.dp)) {
             item(key = "head") {
                 Column(Modifier.padding(horizontal = 48.dp)) {
-                    Text("HISTORY", style = broadcastStyle(26.sp))
+                    Text("History", style = titleStyle(26.sp))
                     Text(
                         "Documentaries, history series and films, Ken Burns, and every era from the founding to the frontier.",
                         color = McdColors.Muted, fontSize = 14.sp,

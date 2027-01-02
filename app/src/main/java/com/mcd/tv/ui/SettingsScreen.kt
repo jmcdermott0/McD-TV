@@ -187,7 +187,7 @@ fun SettingsScreen(nav: Nav) {
                     },
                 verticalArrangement = Arrangement.spacedBy(Space.XS),
             ) {
-                Text("SETTINGS", style = hudLabelStyle(12.sp, McdColors.Muted), modifier = Modifier.padding(start = Space.M + 3.dp, bottom = Space.S))
+                Text("Settings", style = labelStyle(12.sp, McdColors.Muted), modifier = Modifier.padding(start = Space.M + 3.dp, bottom = Space.S))
                 SettingsCategory.entries.forEach { c ->
                     RailItem(
                         label = c.title,
@@ -216,7 +216,7 @@ fun SettingsScreen(nav: Nav) {
                         .padding(bottom = Space.XXL),
                     verticalArrangement = Arrangement.spacedBy(Space.XS),
                 ) {
-                    Text(cat.title.uppercase(), style = broadcastStyle(SettingsType.Title), modifier = Modifier.padding(start = Space.L, bottom = Space.S))
+                    Text(cat.title, style = titleStyle(SettingsType.Title), modifier = Modifier.padding(start = Space.L, bottom = Space.S))
                     when (cat) {
                         SettingsCategory.Updates -> UpdatesCategory(ctx)
                         SettingsCategory.ThisTv -> ThisTvCategory(ctx)
@@ -286,7 +286,7 @@ private fun UpdatesCategory(ctx: SettingsCtx) {
         }
         Spacer(Modifier.width(Space.M))
         Column {
-            Text(v.headline, style = broadcastStyle(20.sp, if (v.ready) McdColors.Amber else McdColors.White))
+            Text(v.headline, style = titleStyle(20.sp, if (v.ready) McdColors.Amber else McdColors.White))
             Text(v.detail, color = McdColors.Muted, fontSize = SettingsType.Value)
         }
     }
@@ -333,16 +333,8 @@ private fun ThisTvCategory(ctx: SettingsCtx) {
         }
     }
     SettingsSection("Start-up")
-    ToggleRow(ctx.row(), "Intro on launch", "Play the Jarvis intro when the app opens.", Prefs.playIntro) { Prefs.playIntro = it }
-    SettingsRow("Replay intro", { ctx.nav.push(Screen.Intro) }, ctx.row().modifier, value = "Watch the intro now.")
-    // Holiday mode (Holiday.kt): this TV only. Outside November 1 to January 6 it changes nothing.
-    val inSeason = com.mcd.tv.data.Holiday.inSeason(com.mcd.tv.data.HolidayHub.today())
-    ToggleRow(
-        ctx.row(), "Holiday mode",
-        if (inSeason) "Holiday intro, Santa hats and Holiday Movies. Turns off by itself after January 6."
-        else "On from November 1 to January 6. Off the rest of the year.",
-        Prefs.holidayMode,
-    ) { Prefs.holidayMode = it }
+    ToggleRow(ctx.row(), "Intro on launch", "Show the Jarvis logo for two seconds when the app opens.", Prefs.playIntro) { Prefs.playIntro = it }
+    SettingsRow("Replay intro", { ctx.nav.push(Screen.Intro) }, ctx.row().modifier, value = "Show it now.")
     // Jarvis voice (data/Voice.kt): spoken lines, every one also shown on screen. Silent with no key.
     // The key is replace-only: the dialog starts empty, and an empty Done keeps the saved key.
     SettingsSection("Jarvis voice")
@@ -485,7 +477,7 @@ private fun SourcesCategory(ctx: SettingsCtx) {
 
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.L, vertical = Space.S), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.S)) {
-            Text("Set up from your phone", style = broadcastStyle(18.sp))
+            Text("Set up from your phone", style = titleStyle(18.sp))
             Text(
                 "Scan the code with your phone's camera. Add addons, playlists, websites and keys there, then tap Save.",
                 color = McdColors.Muted, fontSize = SettingsType.Value,
@@ -741,12 +733,12 @@ fun PhoneSetupScreen(nav: Nav) {
         onDispose { hold.release() }
     }
     Row(
-        Modifier.fillMaxSize().hudBackground().padding(48.dp),
+        Modifier.fillMaxSize().pageBackground().padding(48.dp),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             McdLogo()
-            Text("JARVIS CONTROL", style = broadcastStyle(36.sp))
+            Text("Jarvis Control", style = titleStyle(36.sp))
             Text("1.  Point your phone's camera at the code and tap the link.", fontSize = 20.sp, color = McdColors.White)
             Text("2.  Add addons, websites and keys, then tap Save.", fontSize = 20.sp, color = McdColors.White)
             Text(
@@ -769,7 +761,7 @@ fun PhoneSetupScreen(nav: Nav) {
         HudPanel(padding = 16.dp) {
             QrCode(link, 280.dp)
             Text(
-                "SCAN TO OPEN JARVIS CONTROL", style = hudLabelStyle(9.sp, McdColors.Accent),
+                "Scan to open Jarvis Control", style = labelStyle(9.sp, McdColors.Accent),
                 modifier = Modifier.padding(top = 2.dp).align(androidx.compose.ui.Alignment.CenterHorizontally),
             )
         }
@@ -784,17 +776,17 @@ fun PhoneSetupScreen(nav: Nav) {
 fun WallPhotosScreen(nav: Nav) {
     val link = Wall.uploadPage()
     Row(
-        Modifier.fillMaxSize().hudBackground().padding(48.dp),
+        Modifier.fillMaxSize().pageBackground().padding(48.dp),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             McdLogo()
-            Text("WALL PHOTOS", style = broadcastStyle(36.sp))
+            Text("Wall photos", style = titleStyle(36.sp))
             Text("1.  Point your phone's camera at the code and tap the link.", fontSize = 20.sp, color = McdColors.White)
             Text("2.  Tap Add photos and pick from your phone. The code signs you in.", fontSize = 20.sp, color = McdColors.White)
             Text("3.  To remove a photo from the Wall, tap it on that page.", fontSize = 20.sp, color = McdColors.White)
             Text(
-                "Changes show on the Wall on their own. Press BACK to return to Settings.",
+                "Changes show on the Wall on their own. Press Back to return to Settings.",
                 fontSize = 16.sp, color = McdColors.Muted,
             )
             Text(link.substringBefore('#'), fontSize = 16.sp, color = McdColors.White)
@@ -802,7 +794,7 @@ fun WallPhotosScreen(nav: Nav) {
         HudPanel(padding = 16.dp) {
             QrCode(link, 280.dp)
             Text(
-                "SCAN TO ADD OR REMOVE WALL PHOTOS", style = hudLabelStyle(9.sp, McdColors.Accent),
+                "Scan to add or remove wall photos", style = labelStyle(9.sp, McdColors.Accent),
                 modifier = Modifier.padding(top = 2.dp).align(androidx.compose.ui.Alignment.CenterHorizontally),
             )
         }
@@ -829,21 +821,21 @@ fun RdConnectScreen(nav: Nav) {
                     return@LaunchedEffect
                 }
             }
-            status = "Code expired. Press BACK and try again."
+            status = "Code expired. Press Back and try again."
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             status = "Error: ${e.message}"
         }
     }
-    Column(Modifier.fillMaxSize().hudBackground().padding(48.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().pageBackground().padding(48.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         McdLogo()
-        Text("CONNECT REAL-DEBRID", style = broadcastStyle(36.sp))
+        Text("Connect Real-Debrid", style = titleStyle(36.sp))
         Text("1.  On your phone or computer, open  real-debrid.com/device", fontSize = 20.sp, color = McdColors.White)
         Text("2.  Sign in to Real-Debrid and enter this code:", fontSize = 20.sp, color = McdColors.White)
         Text(
             code?.userCode ?: "……",
-            style = hudDisplayStyle(44.sp, McdColors.Ink, 6.sp),
-            modifier = Modifier.hudGlow(true, HudShape).background(McdColors.Accent, HudShape).padding(horizontal = 28.dp, vertical = 8.dp),
+            style = numberStyle(44.sp, McdColors.Ink, 6.sp),
+            modifier = Modifier.background(McdColors.Accent, HudShape).padding(horizontal = 28.dp, vertical = 8.dp),
         )
         Text(status, fontSize = 18.sp, color = McdColors.Muted)
     }

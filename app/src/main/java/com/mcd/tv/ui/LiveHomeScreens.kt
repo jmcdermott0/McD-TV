@@ -146,7 +146,7 @@ internal fun WhatsOnPane(
         items(rows, key = { it.id }) { row ->
             Column {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(row.title.uppercase(), style = broadcastStyle(16.sp))
+                    Text(row.title, style = titleStyle(16.sp))
                     if (row.tiles.isNotEmpty()) {
                         Spacer(Modifier.width(10.dp))
                         Text(countText(row.tiles.size), color = McdColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp))
@@ -219,7 +219,7 @@ private fun HomeTileCard(t: HomeTile, logoOf: (Int) -> String?, onClick: () -> U
     ) { focused ->
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.badge.uppercase(), style = hudLabelStyle(10.sp, badgeColor), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(t.badge, style = labelStyle(10.sp, badgeColor), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 val logo = t.feeds.firstOrNull()?.let(logoOf)
                 if (logo != null) AsyncImage(logo, null, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 52.dp, height = 22.dp))
             }
@@ -269,7 +269,7 @@ internal fun AzPane(
         out.toIntArray() to alt
     }
     Column(Modifier.fillMaxSize()) {
-        PaneHeader("ALL CHANNELS A–Z", "${countText(shown.size)} networks  ·  ${countText(shown.sumOf { it.feeds.size })} channels")
+        PaneHeader("All channels A–Z", "${countText(shown.size)} networks  ·  ${countText(shown.sumOf { it.feeds.size })} channels")
         LazyRow(
             contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

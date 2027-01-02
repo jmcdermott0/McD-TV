@@ -45,7 +45,7 @@ private fun RowCard(title: String, subtitle: String, modifier: Modifier = Modifi
         border = hudSurfaceBorder(),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(title, style = broadcastStyle(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = titleStyle(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, color = McdColors.Muted, fontSize = 13.sp)
         }
     }
@@ -83,7 +83,7 @@ fun RdCloudScreen(nav: Nav) {
     TabPage(nav, NavTab.Library) {
         Column(Modifier.padding(horizontal = 48.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("REAL-DEBRID CLOUD", style = broadcastStyle(30.sp))
+                Text("Real-Debrid Cloud", style = titleStyle(30.sp))
                 ActionButton("Refresh", { status = ""; refresh++ }, Modifier.focusRequester(refreshFocus))
                 if (opened != null) ActionButton("Back to list", { job?.cancel(); opened = null })
             }

@@ -105,7 +105,6 @@ private suspend fun loadBrowse(kids: Boolean, profile: String): BrowseData = cor
     fun arts(l: List<Title>) = l.mapNotNull { it.backdrop }
     val coll = async { if (kids) emptyList<String>() else safe({ Tmdb.collection(POPULAR_COLLECTIONS.first()).let { c -> listOfNotNull(c.backdrop) + c.parts.mapNotNull { it.backdrop } } }, emptyList<String>()) }
     val hist = async { if (kids) emptyList<String>() else safe({ arts(com.mcd.tv.data.HistoryHub.shelf(HubSection.entries.first().id, profile)) }, emptyList<String>()) }
-    val hol = async { if (com.mcd.tv.data.HolidayHub.active()) safe({ arts(com.mcd.tv.data.HolidayHub.shelf(profile)) }, emptyList<String>()) else emptyList<String>() }
     // Kids: these tiles take art from the kids lists below instead (no grown-up backdrops).
     val gen = async { if (kids) emptyList<String>() else safe({ arts(Tmdb.byGenre("movie", 28, false)) }, emptyList<String>()) }
     val yr = async { if (kids) emptyList<String>() else safe({ arts(Tmdb.byYear("movie", java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) - 1)) }, emptyList<String>()) }
@@ -124,7 +123,6 @@ private suspend fun loadBrowse(kids: Boolean, profile: String): BrowseData = cor
         HubKind.TRUE_CRIME to arts(trueCrime),
         HubKind.COLLECTIONS to coll.await(),
         HubKind.NEW to arts(fresh),
-        HubKind.HOLIDAY to hol.await(),
         HubKind.TOP to arts(top),
         HubKind.HISTORY to hist.await(),
         HubKind.GENRES to if (kids) arts(fresh).drop(1) else gen.await(),
@@ -132,7 +130,7 @@ private suspend fun loadBrowse(kids: Boolean, profile: String): BrowseData = cor
         HubKind.LANGUAGE to if (kids) arts(trending).drop(2) else lang.await(),
         HubKind.NOISE to arts(shows),
     )
-    val order = BrowseHubs.hubs(kids, com.mcd.tv.data.HolidayHub.active(), com.mcd.tv.data.TrueCrimeHub.showFor(profile)).map { it.kind }
+    val order = BrowseHubs.hubs(kids, com.mcd.tv.data.TrueCrimeHub.showFor(profile)).map { it.kind }
     val art = BrowseHubs.assignArt(order, candidates)
     BrowseData(trending, fresh, top, shows, trueCrime, art)
 }
@@ -144,7 +142,6 @@ private fun hubTarget(h: Hub): Screen = when (h.kind) {
     HubKind.NEW -> Screen.BrowseGrid("new")
     HubKind.TOP -> Screen.BrowseGrid("top", "movie")
     HubKind.HISTORY -> Screen.History
-    HubKind.HOLIDAY -> Screen.BrowseGrid(com.mcd.tv.data.Holiday.ID, "", com.mcd.tv.data.Holiday.LABEL)
     HubKind.GENRES -> Screen.Genres
     HubKind.YEAR -> Screen.BrowseGrid("year")
     HubKind.LANGUAGE -> Screen.BrowseGrid("lang", "en")
@@ -163,7 +160,7 @@ private fun BrowseHubContent(nav: Nav, profile: String, kids: Boolean) {
     val hidden = remember(libVersion) { Library.hidden().map { "${it.type}-${it.id}" }.toSet() }
     fun List<Title>.visible() = filterNot { "${it.type}-${it.id}" in hidden }
     val hubs = remember(kids) {
-        BrowseHubs.hubs(kids, com.mcd.tv.data.HolidayHub.active(), com.mcd.tv.data.TrueCrimeHub.showFor(profile))
+        BrowseHubs.hubs(kids, com.mcd.tv.data.TrueCrimeHub.showFor(profile))
     }
     var retry by rememberSaveable { mutableStateOf(0) }
     val load by rememberLoad(profile, retry) { loadBrowse(kids, profile) }
@@ -173,7 +170,7 @@ private fun BrowseHubContent(nav: Nav, profile: String, kids: Boolean) {
     var wanted by remember { mutableStateOf<Spot?>(null) }
     var spot by remember { mutableStateOf<Spot?>(null) }
     LaunchedEffect(data) {
-        if (spot == null) data?.trending?.visible()?.firstOrNull { it.backdrop != null }?.let { spot = it.spot(if (kids) "FAMILY PICK" else "TRENDING NOW") }
+        if (spot == null) data?.trending?.visible()?.firstOrNull { it.backdrop != null }?.let { spot = it.spot(if (kids) "Family pick" else "Trending now") }
     }
     LaunchedEffect(wanted) {
         val w = wanted ?: return@LaunchedEffect
@@ -193,7 +190,7 @@ private fun BrowseHubContent(nav: Nav, profile: String, kids: Boolean) {
                 item(key = "spot") { SpotlightText(spot) }
                 item(key = "hubs") {
                     HubGrid(hubs, data?.art ?: emptyMap(), focus, onFocus = { h, art ->
-                        wanted = Spot("EXPLORE", h.label, h.subtitle, "", art)
+                        wanted = Spot("Explore", h.label, h.subtitle, "", art)
                     }) { nav.push(hubTarget(it)) }
                 }
                 when (val l = load) {
@@ -216,7 +213,7 @@ private fun BrowseHubContent(nav: Nav, profile: String, kids: Boolean) {
                         rows.forEach { (k, label, list) ->
                             val items = list.visible()
                             if (items.isNotEmpty()) item(key = k) {
-                                SpotRail(label, items.take(20), focus, k, onSpot = { wanted = it.spot(label.uppercase()) }, onSeeAll = seeAllFor(k, kids)?.let { s -> { nav.push(s) } }, onOpen = open)
+                                SpotRail(label, items.take(20), focus, k, onSpot = { wanted = it.spot(label) }, onSeeAll = seeAllFor(k, kids)?.let { s -> { nav.push(s) } }, onOpen = open)
                             }
                         }
                     }
@@ -264,8 +261,8 @@ private fun SpotlightText(s: Spot?) {
     // Fixed height, so the page never jumps; the overview stops at 2 lines so it never runs into Explore.
     Column(Modifier.padding(start = 48.dp, top = 8.dp, end = 48.dp, bottom = 14.dp).height(150.dp).widthIn(max = 470.dp)) {
         if (s == null) return@Column
-        Text(s.kicker, style = hudLabelStyle(10.sp, McdColors.Accent), maxLines = 1)
-        Text(s.headline, style = broadcastStyle(34.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        Text(s.kicker, style = labelStyle(10.sp, McdColors.Accent), maxLines = 1)
+        Text(s.headline, style = titleStyle(34.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         if (s.meta.isNotBlank()) Text(s.meta, color = McdColors.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
         if (s.body.isNotBlank()) Text(s.body, color = McdColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
     }
@@ -321,7 +318,7 @@ private fun ArtTile(label: String, sub: String, art: String?, width: androidx.co
             ),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 10.dp, bottom = 9.dp)) {
-            Text(label, style = broadcastStyle(19.sp, if (focused) McdColors.AccentBright else McdColors.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = titleStyle(19.sp, if (focused) McdColors.AccentBright else McdColors.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (sub.isNotBlank()) Text(sub, color = McdColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -382,7 +379,7 @@ private fun GenreRow(kids: Boolean, focus: FocusMemory, onSpot: (Spot) -> Unit, 
                     width = 176.dp,
                     onClick = { onOpen(g) },
                     modifier = focus.tileModifier("genres", i, restoreAt).onFocusChanged {
-                        if (it.isFocused) onSpot(Spot("GENRE", g.name, art?.let { t -> "Top pick: ${t.name}" } ?: "", "", art?.backdrop))
+                        if (it.isFocused) onSpot(Spot("Genre", g.name, art?.let { t -> "Top pick: ${t.name}" } ?: "", "", art?.backdrop))
                     },
                 )
             }
@@ -409,7 +406,7 @@ private fun ServiceRow(focus: FocusMemory, onSpot: (Spot) -> Unit, onOpen: (Serv
                     width = 204.dp,
                     onClick = { onOpen(s) },
                     modifier = focus.tileModifier("services", i, restoreAt).onFocusChanged {
-                        if (it.isFocused) onSpot(Spot("STREAMING", s.name, top?.let { t -> "Popular now: ${t.name}" } ?: "Current catalog", "", top?.backdrop))
+                        if (it.isFocused) onSpot(Spot("Streaming", s.name, top?.let { t -> "Popular now: ${t.name}" } ?: "Current catalog", "", top?.backdrop))
                     },
                 )
             }

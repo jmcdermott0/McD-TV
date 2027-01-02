@@ -37,8 +37,8 @@ fun SportsScreen(nav: Nav) {
 
     TabPage(nav, NavTab.Sports) {
         Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("JARVIS ", style = broadcastStyle(30.sp))
-            Text("WEBSITES", style = broadcastStyle(30.sp, McdColors.Accent))
+            Text("Jarvis ", style = titleStyle(30.sp))
+            Text("Websites", style = titleStyle(30.sp, McdColors.Accent))
         }
         if (unique.isEmpty()) {
             StatusText("None yet. Add them in Jarvis Control (Settings > Addons and sign-ins).", Modifier.padding(start = 48.dp))

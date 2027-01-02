@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -143,7 +142,7 @@ private const val KEY_AZ = "az"
 private const val KEY_GAMES = "games"
 /** Live Games' My Teams chip (favorite-team games across leagues), stored in place of a league name. */
 private const val MY_TEAMS = "\u0001myteams"
-/** Non-focusable rail headings ("CHANNELS"). */
+/** Non-focusable rail headings ("Channels"). */
 private const val HDR = "hdr:"
 
 private class RailEntry(val key: String, val label: String, val count: Int?)
@@ -159,7 +158,7 @@ internal class FocusedChannel {
     var home by mutableStateOf(false)
 }
 
-internal val StarGold = Color(0xFFFFC94D)
+internal val StarGold = McdColors.White
 
 internal fun countText(n: Int): String = "%,d".format(n)
 
@@ -227,7 +226,7 @@ internal fun LiveBrowser(nav: Nav, index: LiveIndex, onPick: ((Channel) -> Unit)
             add(RailEntry(KEY_HOME, "★  What's On", null))
             // Each league's week; the leagues are chips inside it, so they never crowd the rail.
             if (leagues.isNotEmpty()) add(RailEntry(KEY_GAMES, "🏆  Schedules", gamesTotal))
-            add(RailEntry(HDR + "channels", "CHANNELS", null))
+            add(RailEntry(HDR + "channels", "Channels", null))
             add(RailEntry(KEY_SEARCH, "⌕  Search", null))
             add(RailEntry(KEY_FAV, "★  Favorites", favItems.size))
             // Always listed (count appears once the picks are ready), so it's there from the first moment.
@@ -570,7 +569,7 @@ private fun LiveRail(
                 if (e.key.startsWith(HDR)) {
                     Text(
                         e.label,
-                        style = hudLabelStyle(10.sp, McdColors.Muted),
+                        style = labelStyle(10.sp, McdColors.Muted),
                         modifier = Modifier.padding(start = 11.dp, top = 6.dp, bottom = 2.dp),
                     )
                 } else {
@@ -593,12 +592,11 @@ private fun RailItem(label: String, count: Int?, selected: Boolean, requester: F
                 focused = it.isFocused
                 if (it.isFocused) onFocus()
             }
-            .hudBrackets(focused, McdColors.AccentBright, inset = 0.dp, arm = 6.dp, stroke = 1.5.dp)
             .clip(HudShapeSmall)
             .background(
                 when {
-                    focused -> McdColors.Accent.copy(alpha = 0.16f)
-                    selected -> McdColors.Raised.copy(alpha = 0.7f)
+                    focused -> McdColors.Accent
+                    selected -> McdColors.Raised
                     else -> Color.Transparent
                 },
             )
@@ -606,37 +604,25 @@ private fun RailItem(label: String, count: Int?, selected: Boolean, requester: F
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Left glowing bar on the picked / focused entry.
-        Box(
-            Modifier.width(3.dp).height(16.dp)
-                .then(
-                    if (lit) Modifier.drawBehind {
-                        val g = 3.dp.toPx()
-                        drawRect(McdColors.Accent.copy(alpha = 0.3f), topLeft = Offset(-g / 2f, -g / 2f), size = Size(size.width + g, size.height + g))
-                    } else Modifier,
-                )
-                .background(if (lit) McdColors.Accent else Color.Transparent),
-        )
-        Spacer(Modifier.width(8.dp))
         Text(
             label,
             color = when {
-                focused -> McdColors.AccentBright
-                selected -> McdColors.Accent
+                focused -> McdColors.Ink
+                selected -> McdColors.White
                 else -> McdColors.Muted
             },
             fontSize = 15.sp,
-            fontWeight = if (lit) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (lit) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (count != null) {
-            Text(countText(count), color = if (lit) McdColors.Accent.copy(alpha = 0.8f) else McdColors.Muted.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1)
+            Text(countText(count), color = if (focused) McdColors.Ink.copy(alpha = 0.7f) else McdColors.Muted, fontSize = 12.sp, maxLines = 1)
         }
         if (lit) {
             Spacer(Modifier.width(4.dp))
-            Text("›", color = McdColors.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("›", color = if (focused) McdColors.Ink else McdColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -719,7 +705,7 @@ private fun MyTeamsPane(
     Column(Modifier.fillMaxSize()) {
         val live = games.count { it.live }
         PaneHeader(
-            "MY TEAMS", if (live > 0) "$live live  ·  ${games.size} games this week" else "${games.size} games this week",
+            "My teams", if (live > 0) "$live live  ·  ${games.size} games this week" else "${games.size} games this week",
             Modifier.padding(start = 6.dp), live = live > 0,
         )
         LazyVerticalGrid(
@@ -766,7 +752,7 @@ private fun MyTeamsPane(
 @Composable
 internal fun PaneHeader(title: String, sub: String, modifier: Modifier = Modifier, live: Boolean = false) {
     Row(modifier.padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-        Text(title, style = broadcastStyle(18.sp))
+        Text(title, style = titleStyle(18.sp))
         Spacer(Modifier.width(10.dp))
         Text(sub, color = if (live) McdColors.LiveRed else McdColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
     }
@@ -795,7 +781,7 @@ private fun SectionPane(
     val current = subgroups.firstOrNull { it.label == chip }
     val shown = current?.items ?: base
     Column(Modifier.fillMaxSize()) {
-        PaneHeader(title.uppercase(), "${countText(shown.size)} channels")
+        PaneHeader(title, "${countText(shown.size)} channels")
         if (subgroups.isNotEmpty()) {
             LazyRow(
                 contentPadding = PaddingValues(start = 2.dp, end = 32.dp, top = 4.dp, bottom = 6.dp),
@@ -1054,7 +1040,7 @@ private fun LiveChannelListRow(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 5.dp),
                     )
                 } else {
-                    Text(name, style = broadcastStyle(11.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(4.dp))
+                    Text(name, style = titleStyle(11.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(4.dp))
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -1103,7 +1089,7 @@ private fun LiveChannelListRow(
             if (next != null) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.width(190.dp)) {
-                    Text("NEXT  ${guideTime(next.start)}", color = McdColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text("Next  ${guideTime(next.start)}", color = McdColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(next.title, color = McdColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -1208,7 +1194,7 @@ private fun LiveWideCard(ch: Channel, guide: Map<String, List<Programme>>, onCli
                     )
                 } else {
                     Text(
-                        name, style = broadcastStyle(17.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        name, style = titleStyle(17.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.Center).padding(10.dp),
                     )
                 }
@@ -1276,7 +1262,7 @@ private fun LiveItemRow(item: LiveItem, onClick: () -> Unit) {
             AsyncImage(item.poster, item.name, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 64.dp, height = 40.dp))
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.name, style = broadcastStyle(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.name, style = titleStyle(18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (item.info.isNotBlank()) Text(item.info, color = McdColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -1288,7 +1274,7 @@ private fun LiveItemRow(item: LiveItem, onClick: () -> Unit) {
 fun LiveChannelScreen(nav: Nav, item: LiveItem) {
     val res by rememberLoad(item) { Addons.liveStreams(item) }
     Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp)) {
-        Text(item.name.uppercase(), style = broadcastStyle(30.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.name, style = titleStyle(30.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (item.info.isNotBlank()) Text(item.info, color = McdColors.Muted, fontSize = 14.sp)
         Spacer(Modifier.size(12.dp))
         when (val r = res) {
@@ -1299,7 +1285,7 @@ fun LiveChannelScreen(nav: Nav, item: LiveItem) {
                 items(r.value) { s ->
                     LiveSurface({ nav.push(Screen.Player(s.url!!, item.name, headers = s.headers)) }) {
                         Column(Modifier.padding(12.dp)) {
-                            Text(s.name, style = broadcastStyle(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(s.name, style = titleStyle(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (s.title.isNotBlank()) Text(s.title.replace("\n", "  "), color = McdColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }

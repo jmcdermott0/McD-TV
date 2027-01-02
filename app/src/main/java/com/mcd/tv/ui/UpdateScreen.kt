@@ -49,9 +49,9 @@ fun UpdateScreen(nav: Nav) {
         runCatching { first.requestFocus() }
     }
 
-    Column(Modifier.fillMaxSize().hudBackground().padding(48.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().pageBackground().padding(48.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         McdLogo()
-        Text("UPDATE JARVIS", style = broadcastStyle(36.sp))
+        Text("Update Jarvis", style = titleStyle(36.sp))
         Text("Installed: version ${Updater.installedName(ctx)}", fontSize = 20.sp, color = McdColors.White)
         if (r == null) {
             Text(if (Updater.checking) "Checking for updates…" else Updater.status.ifBlank { "You have the latest version." }, fontSize = 20.sp, color = McdColors.Muted)

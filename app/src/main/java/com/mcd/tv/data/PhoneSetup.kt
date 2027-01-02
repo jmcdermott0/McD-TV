@@ -219,15 +219,14 @@ class PhoneSetupServer(private val onChange: (String) -> Unit) {
         }.ifBlank { "<li>None yet</li>" }
         return """
 <!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>Jarvis setup</title>
-<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap">
-<style>body{font-family:Rajdhani,"Arial Narrow",Arial,sans-serif;font-size:17px;background:#02060A radial-gradient(ellipse at top,#031018,#02060A 70%);color:#EAFBFF;margin:0;padding:20px}
-h1,h3{font-family:Orbitron,Arial,sans-serif;text-transform:uppercase;letter-spacing:2px}h1{font-size:22px;text-shadow:0 0 12px rgba(0,229,255,.7)}h1 span{color:#00E5FF}h3{font-size:13px;color:#00E5FF}
-label{display:block;margin:18px 0 6px;color:#8FB8C4;font-size:15px}
-input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #0E6A7A;background:rgba(6,23,34,.85);color:#EAFBFF;font-size:16px;font-family:inherit;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-input:focus{outline:none;border-color:#00E5FF}
-button{margin-top:12px;background:#00E5FF;color:#02060A;border:0;padding:12px 18px;font-weight:700;font-size:16px;font-family:inherit;text-transform:uppercase;letter-spacing:1px;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
-.msg{background:#0A2230;border:1px solid #0E6A7A;padding:10px}code{font-size:12px;color:#7DF9FF}li{margin:8px 0}</style></head><body>
-<h1><span>&#9673;</span> Jarvis setup</h1>${if (msg.isNotBlank()) "<p class=msg>${esc(msg)}</p>" else ""}
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;background:#0b0b0c;color:#f2f2f3;margin:0;padding:20px}
+h1{font-size:24px;letter-spacing:-.4px}h3{font-size:16px}
+label{display:block;margin:18px 0 6px;color:#a6a6ab;font-size:15px}
+input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #2e2e32;border-radius:6px;background:#161618;color:#f2f2f3;font-size:16px;font-family:inherit}
+input:focus{outline:none;border-color:#fff}
+button{margin-top:12px;background:#fff;color:#0b0b0c;border:0;border-radius:6px;padding:12px 18px;font-weight:600;font-size:16px;font-family:inherit}
+.msg{background:#232326;border-radius:6px;padding:10px}code{font-size:12px;color:#a6a6ab}li{margin:8px 0}</style></head><body>
+<h1>Jarvis setup</h1>${if (msg.isNotBlank()) "<p class=msg>${esc(msg)}</p>" else ""}
 <form method=post>
 <label>TMDB API key (posters and info). ${if (Prefs.tmdbKey.isNotBlank()) "✅ set" else "Not set"}</label><input name=tmdb placeholder="Paste key or read token">
 <label>Jarvis key (powers Ask Jarvis). ${if (Prefs.jarvisKey.isNotBlank()) "✅ set" else "Not set"}</label><input name=jarvis type=password autocomplete=off placeholder="Paste to replace">
@@ -241,7 +240,7 @@ button{margin-top:12px;background:#00E5FF;color:#02060A;border:0;padding:12px 18
 <button>Save to TV</button></form>
 <h3>Websites</h3><ul>$sites</ul>
 <h3>Installed addons</h3><ul>$addons</ul>
-<p style="color:#8FB8C4;font-size:14px">Real-Debrid connects on the TV itself: Settings &gt; Connect Real-Debrid.</p>
+<p style="color:#a6a6ab;font-size:14px">Real-Debrid connects on the TV itself: Settings &gt; Connect Real-Debrid.</p>
 </body></html>""".trimIndent()
     }
 }

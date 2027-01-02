@@ -564,15 +564,15 @@ private fun GamesGrid(
             }
         }
         if (mine.isNotEmpty()) {
-            item(key = "\u0001mine", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("★ YOUR TEAMS", McdColors.Amber) }
+            item(key = "\u0001mine", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("★ Your teams", McdColors.Amber) }
             items(count = mine.size, key = { mine[it].key }) { i -> gameCard(mine[i], false, true) }
         }
         if (live.isNotEmpty()) {
-            item(key = "\u0001live", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("LIVE NOW", McdColors.LiveRed) }
+            item(key = "\u0001live", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Live now", McdColors.LiveRed) }
             items(count = live.size, key = { live[it].key }) { i -> card(live[i], false) }
         }
         if (upcoming.isNotEmpty()) {
-            item(key = "\u0001up", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("UPCOMING", McdColors.Accent) }
+            item(key = "\u0001up", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Upcoming", McdColors.Accent) }
             days.forEach { day ->
                 val first = day.first()
                 item(key = "\u0001day" + dayKey(first.startMs), span = { GridItemSpan(maxLineSpan) }) {
@@ -584,7 +584,7 @@ private fun GamesGrid(
         if (finals.isNotEmpty()) {
             item(key = "\u0001final", span = { GridItemSpan(maxLineSpan) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                    SectionLabel("FINAL", McdColors.Muted)
+                    SectionLabel("Final", McdColors.Muted)
                     Spacer(Modifier.width(14.dp))
                     ActionButton(
                         if (showFinals) "Hide final scores" else "Show ${finals.size} final scores",
@@ -602,7 +602,7 @@ private fun SectionLabel(text: String, color: androidx.compose.ui.graphics.Color
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
         Box(Modifier.size(width = 3.dp, height = 14.dp).background(color))
         Spacer(Modifier.width(8.dp))
-        Text(text, style = hudLabelStyle(12.sp, color))
+        Text(text, style = labelStyle(12.sp, color))
     }
 }
 
@@ -692,8 +692,8 @@ fun GameCard(
                     GameStatus(g, withDay)
                     if (g.broadcasts.isNotEmpty()) {
                         Text(
-                            g.broadcasts.take(3).joinToString(" · ").uppercase(),
-                            style = hudLabelStyle(9.sp, McdColors.Accent),
+                            g.broadcasts.take(3).joinToString(" · "),
+                            style = labelStyle(9.sp, McdColors.Accent),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -712,17 +712,17 @@ fun GameCard(
                     Spacer(Modifier.width(8.dp))
                     // Takes all the free width, so the market names sit right over their columns (flush right).
                     Text(
-                        g.broadcasts.take(2).joinToString(" · ").uppercase(),
-                        style = hudLabelStyle(9.sp, McdColors.Muted),
+                        g.broadcasts.take(2).joinToString(" · "),
+                        style = labelStyle(9.sp, McdColors.Muted),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    MarketHead("SPREAD")
+                    MarketHead("Spread")
                     Spacer(Modifier.width(MARKET_GAP))
-                    MarketHead("TOTAL")
+                    MarketHead("Total")
                     Spacer(Modifier.width(MARKET_GAP))
-                    MarketHead("MONEY")
+                    MarketHead("Money")
                 }
                 BookRow(
                     t = g.away, showScore = showScore, fav = awayFav,
@@ -766,8 +766,8 @@ fun GameCard(
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (odds.live) "LIVE ODDS" else odds.provider.uppercase(),
-                        style = hudLabelStyle(8.sp, if (odds.live) McdColors.LiveRed else McdColors.Muted),
+                        if (odds.live) "Live odds" else odds.provider,
+                        style = labelStyle(8.sp, if (odds.live) McdColors.LiveRed else McdColors.Muted),
                         maxLines = 1,
                     )
                     Spacer(Modifier.weight(1f))
@@ -780,8 +780,8 @@ fun GameCard(
 
 private val MARKET_W = 64.dp
 private val MARKET_GAP = 5.dp
-private val PriceUp = androidx.compose.ui.graphics.Color(0xFF3BE38A)
-private val PriceDown = androidx.compose.ui.graphics.Color(0xFFFF5468)
+private val PriceUp = androidx.compose.ui.graphics.Color(0xFF6CC58F)
+private val PriceDown = McdColors.Coral
 
 private fun tickColor(tick: Int, base: androidx.compose.ui.graphics.Color) = when {
     tick > 0 -> PriceUp
@@ -805,7 +805,7 @@ private fun GameStatus(g: Game, withDay: Boolean) {
 @Composable
 private fun MarketHead(text: String) {
     Box(Modifier.width(MARKET_W), contentAlignment = Alignment.Center) {
-        Text(text, style = hudLabelStyle(8.sp, McdColors.Muted), maxLines = 1)
+        Text(text, style = labelStyle(8.sp, McdColors.Muted), maxLines = 1)
     }
 }
 
@@ -833,15 +833,15 @@ private fun BookRow(
         Column(Modifier.weight(1f)) {
             Text(
                 (if (t.rank > 0) "#${t.rank} " else "") + t.short,
-                style = broadcastStyle(16.sp),
+                style = titleStyle(16.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val sub = listOfNotNull(t.record.takeIf { it.isNotBlank() }, if (fav) "MY TEAM" else null).joinToString("  ·  ")
-            if (sub.isNotEmpty()) Text(sub, style = hudLabelStyle(8.sp, if (fav) McdColors.Amber else McdColors.Muted), maxLines = 1)
+            val sub = listOfNotNull(t.record.takeIf { it.isNotBlank() }, if (fav) "My team" else null).joinToString("  ·  ")
+            if (sub.isNotEmpty()) Text(sub, style = labelStyle(8.sp, if (fav) McdColors.Amber else McdColors.Muted), maxLines = 1)
         }
         if (showScore) {
-            Text(t.score, style = hudDisplayStyle(20.sp, McdColors.White, 0.sp), maxLines = 1)
+            Text(t.score, style = numberStyle(20.sp, McdColors.White, 0.sp), maxLines = 1)
             Spacer(Modifier.width(10.dp))
         }
         OddsCell(spread, spreadPrice, spreadTick, emphasize = false)
@@ -871,11 +871,11 @@ private fun OddsCell(top: String, price: String, tick: Int, emphasize: Boolean) 
         verticalArrangement = Arrangement.Center,
     ) {
         if (top.isEmpty()) {
-            Text("OFF", style = hudLabelStyle(8.sp, McdColors.Muted), maxLines = 1)
+            Text("OFF", style = labelStyle(8.sp, McdColors.Muted), maxLines = 1)
         } else if (price.isEmpty()) {
-            Text(top, style = hudDisplayStyle(15.sp, tickColor(tick, McdColors.Accent), 0.sp), maxLines = 1)
+            Text(top, style = numberStyle(15.sp, tickColor(tick, McdColors.Accent), 0.sp), maxLines = 1)
         } else {
-            Text(top, style = hudDisplayStyle(12.sp, McdColors.White, 0.sp), maxLines = 1)
+            Text(top, style = numberStyle(12.sp, McdColors.White, 0.sp), maxLines = 1)
             Text(price, color = tickColor(tick, McdColors.Accent), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
@@ -901,10 +901,10 @@ private fun TeamRow(t: TeamLine, showScore: Boolean, dim: Boolean, compact: Bool
         }
         if (fav) {
             Spacer(Modifier.width(6.dp))
-            Text("★ MY TEAM", style = hudLabelStyle(9.sp, McdColors.Amber), maxLines = 1)
+            Text("★ My team", style = labelStyle(9.sp, McdColors.Amber), maxLines = 1)
         }
         Spacer(Modifier.weight(1f))
-        if (showScore) Text(t.score, style = broadcastStyle(if (compact) 15.sp else 19.sp, if (dim) McdColors.Muted else McdColors.White))
+        if (showScore) Text(t.score, style = titleStyle(if (compact) 15.sp else 19.sp, if (dim) McdColors.Muted else McdColors.White))
     }
 }
 
@@ -954,12 +954,12 @@ private fun GamePicker(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
             AsyncImage(game.away.logo, game.away.name, contentScale = ContentScale.Fit, modifier = Modifier.size(34.dp))
             Spacer(Modifier.width(10.dp))
-            Text("${game.away.short} @ ${game.home.short}".uppercase(), style = broadcastStyle(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${game.away.short} @ ${game.home.short}", style = titleStyle(20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.width(10.dp))
             AsyncImage(game.home.logo, game.home.name, contentScale = ContentScale.Fit, modifier = Modifier.size(34.dp))
             Spacer(Modifier.width(14.dp))
             val status = when {
-                game.live -> "LIVE  ${game.detail}"
+                game.live -> "Live  ${game.detail}"
                 game.final -> game.detail
                 else -> dayLabel(game.startMs) + "  " + startText(game, false)
             }
@@ -1002,11 +1002,11 @@ private fun GamePicker(
                             AsyncImage(ch.logo, name, contentScale = ContentScale.Fit, modifier = Modifier.size(width = 56.dp, height = 34.dp))
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(name, style = broadcastStyle(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(name, style = titleStyle(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(LiveOrganizer.cleanGroup(ch.group), color = McdColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(Modifier.width(10.dp))
-                            Text(hit.why, style = hudLabelStyle(9.sp, if (pos == 0) McdColors.AccentBright else McdColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(170.dp))
+                            Text(hit.why, style = labelStyle(9.sp, if (pos == 0) McdColors.AccentBright else McdColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(170.dp))
                         }
                     }
                 }

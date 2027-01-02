@@ -228,10 +228,10 @@ private fun PlayNextCard(meta: PlayMeta, episode: Boolean, label: String, remain
     ) {
         if (episode) {
             Text("Up next", color = McdColors.Muted, fontSize = 15.sp)
-            Text("${meta.name}  $label", style = broadcastStyle(24.sp))
+            Text("${meta.name}  $label", style = titleStyle(24.sp))
             Text("Plays in $remaining s", color = McdColors.White, fontSize = 15.sp)
         } else {
-            Text("Credits", style = broadcastStyle(24.sp))
+            Text("Credits", style = titleStyle(24.sp))
             Text(meta.name, color = McdColors.Muted, fontSize = 15.sp)
         }
         Spacer(Modifier.height(14.dp))
@@ -304,7 +304,7 @@ private fun UpNextCard(meta: PlayMeta, label: String, onNext: () -> Unit, onCanc
         ) {
             Text(meta.name, color = McdColors.Muted, fontSize = 16.sp)
             if (ask) {
-                Text("Still watching?", style = broadcastStyle(28.sp))
+                Text("Still watching?", style = titleStyle(28.sp))
                 Text(
                     "Paused after a few episodes in a row. Next: $label.",
                     color = McdColors.White, fontSize = 16.sp,
@@ -312,7 +312,7 @@ private fun UpNextCard(meta: PlayMeta, label: String, onNext: () -> Unit, onCanc
             } else {
                 Text(
                     "Up next: $label in $remaining…",
-                    style = broadcastStyle(28.sp),
+                    style = titleStyle(28.sp),
                 )
             }
             Spacer(Modifier.height(20.dp))

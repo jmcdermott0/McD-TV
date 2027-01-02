@@ -27,7 +27,6 @@ import androidx.tv.material3.Text
 import com.mcd.tv.Nav
 import com.mcd.tv.Screen
 import com.mcd.tv.data.BROWSE_LANGUAGES
-import com.mcd.tv.data.Holiday
 import com.mcd.tv.data.POPULAR_COLLECTIONS
 import com.mcd.tv.data.Title
 import com.mcd.tv.data.Tmdb
@@ -92,7 +91,6 @@ private suspend fun fetchGrid(kind: String, param: String, type: String, chip: S
     "genre" -> param.toIntOrNull()?.let { Tmdb.byGenre("movie", it, false, page) } ?: emptyList()
     "history" -> if (page == 1) com.mcd.tv.data.HistoryHub.shelf(param) else emptyList()
     TrueCrime.ID -> if (page == 1) com.mcd.tv.data.TrueCrimeHub.shelf() else emptyList()
-    Holiday.ID -> if (page == 1) com.mcd.tv.data.HolidayHub.shelf() else emptyList()
     else -> emptyList()
 }
 
@@ -146,7 +144,7 @@ fun BrowseGridScreen(nav: Nav, kind: String, param: String, title: String) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(heading.uppercase(), style = broadcastStyle(26.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(heading, style = titleStyle(26.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             types.forEach { (key, label) -> ActionButton(label, { type = key }, primary = key == type) }
         }
         if (chips.isNotEmpty()) {

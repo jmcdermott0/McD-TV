@@ -81,8 +81,8 @@ enum class RowEnd { Open, Edit, Change, Toggle, None }
 @Composable
 fun SettingsSection(title: String, first: Boolean = false) {
     Text(
-        title.uppercase(),
-        style = hudLabelStyle(SettingsType.Section, McdColors.Muted),
+        title,
+        style = labelStyle(SettingsType.Section, McdColors.Muted),
         modifier = Modifier.padding(top = if (first) Space.S else Space.XL, bottom = Space.S, start = Space.L),
     )
 }
@@ -159,8 +159,8 @@ fun SettingsRow(
 @Composable
 private fun EndHint(text: String, focused: Boolean) {
     Text(
-        text.uppercase(),
-        style = hudLabelStyle(11.sp, if (focused) McdColors.AccentBright else McdColors.Muted),
+        text,
+        style = labelStyle(11.sp, if (focused) McdColors.AccentBright else McdColors.Muted),
     )
 }
 
@@ -169,7 +169,7 @@ private fun EndHint(text: String, focused: Boolean) {
 private fun TogglePill(on: Boolean, focused: Boolean) {
     val track = if (on) McdColors.Accent else McdColors.Line.copy(alpha = 0.6f)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (on) "ON" else "OFF", style = hudLabelStyle(11.sp, if (focused) McdColors.AccentBright else McdColors.Muted))
+        Text(if (on) "On" else "Off", style = labelStyle(11.sp, if (focused) McdColors.AccentBright else McdColors.Muted))
         Spacer(Modifier.width(Space.S))
         Box(
             Modifier.width(44.dp).height(24.dp).clip(CircleShape).background(track).padding(3.dp),
@@ -192,25 +192,23 @@ fun InfoRow(label: String, value: String) {
     }
 }
 
-/** Large primary button (App updates). [highlight] uses the amber "update ready" color. */
+/** Large primary button (App updates). [highlight] is amber at rest: an update is ready. */
 @Composable
 fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, highlight: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
-    val base = if (highlight) McdColors.Amber else McdColors.Accent
     Box(
         modifier
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { val s = if (focused) 1.04f else 1f; scaleX = s; scaleY = s }
-            .hudGlow(focused, HudShape, base)
             .clip(HudShape)
-            .background(if (focused) (if (highlight) McdColors.Amber else McdColors.AccentBright) else base.copy(alpha = 0.85f))
+            .background(if (focused) McdColors.Accent else if (highlight) McdColors.Amber else Color(0xFF55555A))
             .clickable(onClick = onClick)
             .widthIn(min = 360.dp)
             .heightIn(min = 64.dp)
             .padding(horizontal = Space.XL, vertical = Space.M),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), color = McdColors.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1)
+        Text(text, color = if (focused || highlight) McdColors.Ink else McdColors.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -227,23 +225,21 @@ fun RailItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
             .clip(shape)
             .background(
                 when {
-                    focused -> McdColors.Raised
-                    selected -> McdColors.Accent.copy(alpha = 0.08f)
+                    focused -> McdColors.Accent
+                    selected -> McdColors.Raised
                     else -> Color.Transparent
                 },
             )
-            .border(if (focused) 2.dp else 0.dp, if (focused) McdColors.AccentBright else Color.Transparent, shape)
             .clickable(onClick = onClick)
             .heightIn(min = 52.dp)
             .padding(end = Space.M),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(3.dp).height(28.dp).background(if (selected) McdColors.Accent else Color.Transparent))
         Spacer(Modifier.width(Space.M))
         Text(
             label,
             color = when {
-                focused -> McdColors.AccentBright
+                focused -> McdColors.Ink
                 selected -> McdColors.White
                 else -> McdColors.Muted
             },
@@ -254,7 +250,7 @@ fun RailItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
         )
         if (badge != null) {
             Text(
-                badge.uppercase(), style = hudLabelStyle(9.sp, McdColors.Ink),
+                badge, style = labelStyle(9.sp, McdColors.Ink),
                 modifier = Modifier.background(McdColors.Amber, HudShapeTiny).padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
@@ -272,7 +268,7 @@ private fun DialogCard(title: String, onDismiss: () -> Unit, content: @Composabl
                 .padding(Space.XL),
             verticalArrangement = Arrangement.spacedBy(Space.M),
         ) {
-            Text(title, style = broadcastStyle(22.sp))
+            Text(title, style = titleStyle(22.sp))
             content()
         }
     }

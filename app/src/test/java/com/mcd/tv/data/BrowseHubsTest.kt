@@ -6,31 +6,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowseHubsTest {
-    private fun kinds(kids: Boolean, holiday: Boolean, tc: Boolean = true) = BrowseHubs.hubs(kids, holiday, tc).map { it.kind }
+    private fun kinds(kids: Boolean, tc: Boolean = true) = BrowseHubs.hubs(kids, tc).map { it.kind }
 
     @Test
     fun firstRowHoldsTrueCrimeAndCollections() {
-        val first = kinds(kids = false, holiday = true).take(BrowseHubs.PER_ROW)
+        val first = kinds(kids = false).take(BrowseHubs.PER_ROW)
         assertEquals(listOf(HubKind.TRENDING, HubKind.TRUE_CRIME, HubKind.COLLECTIONS, HubKind.NEW), first)
     }
 
     @Test
     fun kidsSeeNoTrueCrimeOrHistory() {
-        val k = kinds(kids = true, holiday = true)
+        val k = kinds(kids = true)
         assertFalse(HubKind.TRUE_CRIME in k)
         assertFalse(HubKind.HISTORY in k)
-        assertTrue(HubKind.HOLIDAY in k)
-    }
-
-    @Test
-    fun holidayOnlyInHolidayMode() {
-        assertFalse(HubKind.HOLIDAY in kinds(kids = false, holiday = false))
-        assertTrue(HubKind.HOLIDAY in kinds(kids = false, holiday = true))
     }
 
     @Test
     fun everyTileHasAPlainLabelAndNoDuplicates() {
-        val all = BrowseHubs.hubs(kids = false, holiday = true, trueCrime = true)
+        val all = BrowseHubs.hubs(kids = false, trueCrime = true)
         assertEquals(all.size, all.map { it.kind }.toSet().size)
         all.forEach {
             assertFalse(it.label + it.subtitle, (it.label + it.subtitle).contains('—'))

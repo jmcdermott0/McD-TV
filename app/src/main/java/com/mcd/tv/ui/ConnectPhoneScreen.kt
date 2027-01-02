@@ -45,11 +45,11 @@ fun ConnectPhoneScreen(nav: Nav) {
         }
     }
     Column(
-        Modifier.fillMaxSize().hudBackground().padding(horizontal = 64.dp, vertical = 40.dp),
+        Modifier.fillMaxSize().pageBackground().padding(horizontal = 64.dp, vertical = 40.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         McdLogo()
-        Text("CONNECT A PHONE", style = broadcastStyle(32.sp))
+        Text("Connect a phone", style = titleStyle(32.sp))
         Text(
             "So a phone has the same profiles, lists, Live TV favorites and settings as every TV in the house, whichever TVs are on:",
             color = McdColors.White, fontSize = 20.sp,
@@ -62,7 +62,7 @@ fun ConnectPhoneScreen(nav: Nav) {
                 2 -> "No connection"
                 else -> code.chunked(4).joinToString("  ")
             },
-            style = broadcastStyle(64.sp, if (state == 1) McdColors.Accent else McdColors.Muted),
+            style = titleStyle(64.sp, if (state == 1) McdColors.Accent else McdColors.Muted),
         )
         Text(
             when (state) {

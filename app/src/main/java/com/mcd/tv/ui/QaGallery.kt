@@ -28,13 +28,13 @@ import com.mcd.tv.data.StreamSource
 fun QaGalleryScreen(page: Int = 1) {
     if (page == 6) return WallMainSample() // a whole screen, not a part
     Column(
-        Modifier.fillMaxSize().hudBackground().padding(horizontal = 48.dp, vertical = 28.dp).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().pageBackground().padding(horizontal = 48.dp, vertical = 28.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("QA GALLERY $page", style = broadcastStyle(24.sp))
+        Text("QA gallery $page", style = titleStyle(24.sp))
         when (page) {
             1 -> {
-                Text("SOURCES", style = hudLabelStyle(12.sp))
+                Text("Sources", style = labelStyle(12.sp))
                 TierLegend()
                 SAMPLE_SOURCES.forEach { name -> SourceRow(sample(name), onClick = {}) }
             }
@@ -74,10 +74,10 @@ internal fun QaGalleryPage2(modifier: Modifier = Modifier) {
     val live = game("in", "Q3 8:42", 0, team("Cowboys", "DAL", "17"), team("Eagles", "PHI", "24"), com.mcd.tv.data.League.NFL)
     val soon = game("pre", "", 12 * 60_000L, team("Flyers", "PHI", ""), team("Rangers", "NYR", ""), com.mcd.tv.data.League.NHL)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("HOME GAME BANNER", style = hudLabelStyle(12.sp))
+        Text("Home game banner", style = labelStyle(12.sp))
         HomeGameBanner(com.mcd.tv.data.HomeBanner.Pick(live, live.away, live.home, 0), "WZDX 54 FOX Huntsville", now, onOpen = {})
         HomeGameBanner(com.mcd.tv.data.HomeBanner.Pick(soon, soon.home, soon.away, 0), "NBC Sports Philadelphia", now, onOpen = {})
-        Text("MY GUIDE PANEL", style = hudLabelStyle(12.sp), modifier = Modifier.padding(top = 10.dp))
+        Text("My Guide panel", style = labelStyle(12.sp), modifier = Modifier.padding(top = 10.dp))
         GuidePreviewSamples()
     }
 }
@@ -86,7 +86,7 @@ internal fun QaGalleryPage2(modifier: Modifier = Modifier) {
 @Composable
 internal fun QaGalleryPage3() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("MULTIVIEW STREAM METER", style = hudLabelStyle(12.sp))
+        Text("Multiview stream meter", style = labelStyle(12.sp))
         Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
             Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 StreamMeter(tiles = 4, max = 1)

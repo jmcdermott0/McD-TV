@@ -47,10 +47,10 @@ class KidsRuleTest {
 
     @Test
     fun kidsGetNoCollectionsOrWebsitesTile() {
-        val k = BrowseHubs.hubs(kids = true, holiday = true, trueCrime = true).map { it.kind }
+        val k = BrowseHubs.hubs(kids = true, trueCrime = true).map { it.kind }
         assertFalse(HubKind.COLLECTIONS in k)
         assertFalse(HubKind.WEBSITES in k)
-        val all = BrowseHubs.hubs(kids = false, holiday = true, trueCrime = true).map { it.kind }
+        val all = BrowseHubs.hubs(kids = false, trueCrime = true).map { it.kind }
         assertTrue(HubKind.COLLECTIONS in all && HubKind.WEBSITES in all)
     }
 
